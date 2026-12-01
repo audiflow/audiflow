@@ -2470,7 +2470,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncFailedRemoved =>
-      'この端末はほかの端末から同期を外されたため、もう参加できません。この端末の同期をオフにしてください。';
+      'この端末はほかの端末から同期を外されました。もう一度同期するには、同期をオフにしてから、ほかの端末に表示される新しいコードで参加してください。';
 
   @override
   String get syncFailedTooOld => '同期を続けるには Audiflow をアップデートしてください。';
@@ -2579,7 +2579,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncRemoveContent =>
-      'この端末は同期できなくなり、再び参加することもできません。QR コードと復元コードが新しくなるので、復元コードを控えている場合は「端末を追加」から新しいものを控え直してください。ほかの端末の同期は続きます。';
+      'この端末は同期できなくなります。QR コードと復元コードが新しくなり、再び参加するには新しいコードが必要です。復元コードを控えている場合は「端末を追加」から新しいものを控え直してください。ほかの端末の同期は続きます。';
 
   @override
   String get syncRemoveAction => '外す';

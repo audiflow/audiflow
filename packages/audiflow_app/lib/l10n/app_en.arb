@@ -1655,7 +1655,7 @@
   "@syncStatusRetrying": { "description": "Sync phase: a connection failed and is retried" },
   "syncStatusFailed": "Stopped",
   "@syncStatusFailed": { "description": "Sync phase: the server refused this device" },
-  "syncFailedRemoved": "Another of your devices removed this one from sync, so it can't join again. Turn sync off on this device.",
+  "syncFailedRemoved": "Another of your devices removed this one from sync. To sync it again, turn sync off, then join with the new code from one of your other devices.",
   "@syncFailedRemoved": { "description": "Why sync stopped: the device is no longer enrolled" },
   "syncFailedTooOld": "Update Audiflow to keep syncing.",
   "@syncFailedTooOld": { "description": "Why sync stopped: the app version is too old" },
@@ -1726,7 +1726,7 @@
       "name": { "type": "String" }
     }
   },
-  "syncRemoveContent": "It stops syncing and cannot join again. The QR code and recovery code change: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.",
+  "syncRemoveContent": "It stops syncing. The QR code and recovery code change, so it can only join again with the new code: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.",
   "@syncRemoveContent": { "description": "Body of the remove device confirmation" },
   "syncRemoveAction": "Remove",
   "@syncRemoveAction": { "description": "Confirms removing a device from sync" },

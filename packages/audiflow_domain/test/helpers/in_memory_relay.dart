@@ -121,9 +121,9 @@ class InMemoryRelay {
             )) {
           return from._deliver(const RelayError(RelayError.unauthorized));
         }
-        if (account.devices[message.device.deviceId]?.revoked ?? false) {
-          return from._deliver(const RelayError(RelayError.revoked));
-        }
+        // A removed device may enroll again with the current sync key, as
+        // on the relay.
+        account.devices[message.device.deviceId]?.revoked = false;
         _admit(from, account, message.device, cursor: 0, issueToken: true);
       case Hello():
         final account = _accounts[message.accountId];

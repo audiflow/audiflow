@@ -662,6 +662,31 @@ void main() {
       check(again.credentials).equals(after);
     });
 
+    test('a removed device rejoins with the new code', () async {
+      final a = controller(await newIsar('a'), _MemoryStore());
+      await a.load();
+      a.setActive(true);
+      await a.turnOn();
+      await reach(a, SyncPhase.connected);
+      final b = await joined(_MemoryStore(), 'device-b', a);
+      a.setActive(false);
+      await reach(a, SyncPhase.idle);
+      a.setActive(true);
+      await reach(a, SyncPhase.connected);
+      await a.revokeDevice('device-b');
+      await reach(b, SyncPhase.failed);
+
+      // The old code is refused; the one A shows now lets B back in.
+      await b.turnOff();
+      await b.join(a.credentials!);
+      await reach(b, SyncPhase.connected);
+
+      check(b.credentials).equals(a.credentials);
+      check(
+        b.devices.map((d) => d.deviceId),
+      ).deepEquals(['device-a', 'device-b']);
+    });
+
     test('a remaining device takes the new keys and stays connected', () async {
       final a = controller(await newIsar('a'), _MemoryStore());
       await a.load();

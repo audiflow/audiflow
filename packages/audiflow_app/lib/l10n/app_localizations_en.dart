@@ -2647,7 +2647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncFailedRemoved =>
-      'Another of your devices removed this one from sync, so it can\'t join again. Turn sync off on this device.';
+      'Another of your devices removed this one from sync. To sync it again, turn sync off, then join with the new code from one of your other devices.';
 
   @override
   String get syncFailedTooOld => 'Update Audiflow to keep syncing.';
@@ -2761,7 +2761,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncRemoveContent =>
-      'It stops syncing and cannot join again. The QR code and recovery code change: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.';
+      'It stops syncing. The QR code and recovery code change, so it can only join again with the new code: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.';
 
   @override
   String get syncRemoveAction => 'Remove';
