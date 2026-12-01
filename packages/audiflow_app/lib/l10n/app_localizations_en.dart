@@ -2647,7 +2647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncFailedRemoved =>
-      'This device was removed from sync. To sync it again, turn sync off, then join with the code from one of your other devices.';
+      'Another of your devices removed this one from sync, so it can\'t join again. Turn sync off on this device.';
 
   @override
   String get syncFailedTooOld => 'Update Audiflow to keep syncing.';

@@ -1655,7 +1655,7 @@
   "@syncStatusRetrying": { "description": "Sync phase: a connection failed and is retried" },
   "syncStatusFailed": "Stopped",
   "@syncStatusFailed": { "description": "Sync phase: the server refused this device" },
-  "syncFailedRemoved": "This device was removed from sync. To sync it again, turn sync off, then join with the code from one of your other devices.",
+  "syncFailedRemoved": "Another of your devices removed this one from sync, so it can't join again. Turn sync off on this device.",
   "@syncFailedRemoved": { "description": "Why sync stopped: the device is no longer enrolled" },
   "syncFailedTooOld": "Update Audiflow to keep syncing.",
   "@syncFailedTooOld": { "description": "Why sync stopped: the app version is too old" },

@@ -4577,7 +4577,7 @@ abstract class AppLocalizations {
   /// Why sync stopped: the device is no longer enrolled
   ///
   /// In en, this message translates to:
-  /// **'This device was removed from sync. To sync it again, turn sync off, then join with the code from one of your other devices.'**
+  /// **'Another of your devices removed this one from sync, so it can\'t join again. Turn sync off on this device.'**
   String get syncFailedRemoved;
 
   /// Why sync stopped: the app version is too old

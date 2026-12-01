@@ -996,7 +996,7 @@
   "syncStatusConnected": "最新の状態",
   "syncStatusRetrying": "同期サーバーに接続できません。再試行しています…",
   "syncStatusFailed": "停止中",
-  "syncFailedRemoved": "この端末は同期から外されました。もう一度同期するには、同期をオフにしてから、ほかの端末に表示されるコードで参加してください。",
+  "syncFailedRemoved": "この端末はほかの端末から同期を外されたため、もう参加できません。この端末の同期をオフにしてください。",
   "syncFailedTooOld": "同期を続けるには Audiflow をアップデートしてください。",
   "syncFailedSetup": "設定が完了していません。同期をオフにしてから、もう一度オンにしてください。",
   "syncFailedUnreadable": "ほかの端末からの変更を読み込めませんでした。すべての端末で Audiflow をアップデートしてください。",

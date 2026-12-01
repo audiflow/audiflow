@@ -2470,7 +2470,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncFailedRemoved =>
-      'この端末は同期から外されました。もう一度同期するには、同期をオフにしてから、ほかの端末に表示されるコードで参加してください。';
+      'この端末はほかの端末から同期を外されたため、もう参加できません。この端末の同期をオフにしてください。';
 
   @override
   String get syncFailedTooOld => '同期を続けるには Audiflow をアップデートしてください。';
