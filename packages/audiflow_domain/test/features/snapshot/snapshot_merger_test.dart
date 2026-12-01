@@ -165,7 +165,8 @@ void main() {
     check(episode.positionMs).equals(1200);
     check(episode.favoritedAt!.toUtc()).equals(DateTime.utc(2026, 1, 2));
     check(episode.counters.single.playCount).equals(3);
-    check((await isar.queueEntrys.getByEntryId('q2'))!.deleted).isTrue();
+    // The queue stays on the device it was made on.
+    check(await isar.queueEntrys.count()).equals(0);
     check(
       (await isar.stationStates.getByStationId('s1'))!.name,
     ).equals('Morning');
@@ -209,9 +210,8 @@ void main() {
     check(episode.positionMs).equals(61000);
     check(episode.counters.single.deviceId).equals('device-a');
     check(episode.counters.single.listenedMs).equals(120000);
-    check(
-      (await isar.queueEntrys.getByEntryId('q1'))!.episodeKey,
-    ).equals('ek1');
+    // The file holds a queue, which now stays on the device that wrote it.
+    check(await isar.queueEntrys.count()).equals(0);
     check(
       (await isar.stationStates.getByStationId('s1'))!.name,
     ).equals('Morning');
@@ -336,8 +336,8 @@ void main() {
     });
 
     final oldEntry = {
-      'queueEntry': [
-        rowOf('gone', {1: ('ek', null), 2: ('b', hlc(40))}),
+      'station': [
+        rowOf('gone', {1: ('Old', hlc(40))}),
       ],
     };
 
@@ -347,7 +347,7 @@ void main() {
 
       await merger().merge(fileOf(oldEntry, historyId: 'h1'));
 
-      check(await isar.queueEntrys.getByEntryId('gone')).isNull();
+      check(await isar.stationStates.getByStationId('gone')).isNull();
     });
 
     test('a restored copy inherits the horizon', () async {
@@ -369,7 +369,7 @@ void main() {
 
       // An older backup of the same history cannot bring the entry back.
       await merger().merge(fileOf(oldEntry, historyId: 'h1'));
-      check(await isar.queueEntrys.getByEntryId('gone')).isNull();
+      check(await isar.stationStates.getByStationId('gone')).isNull();
     });
 
     test('another history: the element is kept', () async {
@@ -379,7 +379,7 @@ void main() {
       final result = await merger().merge(fileOf(oldEntry));
 
       check(result.sameHistory).isFalse();
-      check(await isar.queueEntrys.getByEntryId('gone')).isNotNull();
+      check(await isar.stationStates.getByStationId('gone')).isNotNull();
       check(
         (await isar.syncMetas.get(SyncMeta.singletonId))!.historyId,
       ).equals('h1');
@@ -637,14 +637,26 @@ void main() {
     });
   });
 
-  test('a new row missing a required field is damaged', () async {
+  test('a queue in the file is not merged', () async {
     final file = fileOf({
       'queueEntry': [
-        rowOf('q9', {2: ('a', hlc(10))}),
+        rowOf('q1', {1: ('ek', null), 2: ('a', hlc(10))}),
+      ],
+    });
+
+    await merger().merge(file);
+
+    check(await isar.queueEntrys.count()).equals(0);
+  });
+
+  test('a new row missing a required field is damaged', () async {
+    final file = fileOf({
+      'episode': [
+        rowOf('ek9', {2: (true, hlc(10))}),
       ],
     });
     await check(merger().merge(file)).throws<DamagedSnapshot>();
-    check(await isar.queueEntrys.count()).equals(0);
+    check(await isar.episodeUserStates.count()).equals(0);
   });
 
   test('unknown fields and entities survive export and restore', () async {

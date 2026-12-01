@@ -98,7 +98,11 @@ class SnapshotMerger {
         sameHistory: meta.historyId == incomingHistory,
         horizon: meta.tombstoneHorizon,
       );
-      await run.mergeAll(sections);
+      // Backups and older apps still carry the queue; it stays local.
+      await run.mergeAll({
+        for (final MapEntry(:key, :value) in sections.entries)
+          if (!UserStateEntities.deviceLocal.contains(key)) key: value,
+      });
 
       // Later local changes must sort after everything merged in.
       if (0 < run.maxHlc) {

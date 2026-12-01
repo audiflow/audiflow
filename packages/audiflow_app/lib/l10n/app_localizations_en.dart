@@ -420,7 +420,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageBackupExportSubtitle =>
-      'Save subscriptions, progress, queue, stations, and settings to a file';
+      'Save subscriptions, progress, stations, and settings to a file';
 
   @override
   String get storageBackupExportSuccess => 'Backup exported';
@@ -489,17 +489,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count episodes with progress',
       one: '1 episode with progress',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String backupRestoreQueue(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count queued episodes',
-      one: '1 queued episode',
     );
     return '$_temp0';
   }
@@ -2610,7 +2599,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncIntro =>
-      'Keep subscriptions, play progress, the queue, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.';
+      'Keep subscriptions, play progress, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.';
 
   @override
   String get syncTurnOn => 'Turn On Sync';

@@ -74,6 +74,16 @@ void main() {
     check([...ranks]..sort()).deepEquals(ranks);
   });
 
+  test('queue writes record nothing to send to other devices', () async {
+    final sub = await putPodcast();
+    final e = await putEpisode(sub, 'g1');
+
+    await queue.insert(item(e, 0));
+
+    check(await isar.queueEntrys.count()).equals(1);
+    check(await isar.outboxOps.count()).equals(0);
+  });
+
   test('inserts write an entry linked by entryId', () async {
     final sub = await putPodcast();
     final a = await putEpisode(sub, 'a');

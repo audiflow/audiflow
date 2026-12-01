@@ -113,6 +113,21 @@ class _Device {
   Future<bool?> subscribed(String key) async =>
       (await isar.podcastUserStates.getByPodcastKey(key))?.subscribed;
 
+  Future<void> enqueue(String entryId, String episodeKey) =>
+      _store.write((txn) async {
+        final entry = QueueEntry()
+          ..entryId = entryId
+          ..episodeKey = episodeKey
+          ..rank = 'a0'
+          ..rankHlc = txn.stamp.packed;
+        await isar.queueEntrys.put(entry);
+        txn.touch(UserStateEntities.queueEntry, entry);
+      });
+
+  Future<List<String>> queueEntryIds() async => [
+    for (final e in await isar.queueEntrys.where().findAll()) e.entryId,
+  ];
+
   Future<int> outbox() => isar.outboxOps.count();
 
   Future<SyncMeta> meta() async =>
@@ -197,6 +212,86 @@ void main() {
     await pair();
 
     check(await a.position('ek-b')).equals(777);
+  });
+
+  group('the queue stays on each device', () {
+    test(
+      'a queue entry made before pairing does not reach the account',
+      () async {
+        await a.enqueue('entry-a', 'ek1');
+        await b.enqueue('entry-b', 'ek2');
+
+        await pair();
+
+        check(await b.queueEntryIds()).deepEquals(['entry-b']);
+        check(await a.queueEntryIds()).deepEquals(['entry-a']);
+      },
+    );
+
+    test('a queue change while connected goes nowhere', () async {
+      await pair();
+
+      await a.enqueue('entry-a', 'ek1');
+      await settle();
+
+      check(await b.queueEntryIds()).isEmpty();
+      check(await a.outbox()).equals(0);
+    });
+
+    test('the snapshot a later device joins from holds no queue', () async {
+      await a.enqueue('entry-a', 'ek1');
+      await pair();
+      await b.goOffline();
+      final c = _Device('C', await openTestIsar(isarSchemas));
+      addTearDown(() async {
+        await c.goOffline();
+        await c.isar.close(deleteFromDisk: true);
+      });
+      await c.seedMeta();
+
+      await c.connect(relay, SyncOpening.join, credentials: credentials);
+      await settle();
+      await c.engine?.settle();
+
+      check(await c.queueEntryIds()).isEmpty();
+    });
+
+    test('a queue entry from an older app is not merged', () async {
+      await pair();
+      // An older app still sends its queue: a row the way its exporter
+      // wrote one, every field with its clock.
+      final entry = QueueEntry()
+        ..entryId = 'entry-old'
+        ..episodeKey = 'ek1'
+        ..rank = 'a0'
+        ..rankHlc = 1;
+      final spec = UserStateEntities.queueEntry;
+      final w = ProtoWriter();
+      for (final field in spec.fields) {
+        w.writeBytes(
+          field.id,
+          encodeValue(field.value(entry), hlc: field.hlc?.call(entry)),
+        );
+      }
+      final rows = [SnapshotRow('entry-old', w.takeBytes())];
+      final frame = SyncFrame(
+        historyId: (await b.meta()).historyId,
+        deviceId: 'device-old',
+        sections: {UserStateEntities.queueEntry.name: rows},
+      );
+      final dataKey = b.session.dataKey!;
+      final blob = await SyncCipher(credentials.accountId).seal(
+        key: dataKey.key,
+        keyVersion: dataKey.version,
+        purpose: SealPurpose.frame,
+        plaintext: frame.encode(),
+      );
+
+      relay.inject(credentials.accountIdText, 'device-old', blob);
+      await settle();
+
+      check(await b.queueEntryIds()).isEmpty();
+    });
   });
 
   group('storage limits', () {

@@ -72,7 +72,6 @@ class BackupRestoreConfirmScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Text(l10n.backupRestorePodcasts(counts.podcasts)),
               Text(l10n.backupRestoreEpisodes(counts.episodes)),
-              Text(l10n.backupRestoreQueue(counts.queue)),
               Text(l10n.backupRestoreStations(counts.stations)),
               const SizedBox(height: 24),
               Text(

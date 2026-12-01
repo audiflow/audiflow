@@ -805,9 +805,8 @@ void main() {
     check(link.stationId).equals(station.id);
     check(link.podcastId).equals(sub.id);
     check(link.episodeLimit).equals(3);
-    final items = await isar.queueItems.where().sortByPosition().findAll();
-    check(items.map((i) => i.entryId)).deepEquals(['q1', 'q2']);
-    check(items.first.isAdhoc).isTrue();
+    // The queue stays on the device it was made on.
+    check(await isar.queueItems.count()).equals(0);
 
     // Restoring the same backup again changes nothing.
     final before = await describeAll();

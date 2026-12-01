@@ -161,9 +161,14 @@ class UserStateStore {
     if (txn._touched.isEmpty && txn._opaqueOps.isEmpty) return;
     final stamp = txn.stamp.packed;
     final ops = [
-      for (final touched in txn._touched) ...touched.ops(stamp, _newOpId),
-      for (final op in txn._opaqueOps) op..opId = _newOpId(),
+      for (final touched in txn._touched)
+        if (!UserStateEntities.deviceLocal.contains(touched.entity.name))
+          ...touched.ops(stamp, _newOpId),
+      for (final op in txn._opaqueOps)
+        if (!UserStateEntities.deviceLocal.contains(op.entity))
+          op..opId = _newOpId(),
     ];
+    if (ops.isEmpty) return;
     for (final op in ops) {
       // Coalesce: the newer change of a field replaces its pending op.
       final pending = await _isar.outboxOps.getByEntityKeyFieldId(
