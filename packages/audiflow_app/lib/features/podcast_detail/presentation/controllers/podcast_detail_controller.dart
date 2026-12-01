@@ -360,6 +360,20 @@ void refreshPlayedStateViews(Ref ref) {
     ..invalidate(smartPlaylistEpisodesProvider);
 }
 
+/// Refetches the played-state views each time another device's synced
+/// changes reach an episode: they read playback history once per fetch,
+/// so a list already on screen would keep showing the old progress.
+/// Read once at startup; a build without a relay starts nothing.
+@Riverpod(keepAlive: true)
+void syncedPlayedStateRefresh(Ref ref) {
+  if (ref.watch(syncRelayUrlProvider) == null) return;
+  final merged = ref
+      .watch(syncControllerProvider)
+      .episodesMerged
+      .listen((_) => refreshPlayedStateViews(ref));
+  ref.onDispose(merged.cancel);
+}
+
 /// Fetches episode progress for a given audio URL.
 ///
 /// Returns [EpisodeWithProgress] if the episode exists in the database,
