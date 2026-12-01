@@ -1,16 +1,16 @@
 ---
-refs:
+type: fr
+title: Backup and restore
+kusara:
   id: fr:20-backup-restore
-  kind: fr
-  title: "Backup and restore"
   related:
-    - fr:14-settings
-    - fr:18-parental-control
-    - fr:03-subscription-feeds
-    - fr:07-stations
+  - fr:14-settings
+  - fr:18-parental-control
+  - fr:03-subscription-feeds
+  - fr:07-stations
   modules:
-    - packages/audiflow_domain/lib/src/features/snapshot/
-    - packages/audiflow_app/lib/features/settings/
+  - packages/audiflow_domain/lib/src/features/snapshot/
+  - packages/audiflow_app/lib/features/settings/
 ---
 
 # FR 20: Backup and restore

@@ -1,14 +1,14 @@
 ---
-refs:
+type: fr
+title: Stations
+kusara:
   id: fr:07-stations
-  kind: fr
-  title: "Stations"
   related:
-    - fr:06-preset
-    - fr:11-play-order
+  - fr:06-preset
+  - fr:11-play-order
   modules:
-    - packages/audiflow_app/lib/features/station/
-    - packages/audiflow_domain/lib/src/features/station/
+  - packages/audiflow_app/lib/features/station/
+  - packages/audiflow_domain/lib/src/features/station/
 ---
 
 # FR 07: Stations

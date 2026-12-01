@@ -1,14 +1,14 @@
 ---
-refs:
+type: fr
+title: Podcast discovery and search
+kusara:
   id: fr:02-podcast-discovery
-  kind: fr
-  title: "Podcast discovery and search"
   related:
-    - fr:03-subscription-feeds
-    - pkg:audiflow_search
+  - fr:03-subscription-feeds
+  - pkg:audiflow_search
   modules:
-    - packages/audiflow_app/lib/features/search/
-    - packages/audiflow_search/lib/
+  - packages/audiflow_app/lib/features/search/
+  - packages/audiflow_search/lib/
 ---
 # FR 02: Podcast discovery and search
 

@@ -1,10 +1,10 @@
 ---
-refs:
+type: package
+title: audiflow_ui
+kusara:
   id: pkg:audiflow_ui
-  kind: package
-  title: "audiflow_ui"
   modules:
-    - packages/audiflow_ui/
+  - packages/audiflow_ui/
 ---
 # audiflow_ui
 

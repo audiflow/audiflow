@@ -1,13 +1,13 @@
 ---
-refs:
+type: fr
+title: Transcript and chapters
+kusara:
   id: fr:08-transcript-chapters
-  kind: fr
-  title: "Transcript and chapters"
   related:
-    - fr:04-audio-playback
+  - fr:04-audio-playback
   modules:
-    - packages/audiflow_app/lib/features/player/
-    - packages/audiflow_domain/lib/src/features/transcript/
+  - packages/audiflow_app/lib/features/player/
+  - packages/audiflow_domain/lib/src/features/transcript/
 ---
 # FR 08: Transcript and chapters
 

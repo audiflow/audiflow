@@ -1,13 +1,13 @@
 ---
-refs:
+type: architecture
+title: "User data: device continuity and sync"
+kusara:
   id: arch:user-data-sync
-  kind: architecture
-  title: "User data: device continuity and sync"
   related:
-    - arch:state-flow
-    - arch:system-overview
+  - arch:state-flow
+  - arch:system-overview
   modules:
-    - packages/audiflow_domain/lib/src/features/
+  - packages/audiflow_domain/lib/src/features/
 ---
 # User Data: Device Continuity and Sync
 

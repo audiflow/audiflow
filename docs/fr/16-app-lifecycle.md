@@ -1,18 +1,18 @@
 ---
-refs:
+type: fr
+title: App lifecycle, updates and observability
+kusara:
   id: fr:16-app-lifecycle
-  kind: fr
-  title: "App lifecycle, updates and observability"
   related:
-    - fr:01-app-foundation
+  - fr:01-app-foundation
   modules:
-    - packages/audiflow_app/lib/features/force_update/
-    - packages/audiflow_app/lib/features/monitoring/
-    - packages/audiflow_app/lib/features/review_prompt/
-    - packages/audiflow_domain/lib/src/features/force_update/
-    - packages/audiflow_domain/lib/src/features/monitoring/
-    - packages/audiflow_domain/lib/src/features/review_prompt/
-    - packages/audiflow_domain/lib/src/common/providers/logger_provider.dart
+  - packages/audiflow_app/lib/features/force_update/
+  - packages/audiflow_app/lib/features/monitoring/
+  - packages/audiflow_app/lib/features/review_prompt/
+  - packages/audiflow_domain/lib/src/features/force_update/
+  - packages/audiflow_domain/lib/src/features/monitoring/
+  - packages/audiflow_domain/lib/src/features/review_prompt/
+  - packages/audiflow_domain/lib/src/common/providers/logger_provider.dart
 ---
 
 # FR 16: App lifecycle, updates and observability

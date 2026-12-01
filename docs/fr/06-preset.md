@@ -1,25 +1,32 @@
 ---
-refs:
+type: fr
+title: Preset (smart playlist) consumption
+kusara:
   id: fr:06-preset
-  kind: fr
-  title: "Preset (smart playlist) consumption"
   related:
-    - integration:preset
-    - arch:smart-playlist-cache
+  - integration:preset
+  - arch:smart-playlist-cache
   modules:
-    - packages/audiflow_domain/lib/presets.dart
-    - packages/audiflow_domain/lib/src/features/feed/models/
-    - packages/audiflow_domain/lib/src/features/feed/resolvers/
-    - packages/audiflow_domain/lib/src/features/feed/services/preset_loader.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/config_assembler.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/smart_playlist_resolver_service.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/episode_extractor_resolver.dart
-    - packages/audiflow_domain/lib/src/features/feed/repositories/preset_config_repository.dart
-    - packages/audiflow_domain/lib/src/features/feed/repositories/preset_config_repository_impl.dart
-    - packages/audiflow_domain/lib/src/features/feed/datasources/remote/preset_remote_datasource.dart
-    - packages/audiflow_domain/lib/src/features/feed/datasources/local/preset_cache_datasource.dart
-    - packages/audiflow_domain/lib/src/features/feed/datasources/local/smart_playlist_local_datasource.dart
-    - packages/audiflow_domain/lib/src/features/feed/providers/preset_providers.dart
+  - packages/audiflow_domain/lib/presets.dart
+  - packages/audiflow_domain/lib/src/features/feed/models/
+  - packages/audiflow_domain/lib/src/features/feed/resolvers/
+  - packages/audiflow_domain/lib/src/features/feed/services/preset_loader.dart
+  - packages/audiflow_domain/lib/src/features/feed/services/config_assembler.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/services/smart_playlist_resolver_service.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/services/episode_extractor_resolver.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/repositories/preset_config_repository.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/repositories/preset_config_repository_impl.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/datasources/remote/preset_remote_datasource.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/datasources/local/preset_cache_datasource.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/datasources/local/smart_playlist_local_datasource.dart
+  - packages/audiflow_domain/lib/src/features/feed/providers/preset_providers.dart
 ---
 # FR 06: Preset (smart playlist) consumption
 

@@ -1,10 +1,10 @@
 ---
-refs:
+type: package
+title: audiflow_podcast
+kusara:
   id: pkg:audiflow_podcast
-  kind: package
-  title: "audiflow_podcast"
   modules:
-    - packages/audiflow_podcast/
+  - packages/audiflow_podcast/
 ---
 # audiflow_podcast
 

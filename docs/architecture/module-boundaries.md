@@ -1,12 +1,12 @@
 ---
-refs:
+type: architecture
+title: Module boundaries
+kusara:
   id: arch:module-boundaries
-  kind: architecture
-  title: "Module boundaries"
   related:
-    - arch:system-overview
+  - arch:system-overview
   modules:
-    - packages/
+  - packages/
 ---
 # Module Boundaries
 

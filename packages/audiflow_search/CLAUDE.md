@@ -1,10 +1,10 @@
 ---
-refs:
+type: package
+title: audiflow_search
+kusara:
   id: pkg:audiflow_search
-  kind: package
-  title: "audiflow_search"
   modules:
-    - packages/audiflow_search/
+  - packages/audiflow_search/
 ---
 # audiflow_search
 

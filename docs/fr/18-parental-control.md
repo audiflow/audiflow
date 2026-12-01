@@ -1,14 +1,14 @@
 ---
-refs:
+type: fr
+title: Parental control
+kusara:
   id: fr:18-parental-control
-  kind: fr
-  title: "Parental control"
   related:
-    - fr:02-podcast-discovery
-    - fr:03-subscription-feeds
-    - fr:14-settings
-    - fr:15-links-and-sharing
-    - fr:17-podcast-detail
+  - fr:02-podcast-discovery
+  - fr:03-subscription-feeds
+  - fr:14-settings
+  - fr:15-links-and-sharing
+  - fr:17-podcast-detail
 ---
 
 # FR 18: Parental control

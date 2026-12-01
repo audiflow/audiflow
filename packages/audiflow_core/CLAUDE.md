@@ -1,10 +1,10 @@
 ---
-refs:
+type: package
+title: audiflow_core
+kusara:
   id: pkg:audiflow_core
-  kind: package
-  title: "audiflow_core"
   modules:
-    - packages/audiflow_core/
+  - packages/audiflow_core/
 ---
 # audiflow_core
 

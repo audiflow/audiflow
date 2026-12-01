@@ -1,19 +1,23 @@
 ---
-refs:
+type: fr
+title: Podcast detail
+kusara:
   id: fr:17-podcast-detail
-  kind: fr
-  title: "Podcast detail"
   related:
-    - fr:03-subscription-feeds
-    - fr:04-audio-playback
-    - fr:08-transcript-chapters
-    - fr:11-play-order
+  - fr:03-subscription-feeds
+  - fr:04-audio-playback
+  - fr:08-transcript-chapters
+  - fr:11-play-order
   modules:
-    - packages/audiflow_app/lib/features/podcast_detail/
-    - packages/audiflow_domain/lib/src/features/feed/models/podcast_view_preference.dart
-    - packages/audiflow_domain/lib/src/features/feed/repositories/podcast_view_preference_repository.dart
-    - packages/audiflow_domain/lib/src/features/feed/datasources/local/podcast_view_preference_local_datasource.dart
-    - packages/audiflow_domain/lib/src/features/feed/providers/podcast_view_preference_providers.dart
+  - packages/audiflow_app/lib/features/podcast_detail/
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/models/podcast_view_preference.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/repositories/podcast_view_preference_repository.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/datasources/local/podcast_view_preference_local_datasource.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/providers/podcast_view_preference_providers.dart
 ---
 # FR 17: Podcast detail
 
