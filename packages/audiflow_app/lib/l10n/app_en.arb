@@ -1663,6 +1663,8 @@
   "@syncFailedSetup": { "description": "Why sync stopped: creating the account was cut short" },
   "syncFailedUnreadable": "A change from another device couldn't be read. Update Audiflow on all your devices.",
   "@syncFailedUnreadable": { "description": "Why sync stopped: a frame could not be decrypted or decoded" },
+  "syncFailedTooManyDevices": "This sync already has as many devices as it can. Remove one from another device, then turn sync off here and join again.",
+  "@syncFailedTooManyDevices": { "description": "Why joining failed: the account has reached its device limit" },
   "syncFailedOther": "Sync stopped. It tries again when you next open the app.",
   "@syncFailedOther": { "description": "Why sync stopped: any other refusal" },
   "syncAddDevice": "Add a Device",

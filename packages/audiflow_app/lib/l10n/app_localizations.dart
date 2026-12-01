@@ -4598,6 +4598,12 @@ abstract class AppLocalizations {
   /// **'A change from another device couldn\'t be read. Update Audiflow on all your devices.'**
   String get syncFailedUnreadable;
 
+  /// Why joining failed: the account has reached its device limit
+  ///
+  /// In en, this message translates to:
+  /// **'This sync already has as many devices as it can. Remove one from another device, then turn sync off here and join again.'**
+  String get syncFailedTooManyDevices;
+
   /// Why sync stopped: any other refusal
   ///
   /// In en, this message translates to:

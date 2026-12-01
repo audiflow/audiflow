@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -198,6 +199,60 @@ void main() {
     await pair();
 
     check(await a.position('ek-b')).equals(777);
+  });
+
+  group('storage limits', () {
+    String account() => credentials.accountIdText;
+
+    test('a device asked to compact uploads a snapshot', () async {
+      await pair();
+      final before = relay.snapshotOf(account())!.coversSeq;
+      relay.compactAfterFrames = 0;
+
+      await a.setSubscribed('pk2', subscribed: true);
+      await settle();
+
+      check(await b.subscribed('pk2')).equals(true);
+      check(relay.snapshotOf(account())!.coversSeq).isGreaterThan(before);
+      check(relay.framesOf(account())).isEmpty();
+    });
+
+    test('a push refused as full goes out after a snapshot', () async {
+      await pair();
+      relay.frameLimit = relay.framesOf(account()).length;
+      var ended = false;
+      unawaited(
+        a.engine!.done.then((_) => ended = true, onError: (_) => ended = true),
+      );
+
+      await a.setSubscribed('pk2', subscribed: true);
+      await settle();
+      // The snapshot freed the space; the next push fits.
+      relay.frameLimit = null;
+      await a.setSubscribed('pk3', subscribed: true);
+      await settle();
+
+      check(await b.subscribed('pk2')).equals(true);
+      check(await b.subscribed('pk3')).equals(true);
+      check(await a.outbox()).equals(0);
+      check(ended).isFalse();
+    });
+
+    test('joining an account with no room left is refused', () async {
+      relay.maxDevices = 1;
+      await a.connect(relay, SyncOpening.create, credentials: credentials);
+      await settle();
+
+      String? code;
+      try {
+        await b.connect(relay, SyncOpening.join, credentials: credentials);
+        await b.engine!.done;
+      } on SyncRelayFailure catch (e) {
+        code = e.code;
+      }
+
+      check(code).equals(RelayError.tooManyDevices);
+    });
   });
 
   group('pacing', () {

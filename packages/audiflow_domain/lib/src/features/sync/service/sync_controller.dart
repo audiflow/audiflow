@@ -67,6 +67,9 @@ class SyncController {
     RelayError.rateLimited,
     // Another device revoked one; the new keys wait in the next welcome.
     RelayError.rekeyed,
+    // Only a whole-state send meets it: the engine makes room for any
+    // other push itself, and the snapshot after the retry makes room.
+    RelayError.full,
   };
 
   /// 2 s, doubling to at most 5 minutes.
