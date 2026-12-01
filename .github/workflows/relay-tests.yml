@@ -1,0 +1,56 @@
+name: Relay Tests
+
+# Type checks and tests for the sync relay in relay/ (a Cloudflare Worker),
+# which the Flutter lint-and-test workflow does not cover. The tests run in
+# the Workers runtime locally (Miniflare), so no Cloudflare credentials are
+# needed and nothing is deployed.
+
+on:
+  pull_request:
+    paths:
+      - 'relay/**'
+      - '.github/workflows/relay-tests.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'relay/**'
+      - '.github/workflows/relay-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Relay tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          # Wrangler needs Node 22 or later.
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
