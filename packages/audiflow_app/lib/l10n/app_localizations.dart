@@ -4577,7 +4577,7 @@ abstract class AppLocalizations {
   /// Why sync stopped: the device is no longer enrolled
   ///
   /// In en, this message translates to:
-  /// **'Another of your devices removed this one from sync, so it can\'t join again. Turn sync off on this device.'**
+  /// **'Another of your devices removed this one from sync. To sync it again, turn sync off, then join with the new code from one of your other devices.'**
   String get syncFailedRemoved;
 
   /// Why sync stopped: the app version is too old
@@ -4775,7 +4775,7 @@ abstract class AppLocalizations {
   /// Body of the remove device confirmation
   ///
   /// In en, this message translates to:
-  /// **'It stops syncing and cannot join again. The QR code and recovery code change: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.'**
+  /// **'It stops syncing. The QR code and recovery code change, so it can only join again with the new code: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.'**
   String get syncRemoveContent;
 
   /// Confirms removing a device from sync

@@ -430,13 +430,14 @@ describe('relay', () => {
       expect(await c.next()).toEqual({ type: 'error', code: 'revoked' });
       expect(await b.next()).toEqual({ type: 'error', code: 'rekeyed' });
 
-      // The revoked device hears why, on resuming and on enrolling again.
+      // The revoked device hears why on resuming.
       const c2 = await Client.open(acct.accountId);
       c2.send({ type: 'hello', protocolVersion: 1, accountId: acct.accountId, deviceId: 'C', token: cToken, cursor: 0 });
       expect(await c2.next()).toEqual({ type: 'error', code: 'revoked' });
+      // Enrolling again with the old sync key is refused like anyone's.
       const c3 = await Client.open(acct.accountId);
-      c3.send({ type: 'enroll', protocolVersion: 1, accountId: acct.accountId, authSecret: keys.authSecret, device: device('C') });
-      expect(await c3.next()).toEqual({ type: 'error', code: 'revoked' });
+      c3.send({ type: 'enroll', protocolVersion: 1, accountId: acct.accountId, authSecret: acct.authSecret, device: device('C') });
+      expect(await c3.next()).toEqual({ type: 'error', code: 'unauthorized' });
 
       // The old sync key no longer enrolls anyone.
       const stranger = await Client.open(acct.accountId, '192.0.2.9');
@@ -463,6 +464,38 @@ describe('relay', () => {
       const dWelcome = await d.next();
       expect(dWelcome.type).toBe('welcome');
       expect(dWelcome.deviceWrap).toBeUndefined();
+    });
+
+    it('lets a removed device rejoin with the new sync key', async () => {
+      const { acct, a, b, c, cToken } = await threeDevices();
+      const keys = await rotated();
+      a.send(revokeMessage(keys, 'C', ['A', 'B']));
+      expect((await a.next()).type).toBe('revoked');
+      expect((await b.next()).type).toBe('error');
+      expect((await c.next()).type).toBe('error');
+
+      // Whoever holds the new code is the user, so the same device joins
+      // again as a new enrollment.
+      const c2 = await Client.open(acct.accountId);
+      c2.send({ type: 'enroll', protocolVersion: 1, accountId: acct.accountId, authSecret: keys.authSecret, device: device('C') });
+      const welcome = await c2.next();
+      expect(welcome.type).toBe('welcome');
+      expect(welcome.deviceWrap).toBeUndefined();
+      expect((welcome.devices as { deviceId: string }[]).map((d) => d.deviceId)).toEqual(['A', 'B', 'C']);
+      expect(await c2.next()).toEqual({ type: 'frames', frames: [] });
+
+      // The token from before the removal stays dead; the new one works.
+      const old = await Client.open(acct.accountId);
+      old.send({ type: 'hello', protocolVersion: 1, accountId: acct.accountId, deviceId: 'C', token: cToken, cursor: 0 });
+      expect(await old.next()).toEqual({ type: 'error', code: 'unauthorized' });
+      const resumed = await Client.open(acct.accountId);
+      resumed.send({ type: 'hello', protocolVersion: 1, accountId: acct.accountId, deviceId: 'C', token: welcome.token, cursor: 0 });
+      expect((await resumed.next()).type).toBe('welcome');
+
+      // A later removal of it works as for any device.
+      const keys3 = { ...(await rotated()), newSyncWrap: sealed('wrap 3', 3) };
+      a.send(revokeMessage(keys3, 'C', ['A', 'B'], { version: 3 }));
+      expect(await a.next()).toEqual({ type: 'revoked', deviceId: 'C' });
     });
 
     it('refuses what a retired data key sealed', async () => {

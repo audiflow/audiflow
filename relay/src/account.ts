@@ -174,10 +174,9 @@ export class AccountRelay extends DurableObject<Env> {
       recordFailure(this.failedEnrolls, source);
       return this.error(ws, 'unauthorized');
     }
-    const existing = this.device(m.device.deviceId);
-    if (existing !== null && existing.revoked_at !== null) {
-      return this.error(ws, 'revoked');
-    }
+    // A removed device may enroll again: the current sync key is what
+    // revocation took from it, so whoever presents it is the user. Its old
+    // token stays dead, since enrolling replaces the token hash.
     const token = await this.addDevice(m.device);
     this.admit(ws, m.device.deviceId, { cursor: 0, token });
   }
@@ -494,7 +493,7 @@ export class AccountRelay extends DurableObject<Env> {
     const token = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     const hash = encodeBase64Url(await sha256(decodeBase64Url(token)));
     this.sql.exec(
-      'INSERT INTO device (device_id, name, platform, public_key, tag, token_hash, added_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET name = excluded.name, platform = excluded.platform, public_key = excluded.public_key, tag = excluded.tag, token_hash = excluded.token_hash',
+      'INSERT INTO device (device_id, name, platform, public_key, tag, token_hash, added_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET name = excluded.name, platform = excluded.platform, public_key = excluded.public_key, tag = excluded.tag, token_hash = excluded.token_hash, revoked_at = NULL',
       device.deviceId,
       device.name,
       device.platform,
