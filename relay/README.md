@@ -29,4 +29,4 @@ Each app flavor talks to its own relay, so test accounts never share storage or 
 
 Deploying needs `npx wrangler login` to the owner's Cloudflare account. Each Worker is served at `https://<worker>.<account subdomain>.workers.dev`; put that URL in the flavor's `.env.<flavor>` as `SYNC_RELAY_URL` (the app turns `https` into `wss`). For a local relay, `npm run dev` serves `http://localhost:8787`, which the Android emulator reaches as `http://10.0.2.2:8787`.
 
-CI does not run these tests yet; adding them is a workflow change.
+CI runs the type check and tests on every pull request that touches `relay/` (`.github/workflows/relay-tests.yml`).
