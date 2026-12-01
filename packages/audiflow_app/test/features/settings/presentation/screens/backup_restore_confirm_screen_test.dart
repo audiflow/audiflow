@@ -105,7 +105,8 @@ void main() {
 
     expect(find.text('52 podcasts'), findsOneWidget);
     expect(find.text('3810 episodes with progress'), findsOneWidget);
-    expect(find.text('14 queued episodes'), findsOneWidget);
+    // An older backup counts its queue, but the queue is not restored.
+    expect(find.textContaining('queued'), findsNothing);
     expect(find.text('3 stations'), findsOneWidget);
     expect(find.textContaining('on Android'), findsOneWidget);
   });

@@ -845,7 +845,7 @@ abstract class AppLocalizations {
   /// Subtitle of the backup export tile
   ///
   /// In en, this message translates to:
-  /// **'Save subscriptions, progress, queue, stations, and settings to a file'**
+  /// **'Save subscriptions, progress, stations, and settings to a file'**
   String get storageBackupExportSubtitle;
 
   /// Snackbar after the backup file was shared or saved
@@ -931,12 +931,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 episode with progress} other{{count} episodes with progress}}'**
   String backupRestoreEpisodes(int count);
-
-  /// Queue count in a backup
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 queued episode} other{{count} queued episodes}}'**
-  String backupRestoreQueue(int count);
 
   /// Station count in a backup
   ///
@@ -4505,7 +4499,7 @@ abstract class AppLocalizations {
   /// Explains device sync on its settings screen while sync is off
   ///
   /// In en, this message translates to:
-  /// **'Keep subscriptions, play progress, the queue, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.'**
+  /// **'Keep subscriptions, play progress, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.'**
   String get syncIntro;
 
   /// Starts a new sync account with this device's library

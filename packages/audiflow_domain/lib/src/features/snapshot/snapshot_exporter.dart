@@ -6,7 +6,6 @@ import '../subscription/models/subscriptions.dart';
 import '../user_state/models/episode_user_state.dart';
 import '../user_state/models/outbox_op.dart';
 import '../user_state/models/podcast_user_state.dart';
-import '../user_state/models/queue_entry.dart';
 import '../user_state/models/station_state.dart';
 import '../user_state/models/sync_meta.dart';
 import '../user_state/models/synced_setting.dart';
@@ -42,9 +41,10 @@ class ExportedSnapshot {
 /// Builds the snapshot every copy of user data uses: the manual backup, the
 /// automatic continuity snapshot, and the first sync upload.
 ///
-/// Every user state row goes in with each field's HLC, tombstones included
-/// so a restore cannot bring back what was deleted since, and with the
-/// fields this version keeps as opaque. The catalog does not: a restore
+/// Every user state row but the device-local ones (the queue) goes in
+/// with each field's HLC, tombstones included so a restore cannot bring
+/// back what was deleted since, and with the fields this version keeps as
+/// opaque. The catalog does not: a restore
 /// fetches feeds again, and `podcastInfo` shows podcasts until then.
 class SnapshotExporter {
   SnapshotExporter(this._isar);
@@ -57,7 +57,6 @@ class SnapshotExporter {
       final opaque = _OpaqueIndex(await _isar.opaqueFields.where().findAll());
       final podcasts = await _isar.podcastUserStates.where().findAll();
       final episodes = await _isar.episodeUserStates.where().findAll();
-      final queue = await _isar.queueEntrys.where().findAll();
       final stations = await _isar.stationStates.where().findAll();
       final members = await _isar.stationMembers.where().findAll();
       final settings = await _isar.syncedSettings.where().findAll();
@@ -82,7 +81,6 @@ class SnapshotExporter {
         for (final e in episodes)
           for (final c in e.counters) (episodeKey: e.episodeKey, counters: c),
       ]);
-      add(UserStateEntities.queueEntry, queue);
       add(UserStateEntities.station, stations);
       add(UserStateEntities.stationMember, members);
       add(UserStateEntities.setting, settings);
@@ -90,6 +88,7 @@ class SnapshotExporter {
       // entities it does not know, go in as rows of their own.
       for (final MapEntry(key: (entity, key), value: fields)
           in opaque.leftover.entries) {
+        if (UserStateEntities.deviceLocal.contains(entity)) continue;
         (sections[entity] ??= []).add(SnapshotRow(key, _concat(fields)));
       }
 
@@ -104,7 +103,8 @@ class SnapshotExporter {
         SnapshotCounts(
           podcasts: podcasts.where((p) => p.subscribed).length,
           episodes: episodes.length,
-          queue: queue.where((q) => !q.deleted).length,
+          // The queue stays on the device (UserStateEntities.deviceLocal).
+          queue: 0,
           stations: stations.where((s) => !s.deleted).length,
         ),
         meta?.historyId ?? '',

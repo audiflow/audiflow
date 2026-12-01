@@ -988,7 +988,9 @@ class SyncEngine {
     // carries what they changed.
     final meta = (await _meta())!;
     if (meta.fullStateSent < meta.fullStateRequested) return _pushFullState();
-    final pending = await _isar.outboxOps.where().sortByOpId().findAll();
+    final pending = await _dropDeviceLocalOps(
+      await _isar.outboxOps.where().sortByOpId().findAll(),
+    );
     if (pending.isEmpty) return;
     if (_waitForSteady(pending)) return;
     var rows = _takeWholeRows(pending);
@@ -1223,6 +1225,21 @@ class SyncEngine {
         ),
       ),
     );
+  }
+
+  /// [ops] without those of device-local entities, which are deleted: an
+  /// app from before the queue stayed local recorded them.
+  Future<List<OutboxOp>> _dropDeviceLocalOps(List<OutboxOp> ops) async {
+    final local = [
+      for (final o in ops)
+        if (UserStateEntities.deviceLocal.contains(o.entity)) o.id,
+    ];
+    if (local.isEmpty) return ops;
+    await _isar.writeTxn(() => _isar.outboxOps.deleteAll(local));
+    return [
+      for (final o in ops)
+        if (!UserStateEntities.deviceLocal.contains(o.entity)) o,
+    ];
   }
 
   /// Deletes the ops the relay now holds; one changed since it was sent

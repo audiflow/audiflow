@@ -113,6 +113,13 @@ typedef PlayOrderRow = ({String podcastKey, PlayOrderEntry entry});
 /// Every synced entity. Adding one, or a field, means a new id; never
 /// change or reuse an existing one.
 abstract final class UserStateEntities {
+  /// Entities that stay on the device: never sent to other devices, never
+  /// in a backup or continuity snapshot, and ignored when one arrives
+  /// (older apps still carry them). Each device's queue is its own: two
+  /// devices editing one queue at once cannot merge into anything the
+  /// listener meant (decided 2026-12-02).
+  static final Set<String> deviceLocal = {queueEntry.name};
+
   static final podcast =
       EntitySpec<PodcastUserState>('podcast', (r) => r.podcastKey, [
         FieldSpec(

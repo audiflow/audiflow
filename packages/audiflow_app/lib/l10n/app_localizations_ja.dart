@@ -400,7 +400,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get storageBackupExportTitle => 'バックアップを書き出す';
 
   @override
-  String get storageBackupExportSubtitle => '購読、再生位置、キュー、ステーション、設定をファイルに保存します';
+  String get storageBackupExportSubtitle => '購読、再生位置、ステーション、設定をファイルに保存します';
 
   @override
   String get storageBackupExportSuccess => 'バックアップを書き出しました';
@@ -451,11 +451,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String backupRestoreEpisodes(int count) {
     return '再生記録のあるエピソード $count件';
-  }
-
-  @override
-  String backupRestoreQueue(int count) {
-    return 'キューのエピソード $count件';
   }
 
   @override
@@ -2433,7 +2428,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncIntro =>
-      '登録中の番組、再生位置、キュー、ステーションをすべての端末で揃えます。データは端末で暗号化されるため、同期サーバーからは読めません。';
+      '登録中の番組、再生位置、ステーションをすべての端末で揃えます。データは端末で暗号化されるため、同期サーバーからは読めません。';
 
   @override
   String get syncTurnOn => '同期をオンにする';

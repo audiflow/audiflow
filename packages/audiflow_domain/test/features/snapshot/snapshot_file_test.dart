@@ -253,7 +253,7 @@ void main() {
       check(exported.historyId).equals('h1');
       check(
         file.header.counts.toJson(),
-      ).deepEquals({'podcasts': 1, 'episodes': 1, 'queue': 1, 'stations': 1});
+      ).deepEquals({'podcasts': 1, 'episodes': 1, 'queue': 0, 'stations': 1});
       check(only('podcast').known[1]).equals(true);
       check(only('podcast').hlcs[1]).equals(7);
       check(only('playOrder').known[1]).equals('oldestFirst');
@@ -263,7 +263,8 @@ void main() {
       check(episode.hlcs[3]).equals(9);
       check(episode.unknown.single.fieldNumber).equals(99);
       check(only('episodeCounter').known[1]).equals(2);
-      check(sections['queueEntry']!.map((r) => r.key)).deepEquals(['q1', 'q2']);
+      // The queue stays on the device.
+      check(sections.containsKey('queueEntry')).isFalse();
       check(only('station').known.keys).contains(1);
       check(only('stationMember').known.keys).contains(4);
       check(only('setting').hlcs[1]).equals(11);
