@@ -1,15 +1,15 @@
 ---
-refs:
+type: fr
+title: Universal links and sharing
+kusara:
   id: fr:15-links-and-sharing
-  kind: fr
-  title: "Universal links and sharing"
   related:
-    - fr:01-app-foundation
-    - fr:04-audio-playback
+  - fr:01-app-foundation
+  - fr:04-audio-playback
   modules:
-    - packages/audiflow_app/lib/features/share/
-    - packages/audiflow_domain/lib/src/features/share/
-    - packages/audiflow_app/lib/routing/
+  - packages/audiflow_app/lib/features/share/
+  - packages/audiflow_domain/lib/src/features/share/
+  - packages/audiflow_app/lib/routing/
 ---
 
 # FR 15: Universal links and sharing

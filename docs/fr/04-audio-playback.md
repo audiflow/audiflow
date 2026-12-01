@@ -1,16 +1,16 @@
 ---
-refs:
+type: fr
+title: Audio playback
+kusara:
   id: fr:04-audio-playback
-  kind: fr
-  title: "Audio playback"
   related:
-    - arch:playback-pipeline
-    - fr:05-download-and-queue
-    - fr:09-sleep-timer
+  - arch:playback-pipeline
+  - fr:05-download-and-queue
+  - fr:09-sleep-timer
   modules:
-    - packages/audiflow_app/lib/features/player/
-    - packages/audiflow_domain/lib/src/features/player/
-    - packages/audiflow_ui/lib/src/widgets/player/
+  - packages/audiflow_app/lib/features/player/
+  - packages/audiflow_domain/lib/src/features/player/
+  - packages/audiflow_ui/lib/src/widgets/player/
 ---
 # FR 04: Audio playback
 

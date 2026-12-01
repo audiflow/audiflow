@@ -1,15 +1,15 @@
 ---
-refs:
+type: fr
+title: App foundation
+kusara:
   id: fr:01-app-foundation
-  kind: fr
-  title: "App foundation"
   related:
-    - arch:system-overview
+  - arch:system-overview
   modules:
-    - packages/audiflow_app/lib/app/
-    - packages/audiflow_app/lib/routing/
-    - packages/audiflow_app/lib/main.dart
-    - packages/audiflow_app/lib/features/onboarding/
+  - packages/audiflow_app/lib/app/
+  - packages/audiflow_app/lib/routing/
+  - packages/audiflow_app/lib/main.dart
+  - packages/audiflow_app/lib/features/onboarding/
 ---
 # FR 01: App foundation
 

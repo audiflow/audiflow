@@ -1,13 +1,13 @@
 ---
-refs:
+type: architecture
+title: Playback pipeline
+kusara:
   id: arch:playback-pipeline
-  kind: architecture
-  title: "Playback pipeline"
   modules:
-    - packages/audiflow_app/lib/features/player/
-    - packages/audiflow_domain/lib/src/features/player/
-    - packages/audiflow_app/lib/features/car/
-    - packages/audiflow_app/lib/features/carplay/
+  - packages/audiflow_app/lib/features/player/
+  - packages/audiflow_domain/lib/src/features/player/
+  - packages/audiflow_app/lib/features/car/
+  - packages/audiflow_app/lib/features/carplay/
 ---
 # Playback Pipeline
 

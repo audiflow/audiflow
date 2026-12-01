@@ -1,10 +1,10 @@
 ---
-refs:
+type: package
+title: audiflow_cli
+kusara:
   id: pkg:audiflow_cli
-  kind: package
-  title: "audiflow_cli"
   modules:
-    - packages/audiflow_cli/
+  - packages/audiflow_cli/
 ---
 # audiflow_cli
 

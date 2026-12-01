@@ -1,23 +1,31 @@
 ---
-refs:
+type: fr
+title: Play order
+kusara:
   id: fr:11-play-order
-  kind: fr
-  title: "Play order"
   related:
-    - fr:04-audio-playback
-    - fr:05-download-and-queue
+  - fr:04-audio-playback
+  - fr:05-download-and-queue
   modules:
-    - packages/audiflow_core/lib/src/models/auto_play_order.dart
-    - packages/audiflow_domain/lib/src/features/feed/models/podcast_sort_order.dart
-    - packages/audiflow_domain/lib/src/features/feed/models/podcast_view_preference.dart
-    - packages/audiflow_domain/lib/src/features/feed/models/smart_playlist_user_preference.dart
-    - packages/audiflow_domain/lib/src/features/feed/models/smart_playlist_group_user_preference.dart
-    - packages/audiflow_domain/lib/src/features/feed/repositories/play_order_preference_repository.dart
-    - packages/audiflow_domain/lib/src/features/feed/datasources/local/play_order_preference_local_datasource.dart
-    - packages/audiflow_domain/lib/src/features/queue/services/queue_service.dart
-    - packages/audiflow_app/lib/features/podcast_detail/presentation/widgets/play_order_bottom_sheet.dart
-    - packages/audiflow_app/lib/features/library/presentation/controllers/library_controller.dart
-    - packages/audiflow_app/lib/features/settings/presentation/screens/playback_settings_screen.dart
+  - packages/audiflow_core/lib/src/models/auto_play_order.dart
+  - packages/audiflow_domain/lib/src/features/feed/models/podcast_sort_order.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/models/podcast_view_preference.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/models/smart_playlist_user_preference.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/models/smart_playlist_group_user_preference.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/repositories/play_order_preference_repository.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/datasources/local/play_order_preference_local_datasource.dart
+  - packages/audiflow_domain/lib/src/features/queue/services/queue_service.dart
+  - >-
+    packages/audiflow_app/lib/features/podcast_detail/presentation/widgets/play_order_bottom_sheet.dart
+  - >-
+    packages/audiflow_app/lib/features/library/presentation/controllers/library_controller.dart
+  - >-
+    packages/audiflow_app/lib/features/settings/presentation/screens/playback_settings_screen.dart
 ---
 # FR 11: Play order
 

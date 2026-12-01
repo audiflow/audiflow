@@ -1,29 +1,31 @@
 ---
-refs:
+type: fr
+title: In-car playback
+kusara:
   id: fr:19-car-playback
-  kind: fr
-  title: "In-car playback"
   related:
-    - arch:playback-pipeline
-    - fr:04-audio-playback
-    - fr:05-download-and-queue
-    - fr:13-library
-    - fr:18-parental-control
+  - arch:playback-pipeline
+  - fr:04-audio-playback
+  - fr:05-download-and-queue
+  - fr:13-library
+  - fr:18-parental-control
   modules:
-    - packages/audiflow_app/lib/features/car/
-    - packages/audiflow_app/lib/features/carplay/
-    - packages/audiflow_app/lib/features/player/services/session_queue.dart
-    - packages/audiflow_app/lib/features/player/services/session_queue_publisher.dart
-    - packages/audiflow_app/lib/features/player/services/session_queue_channel.dart
-    - packages/audiflow_app/ios/Runner/CarPlaySceneDelegate.swift
-    - packages/audiflow_app/ios/Runner/CarPlayTemplateController.swift
-    - packages/audiflow_app/ios/Runner/CarPlayChannel.swift
-    - packages/audiflow_app/ios/Runner/CarPlayArtworkLoader.swift
-    - packages/audiflow_app/ios/Runner/PhoneSceneDelegate.swift
-    - packages/audiflow_app/ios/Runner/AppDelegate.swift
-    - packages/audiflow_app/android/app/src/main/kotlin/com/reedom/audiflow_app/CarArtworkProvider.kt
-    - packages/audiflow_app/android/app/src/main/kotlin/com/reedom/audiflow_app/SessionQueueChannel.kt
-    - packages/audiflow_app/android/app/src/main/res/xml/automotive_app_desc.xml
+  - packages/audiflow_app/lib/features/car/
+  - packages/audiflow_app/lib/features/carplay/
+  - packages/audiflow_app/lib/features/player/services/session_queue.dart
+  - packages/audiflow_app/lib/features/player/services/session_queue_publisher.dart
+  - packages/audiflow_app/lib/features/player/services/session_queue_channel.dart
+  - packages/audiflow_app/ios/Runner/CarPlaySceneDelegate.swift
+  - packages/audiflow_app/ios/Runner/CarPlayTemplateController.swift
+  - packages/audiflow_app/ios/Runner/CarPlayChannel.swift
+  - packages/audiflow_app/ios/Runner/CarPlayArtworkLoader.swift
+  - packages/audiflow_app/ios/Runner/PhoneSceneDelegate.swift
+  - packages/audiflow_app/ios/Runner/AppDelegate.swift
+  - >-
+    packages/audiflow_app/android/app/src/main/kotlin/com/reedom/audiflow_app/CarArtworkProvider.kt
+  - >-
+    packages/audiflow_app/android/app/src/main/kotlin/com/reedom/audiflow_app/SessionQueueChannel.kt
+  - packages/audiflow_app/android/app/src/main/res/xml/automotive_app_desc.xml
 ---
 # FR 19: In-car playback
 

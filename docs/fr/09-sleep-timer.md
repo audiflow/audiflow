@@ -1,30 +1,46 @@
 ---
-refs:
+type: fr
+title: Sleep timer
+kusara:
   id: fr:09-sleep-timer
-  kind: fr
-  title: "Sleep timer"
   related:
-    - fr:04-audio-playback
+  - fr:04-audio-playback
   modules:
-    - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_config.dart
-    - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_state.dart
-    - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_event.dart
-    - packages/audiflow_domain/lib/src/features/player/services/sleep_timer_service.dart
-    - packages/audiflow_domain/lib/src/features/player/services/chapter_crossing_tracker.dart
-    - packages/audiflow_domain/lib/src/features/player/services/sleep_timer_time_left_calculator.dart
-    - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_time_left.dart
-    - packages/audiflow_domain/lib/src/features/player/providers/sleep_timer_time_left_provider.dart
-    - packages/audiflow_domain/lib/src/features/player/datasources/local/sleep_timer_preferences_datasource.dart
-    - packages/audiflow_domain/lib/src/features/player/controllers/sleep_timer_controller.dart
-    - packages/audiflow_domain/lib/src/features/player/providers/sleep_timer_providers.dart
-    - packages/audiflow_app/lib/features/player/presentation/controllers/sleep_timer_ui_controller.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_sheet.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_sheet_status_line.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_numeric_panel.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_chip.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_icon_button.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_countdown_format.dart
-    - packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_label_format.dart
+  - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_config.dart
+  - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_state.dart
+  - packages/audiflow_domain/lib/src/features/player/models/sleep_timer_event.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/services/sleep_timer_service.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/services/chapter_crossing_tracker.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/services/sleep_timer_time_left_calculator.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/models/sleep_timer_time_left.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/providers/sleep_timer_time_left_provider.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/datasources/local/sleep_timer_preferences_datasource.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/controllers/sleep_timer_controller.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/player/providers/sleep_timer_providers.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/controllers/sleep_timer_ui_controller.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_sheet.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_sheet_status_line.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_numeric_panel.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_chip.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_icon_button.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_countdown_format.dart
+  - >-
+    packages/audiflow_app/lib/features/player/presentation/widgets/sleep_timer_label_format.dart
 ---
 # FR 09: Sleep timer
 

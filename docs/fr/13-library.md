@@ -1,13 +1,13 @@
 ---
-refs:
+type: fr
+title: Library
+kusara:
   id: fr:13-library
-  kind: fr
-  title: "Library"
   related:
-    - fr:03-subscription-feeds
-    - fr:11-play-order
+  - fr:03-subscription-feeds
+  - fr:11-play-order
   modules:
-    - packages/audiflow_app/lib/features/library/
+  - packages/audiflow_app/lib/features/library/
 ---
 # FR 13: Library
 

@@ -1,14 +1,11 @@
 ---
-refs:
+type: fr
+title: Voice commands (NOT IMPLEMENTED — removed)
+kusara:
   id: fr:10-voice-commands
-  kind: fr
-  title: "Voice commands (NOT IMPLEMENTED — removed)"
   related:
-    - pkg:audiflow_ai
-    - fr:14-settings
-  # Intentionally empty: the feature was removed, so no source directory
-  # implements this historical spec. packages/audiflow_ai/ is an empty placeholder.
-  modules: []
+  - pkg:audiflow_ai
+  - fr:14-settings
 ---
 
 # FR 10: Voice commands

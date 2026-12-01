@@ -1,10 +1,10 @@
 ---
-refs:
+type: package
+title: audiflow_domain
+kusara:
   id: pkg:audiflow_domain
-  kind: package
-  title: "audiflow_domain"
   modules:
-    - packages/audiflow_domain/
+  - packages/audiflow_domain/
 ---
 # audiflow_domain
 

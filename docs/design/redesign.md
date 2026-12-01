@@ -1,20 +1,20 @@
 ---
-refs:
+type: design
+title: Visual redesign specification
+kusara:
   id: design:redesign
-  kind: design
-  title: "Visual redesign specification"
   related:
-    - fr:02-podcast-discovery
-    - fr:04-audio-playback
-    - fr:05-download-and-queue
-    - fr:07-stations
-    - fr:13-library
-    - fr:14-settings
-    - fr:17-podcast-detail
+  - fr:02-podcast-discovery
+  - fr:04-audio-playback
+  - fr:05-download-and-queue
+  - fr:07-stations
+  - fr:13-library
+  - fr:14-settings
+  - fr:17-podcast-detail
   modules:
-    - packages/audiflow_ui/lib/src/themes/
-    - packages/audiflow_ui/lib/src/styles/
-    - packages/audiflow_ui/lib/src/widgets/
+  - packages/audiflow_ui/lib/src/themes/
+  - packages/audiflow_ui/lib/src/styles/
+  - packages/audiflow_ui/lib/src/widgets/
 ---
 # Visual redesign specification
 

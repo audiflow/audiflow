@@ -1,15 +1,15 @@
 ---
-refs:
+type: fr
+title: Episode download and queue
+kusara:
   id: fr:05-download-and-queue
-  kind: fr
-  title: "Episode download and queue"
   related:
-    - fr:04-audio-playback
+  - fr:04-audio-playback
   modules:
-    - packages/audiflow_app/lib/features/download/
-    - packages/audiflow_app/lib/features/queue/
-    - packages/audiflow_domain/lib/src/features/download/
-    - packages/audiflow_domain/lib/src/features/queue/
+  - packages/audiflow_app/lib/features/download/
+  - packages/audiflow_app/lib/features/queue/
+  - packages/audiflow_domain/lib/src/features/download/
+  - packages/audiflow_domain/lib/src/features/queue/
 ---
 # FR 05: Episode download and queue
 

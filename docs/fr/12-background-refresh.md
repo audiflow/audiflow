@@ -1,20 +1,26 @@
 ---
-refs:
+type: fr
+title: Background refresh and notifications
+kusara:
   id: fr:12-background-refresh
-  kind: fr
-  title: "Background refresh and notifications"
   related:
-    - fr:03-subscription-feeds
+  - fr:03-subscription-feeds
   modules:
-    - packages/audiflow_app/lib/app/background/
-    - packages/audiflow_app/lib/app/notification/
-    - packages/audiflow_domain/lib/src/features/feed/services/background_refresh_service.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/background_notification_service.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/notification_artwork_files.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/notification_artwork_encoder.dart
-    - packages/audiflow_domain/lib/src/features/feed/services/feed_sync_executor.dart
-    - packages/audiflow_domain/lib/src/features/feed/models/new_episode_notification.dart
-    - packages/audiflow_domain/lib/src/features/download/services/auto_download_enqueuer.dart
+  - packages/audiflow_app/lib/app/background/
+  - packages/audiflow_app/lib/app/notification/
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/services/background_refresh_service.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/services/background_notification_service.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/services/notification_artwork_files.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/services/notification_artwork_encoder.dart
+  - packages/audiflow_domain/lib/src/features/feed/services/feed_sync_executor.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/feed/models/new_episode_notification.dart
+  - >-
+    packages/audiflow_domain/lib/src/features/download/services/auto_download_enqueuer.dart
 ---
 
 # FR 12: Background refresh and notifications

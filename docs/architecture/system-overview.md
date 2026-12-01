@@ -1,13 +1,13 @@
 ---
-refs:
+type: architecture
+title: System overview
+kusara:
   id: arch:system-overview
-  kind: architecture
-  title: "System overview"
   related:
-    - arch:module-boundaries
-    - arch:state-flow
+  - arch:module-boundaries
+  - arch:state-flow
   modules:
-    - packages/
+  - packages/
 ---
 # System Overview
 

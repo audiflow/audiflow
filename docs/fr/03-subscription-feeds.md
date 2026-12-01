@@ -1,15 +1,15 @@
 ---
-refs:
+type: fr
+title: Subscription and feed management
+kusara:
   id: fr:03-subscription-feeds
-  kind: fr
-  title: "Subscription and feed management"
   related:
-    - fr:02-podcast-discovery
-    - fr:12-background-refresh
+  - fr:02-podcast-discovery
+  - fr:12-background-refresh
   modules:
-    - packages/audiflow_app/lib/features/subscription/
-    - packages/audiflow_domain/lib/src/features/subscription/
-    - packages/audiflow_domain/lib/src/features/feed/
+  - packages/audiflow_app/lib/features/subscription/
+  - packages/audiflow_domain/lib/src/features/subscription/
+  - packages/audiflow_domain/lib/src/features/feed/
 ---
 # FR 03: Subscription and feed management
 

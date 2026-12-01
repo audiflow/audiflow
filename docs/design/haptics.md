@@ -1,20 +1,20 @@
 ---
-refs:
+type: design
+title: Haptic feedback design system
+kusara:
   id: design:haptics
-  kind: design
-  title: "Haptic feedback design system"
   related:
-    - design:redesign
-    - fr:04-audio-playback
-    - fr:05-download-and-queue
-    - fr:07-stations
-    - fr:09-sleep-timer
-    - fr:14-settings
-    - fr:18-parental-control
+  - design:redesign
+  - fr:04-audio-playback
+  - fr:05-download-and-queue
+  - fr:07-stations
+  - fr:09-sleep-timer
+  - fr:14-settings
+  - fr:18-parental-control
   modules:
-    - packages/audiflow_ui/lib/src/haptics/
-    - packages/audiflow_ui/lib/src/widgets/
-    - packages/audiflow_app/lib/app/haptics/
+  - packages/audiflow_ui/lib/src/haptics/
+  - packages/audiflow_ui/lib/src/widgets/
+  - packages/audiflow_app/lib/app/haptics/
 ---
 # Haptic feedback design system
 

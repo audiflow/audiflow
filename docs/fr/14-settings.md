@@ -1,14 +1,14 @@
 ---
-refs:
+type: fr
+title: Settings and developer preferences
+kusara:
   id: fr:14-settings
-  kind: fr
-  title: "Settings and developer preferences"
   related:
-    - fr:10-voice-commands
-    - fr:20-backup-restore
+  - fr:10-voice-commands
+  - fr:20-backup-restore
   modules:
-    - packages/audiflow_app/lib/features/settings/
-    - packages/audiflow_domain/lib/src/features/settings/
+  - packages/audiflow_app/lib/features/settings/
+  - packages/audiflow_domain/lib/src/features/settings/
 ---
 
 # FR 14: Settings and developer preferences
