@@ -136,7 +136,6 @@ async function enroll(acct: Awaited<ReturnType<typeof newAccount>>, id: string) 
 
 const A1 = sealed('frame A');
 const B1 = sealed('frame B');
-const PRES = sealed('presence');
 const SNAP = sealed('snapshot');
 
 describe('relay', () => {
@@ -235,27 +234,13 @@ describe('relay', () => {
     });
   });
 
-  it('forwards presence to the other devices without storing it', async () => {
+  it('rejects presence, which the protocol no longer has', async () => {
     const acct = await newAccount();
     const { a } = await create(acct);
-    const { c: b } = await enroll(acct, 'B');
 
-    a.send({ type: 'presence', blob: PRES });
+    a.send({ type: 'presence', blob: sealed('presence') });
 
-    expect(await b.next()).toEqual({ type: 'presence', deviceId: 'A', blob: PRES });
-    // Not kept: a device connecting later catches up on nothing.
-    const { frames } = await enroll(acct, 'C');
-    expect(frames).toEqual({ type: 'frames', frames: [] });
-  });
-
-  it('refuses presence before a session opens', async () => {
-    const acct = await newAccount();
-    await create(acct);
-    const c = await Client.open(acct.accountId);
-
-    c.send({ type: 'presence', blob: PRES });
-
-    expect(await c.next()).toEqual({ type: 'error', code: 'unauthorized' });
+    expect(await a.next()).toEqual({ type: 'error', code: 'invalid' });
   });
 
   it('catches a device up from its cursor', async () => {
@@ -521,8 +506,6 @@ describe('relay', () => {
       a.send({ type: 'push', frames: [{ clientId: 'c1', blob: A1 }] });
       expect(await a.next()).toEqual({ type: 'error', code: 'rekeyed' });
       a.send({ type: 'snapshot', coversSeq: 0, blob: SNAP });
-      expect(await a.next()).toEqual({ type: 'error', code: 'rekeyed' });
-      a.send({ type: 'presence', blob: PRES });
       expect(await a.next()).toEqual({ type: 'error', code: 'rekeyed' });
 
       a.send({ type: 'push', frames: [{ clientId: 'c2', blob: sealed('new', 2) }] });

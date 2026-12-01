@@ -155,8 +155,6 @@ export class AccountRelay extends DurableObject<Env> {
         return this.onPush(ws, m.frames);
       case 'snapshot':
         return this.onSnapshot(ws, m.coversSeq, m.blob);
-      case 'presence':
-        return this.onPresence(ws, m.blob);
       case 'revoke':
         return this.onRevoke(ws, m);
     }
@@ -285,20 +283,6 @@ export class AccountRelay extends DurableObject<Env> {
     // dropped connection costs nothing.
     const compact = FRAME_COMPACT_CHARS < stored0 + incoming;
     send(ws, JSON.stringify({ type: 'pushed', acks, ...(compact ? { compact: true } : {}) }));
-  }
-
-  /**
-   * Passes "playing X at 12:34" on to the account's other connected
-   * devices. Never stored: it only matters while both are online.
-   */
-  private onPresence(ws: WebSocket, blob: string): void {
-    const deviceId = this.authed(ws);
-    if (deviceId === null) return this.error(ws, 'unauthorized');
-    if (!this.isCurrentKey(blob)) return this.error(ws, 'rekeyed');
-    const text = JSON.stringify({ type: 'presence', deviceId, blob });
-    for (const other of this.ctx.getWebSockets()) {
-      if (other !== ws && this.authed(other) !== null) send(other, text);
-    }
   }
 
   private onSnapshot(ws: WebSocket, coversSeq: number, blob: string): void {

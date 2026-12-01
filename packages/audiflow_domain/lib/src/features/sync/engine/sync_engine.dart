@@ -22,7 +22,6 @@ import '../crypto/sync_cipher.dart';
 import '../crypto/sync_credentials.dart';
 import '../protocol/sync_messages.dart';
 import 'sync_frame.dart';
-import 'sync_presence.dart';
 import 'sync_session.dart';
 import 'sync_transport.dart';
 
@@ -49,7 +48,6 @@ class SyncEngine {
     this._onStationChanged,
     this._onSessionChanged,
     this._onDevices,
-    this._onPresence,
     this._onEpisodesMerged,
     int Function()? nowMillis,
     this.steadyInterval = const Duration(seconds: 30),
@@ -81,9 +79,6 @@ class SyncEngine {
 
   /// The account's devices as the relay lists them on `welcome`.
   final void Function(List<SyncDevice> devices)? _onDevices;
-
-  /// Another device's presence, opened and decoded.
-  final void Function(String deviceId, SyncPresence presence)? _onPresence;
 
   /// The episodeKeys of rows another device's changes reached, after they
   /// are stored, so a paused player can take the newer position.
@@ -258,22 +253,6 @@ class SyncEngine {
   }
 
   static const _urgentWindowMs = 2000;
-
-  /// Live-session [SyncPresence] for the other online devices. Dropped
-  /// before the session is ready; a presence is only worth its moment.
-  void sendPresence(SyncPresence presence) {
-    if (_closed) return;
-    _enqueue(() async {
-      // Sealed under the key a revocation in flight retires, the relay
-      // would refuse it and end the session.
-      if (!_caughtUp || _revocation?.sent != null) return;
-      final blob = await _seal(
-        Uint8List.fromList(presence.encode()),
-        SealPurpose.presence,
-      );
-      _transport.send(SendPresence(blob));
-    });
-  }
 
   /// Sends what is pending and waits, up to [timeout], for the relay to
   /// acknowledge it: before closing as the app goes to the background.
@@ -457,8 +436,6 @@ class SyncEngine {
       case UnknownRelayMessage(:final type):
         // A newer relay's message this version cannot use.
         _logger.d('Ignoring relay message $type');
-      case PresenceUpdate(:final deviceId, :final blob):
-        await _onPresenceUpdate(deviceId, blob);
       case RevokeResult():
         await _onRevokeResult(message);
       case RelayError(code: RelayError.full)
@@ -955,20 +932,6 @@ class SyncEngine {
       // Not worth the session: the next merge or fetch tries again.
       _logger.w('Key join after fetch failed', error: e, stackTrace: stack);
     }
-  }
-
-  Future<void> _onPresenceUpdate(String deviceId, Uint8List blob) async {
-    if (deviceId == _session.device.deviceId) return;
-    final SyncPresence presence;
-    try {
-      presence = SyncPresence.decode(await _open(blob, SealPurpose.presence));
-    } on Object catch (e) {
-      if (e is! SyncCryptoFailure && e is! FormatException) rethrow;
-      // Not worth the session: a newer app's presence, or a damaged one.
-      _logger.w('Unreadable presence from $deviceId', error: e);
-      return;
-    }
-    _onPresence?.call(deviceId, presence);
   }
 
   /// Set once `full` was answered with a snapshot, until a push lands (a
