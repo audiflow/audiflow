@@ -5,7 +5,13 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "durable_objects": {
-    "bindings": [{ "name": "ACCOUNT", "class_name": "AccountRelay" }]
+    "bindings": [
+      { "name": "ACCOUNT", "class_name": "AccountRelay" },
+      { "name": "CREATES", "class_name": "CreateLimiter" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AccountRelay"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["AccountRelay"] },
+    { "tag": "v2", "new_sqlite_classes": ["CreateLimiter"] }
+  ]
 }

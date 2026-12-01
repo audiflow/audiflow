@@ -244,6 +244,15 @@ In the app, the device list in sync settings offers every device but this one fo
 
 As built for M6a (`audiflow_domain/.../features/sync/crypto/`): `SyncCredentials` holds the 16-byte `accountId` and the 32-byte sync key; `PairingCodec` encodes them as the QR payload `audiflow-sync:1:<base64url>` and as an 80-character Crockford base32 recovery code with a 16-bit checksum (case, separators, and O/I/L look-alikes are forgiven). `SyncKeyDerivation` derives `authSecret` and `wrapKey` with HKDF-SHA256 (empty salt, pinned by a test against an independent computation), and `authVerifier` is SHA-256 of `authSecret`: by the protocol contract, what the relay stores for enrollment (the relay itself lands in M6c). `SyncCipher` seals with XChaCha20-Poly1305 as algId, key version, nonce, ciphertext, and tag, binding format, purpose (frame, snapshot, presence, sync wrap, device wrap), account, algorithm, and key version into the associated data. `KeyWraps` seals the data key under `wrapKey`, and the sync key plus data key to a device's X25519 public key (`DeviceKeyPair`): an ephemeral key pair, HKDF-SHA256 over the shared secret and both public keys, then the same AEAD, with the ephemeral public key leading the blob.
 
+### Relay limits
+
+As built for M6g, the relay bounds what anyone, with or without the app, can make it hold:
+
+- Frames: past 4 MiB of frames (base64url characters) an account's `pushed` carries `compact`, and the device uploads a snapshot, which deletes the frames it covers. Past 16 MiB a push is refused with `full` and nothing of it is stored; the engine uploads a snapshot and sends the ops again once it is stored. A whole-state send refused this way runs again from the start after the snapshot, which already holds what its stored pushes carried. A second `full` before a push lands ends the session, and the retry after a pause starts over. The snapshot is bounded by the message size (8 MiB), so an account holds at most about 24 MiB.
+- Devices: at most 16 listed at once; enrolling one more is refused with `tooManyDevices`, and the app says to remove one first. Removing a device frees its place.
+- Idle accounts: an alarm deletes an account once no device has connected for 180 days. A device back after that is refused with `unauthorized`, so sync stops with an error, and nothing recovers by itself. Turning sync off and on again creates a new account from the device's own data; the user's other devices then join it with its code.
+- Creating: at most 10 accounts per source and hour (the address for IPv4, the /64 for IPv6), counted by a Durable Object per source. Creating is the one step that needs no secret. The limit is loose enough for many users behind one carrier NAT, since each creates one account ever.
+
 ## Write path and sync engine
 
 ```
@@ -326,5 +335,5 @@ The M5 implementation plan is in [`docs/plans/2026-11-16-backup-restore-plan.md`
 - M3 is the largest refactor in the app; history, queue, and settings are read from many places. For one release, debug builds compare old and new read results.
 - User state can arrive before the catalog, so the queue may hold episodes of feeds not fetched yet. Unresolved rows are hidden and trigger a fetch of that feed.
 - Joining keys (guid vs URL) is rare but tricky; it gets dedicated two-device simulation tests.
-- Anonymous accounts can be abused: rate-limit `hello` and check app genuineness with App Attest and Play Integrity.
+- Anonymous accounts can be abused: the relay bounds what one account holds and how many accounts one source creates (see Relay limits). App genuineness checks with App Attest and Play Integrity wait until abuse shows: they need console setup, fail for builds not installed from the stores, and protect only the relay's costs, not user data, which stays encrypted either way.
 - Keychain and Block Store behavior can change between OS versions; migration and restore require acceptance tests on real devices.

@@ -1,10 +1,12 @@
 import { AccountRelay } from './account';
+import { CreateLimiter } from './limiter';
 import { isAccountId } from './protocol';
 
-export { AccountRelay };
+export { AccountRelay, CreateLimiter };
 
 export interface Env {
   ACCOUNT: DurableObjectNamespace<AccountRelay>;
+  CREATES: DurableObjectNamespace<CreateLimiter>;
 }
 
 /**

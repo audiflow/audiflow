@@ -373,7 +373,7 @@ sealed class RelayMessage {
       'pushed' => Pushed({
         for (final a in _list(json, 'acks'))
           _string(_object(a), 'clientId'): _int(_object(a), 'seq'),
-      }),
+      }, compact: json['compact'] == true),
       'stored' => SnapshotStored(_int(json, 'coversSeq')),
       'presence' => PresenceUpdate(
         deviceId: _string(json, 'deviceId'),
@@ -469,9 +469,13 @@ class Frames extends RelayMessage {
 
 /// The `seq` assigned to each pushed frame, by its `clientId`.
 class Pushed extends RelayMessage {
-  const Pushed(this.seqs);
+  const Pushed(this.seqs, {this.compact = false});
 
   final Map<String, int> seqs;
+
+  /// The relay holds enough frames that it asks for a snapshot, which
+  /// deletes the frames it covers.
+  final bool compact;
 
   @override
   String get type => 'pushed';
@@ -482,6 +486,7 @@ class Pushed extends RelayMessage {
       for (final MapEntry(:key, :value) in seqs.entries)
         {'clientId': key, 'seq': value},
     ],
+    if (compact) 'compact': true,
   };
 }
 
@@ -560,6 +565,13 @@ class RelayError extends RelayMessage {
   /// Sealed under a data key a revocation replaced; a new connection
   /// brings the new one in `welcome`.
   static const rekeyed = 'rekeyed';
+
+  /// The relay holds as many frames as it may for the account; a snapshot
+  /// covering them makes room.
+  static const full = 'full';
+
+  /// The account already has as many devices as it may.
+  static const tooManyDevices = 'tooManyDevices';
 
   final String code;
 
