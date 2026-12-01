@@ -22,6 +22,7 @@ String syncFailureText(AppLocalizations l10n, String? code) => switch (code) {
   RelayError.tooOld => l10n.syncFailedTooOld,
   RelayError.exists => l10n.syncFailedSetup,
   SyncRelayFailure.unreadableFrame => l10n.syncFailedUnreadable,
+  RelayError.tooManyDevices => l10n.syncFailedTooManyDevices,
   _ => l10n.syncFailedOther,
 };
 

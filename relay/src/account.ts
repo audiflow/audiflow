@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import type { Env } from './index';
+import { creatorKey } from './limiter';
 import {
   type ClientMessage,
   type DeviceInfo,
@@ -29,6 +30,25 @@ const MAX_FAILED_OPENINGS_PER_MINUTE = 30;
 const MAX_FAILED_ENROLLS_PER_HOUR = 10;
 /** Frames read per page while catching a device up. */
 const CATCH_UP_PAGE = 200;
+/**
+ * Frames stored past which `pushed` asks for a snapshot, as base64url
+ * characters. Uploading one deletes the frames it covers.
+ */
+export const FRAME_COMPACT_CHARS = 4 * 1024 * 1024;
+/**
+ * Frames stored past which pushes are refused with `full` until a snapshot
+ * covers them: bounds what one account holds, along with the snapshot's
+ * own size limit, whether or not its devices compact.
+ */
+export const FRAME_LIMIT_CHARS = 16 * 1024 * 1024;
+/** Devices an account may have at once; removing one frees its place. */
+export const MAX_DEVICES = 16;
+/**
+ * How long an account may go without any device connecting before the
+ * relay deletes it. A device back after that finds no account and sets
+ * sync up again from its own data.
+ */
+export const IDLE_MS = 180 * 24 * 3_600_000;
 
 /**
  * One account: orders, stores, and fans out sealed frames, and keeps the
@@ -55,6 +75,10 @@ export class AccountRelay extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.createSchema();
+  }
+
+  private createSchema(): void {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS account (
         id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -87,6 +111,11 @@ export class AccountRelay extends DurableObject<Env> {
         id INTEGER PRIMARY KEY CHECK (id = 1),
         covers_seq INTEGER NOT NULL,
         blob TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS usage (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        frame_chars INTEGER NOT NULL,
+        last_active INTEGER NOT NULL
       );
     `);
   }
@@ -143,6 +172,10 @@ export class AccountRelay extends DurableObject<Env> {
       recordFailure(this.failedOpenings, source);
       return this.error(ws, 'exists');
     }
+    const limiter = this.env.CREATES.get(this.env.CREATES.idFromName(creatorKey(source)));
+    if (!(await limiter.take())) return this.error(ws, 'rateLimited');
+    // Another create of this account may have run while the limiter answered.
+    if (this.account() !== null) return this.error(ws, 'exists');
     this.sql.exec(
       'INSERT INTO account (id, account_id, verifier, sync_wrap, created_at) VALUES (1, ?, ?, ?, ?)',
       m.accountId,
@@ -175,6 +208,11 @@ export class AccountRelay extends DurableObject<Env> {
     // A removed device may enroll again: the current sync key is what
     // revocation took from it, so whoever presents it is the user. Its old
     // token stays dead, since enrolling replaces the token hash.
+    const existing = this.device(m.device.deviceId);
+    const listed = existing !== null && existing.revoked_at === null;
+    if (!listed && MAX_DEVICES <= this.listedDevices().length) {
+      return this.error(ws, 'tooManyDevices');
+    }
     const token = await this.addDevice(m.device);
     this.admit(ws, m.device.deviceId, { cursor: 0, token });
   }
@@ -215,6 +253,9 @@ export class AccountRelay extends DurableObject<Env> {
     if (!frames.every((f) => this.isCurrentKey(f.blob))) {
       return this.error(ws, 'rekeyed');
     }
+    const stored0 = this.frameChars();
+    const incoming = frames.reduce((n, f) => n + f.blob.length, 0);
+    if (FRAME_LIMIT_CHARS < stored0 + incoming) return this.error(ws, 'full');
     const acks: { clientId: string; seq: number }[] = [];
     const stored: { seq: number; deviceId: string; blob: string }[] = [];
     this.ctx.storage.transactionSync(() => {
@@ -231,13 +272,17 @@ export class AccountRelay extends DurableObject<Env> {
         stored.push({ seq: head, deviceId, blob: f.blob });
       }
       this.sql.exec('UPDATE account SET head = ? WHERE id = 1', head);
+      this.sql.exec('UPDATE usage SET frame_chars = ? WHERE id = 1', stored0 + incoming);
     });
     // Others first, then the ack: each socket sees frames in seq order.
     const fanout = JSON.stringify({ type: 'frames', frames: stored });
     for (const other of this.ctx.getWebSockets()) {
       if (other !== ws && this.authed(other) !== null) send(other, fanout);
     }
-    send(ws, JSON.stringify({ type: 'pushed', acks }));
+    // Asked again on every push until a snapshot lands, so one lost on a
+    // dropped connection costs nothing.
+    const compact = FRAME_COMPACT_CHARS < stored0 + incoming;
+    send(ws, JSON.stringify({ type: 'pushed', acks, ...(compact ? { compact: true } : {}) }));
   }
 
   private onSnapshot(ws: WebSocket, coversSeq: number, blob: string): void {
@@ -254,6 +299,7 @@ export class AccountRelay extends DurableObject<Env> {
         blob,
       );
       this.sql.exec('DELETE FROM frame WHERE seq <= ?', coversSeq);
+      this.recountFrames();
     });
     send(ws, JSON.stringify({ type: 'stored', coversSeq }));
   }
@@ -354,6 +400,7 @@ export class AccountRelay extends DurableObject<Env> {
         m.snapshot.blob,
       );
       this.sql.exec('DELETE FROM frame WHERE seq <= ?', m.snapshot.coversSeq);
+      this.recountFrames();
     });
 
     send(ws, JSON.stringify({ type: 'revoked', deviceId: m.deviceId }));
@@ -391,6 +438,7 @@ export class AccountRelay extends DurableObject<Env> {
     opts: { cursor: number; token: string | null },
   ): void {
     ws.serializeAttachment({ source: this.source(ws), deviceId } satisfies Attachment);
+    this.touch();
     const account = this.account()!;
     const snapshot = this.snapshot();
     const sendSnapshot =
@@ -549,6 +597,59 @@ export class AccountRelay extends DurableObject<Env> {
         )
         .toArray()[0] ?? null
     );
+  }
+
+  /** Frames stored, as base64url characters. */
+  private frameChars(): number {
+    const row = this.sql
+      .exec<{ frame_chars: number }>('SELECT frame_chars FROM usage WHERE id = 1')
+      .toArray()[0];
+    if (row !== undefined) return row.frame_chars;
+    this.touch();
+    return this.frameChars();
+  }
+
+  private recountFrames(): void {
+    this.sql.exec(
+      'UPDATE usage SET frame_chars = (SELECT COALESCE(SUM(length(blob)), 0) FROM frame) WHERE id = 1',
+    );
+  }
+
+  /**
+   * Records that a device connected, and moves the idle check to [IDLE_MS]
+   * from now. The alarm write is not awaited: the output gate holds every
+   * reply until it is stored.
+   */
+  private touch(now = Date.now()): void {
+    this.sql.exec(
+      'INSERT INTO usage (id, frame_chars, last_active) VALUES (1, (SELECT COALESCE(SUM(length(blob)), 0) FROM frame), ?) ON CONFLICT (id) DO UPDATE SET last_active = excluded.last_active',
+      now,
+    );
+    void this.ctx.storage.setAlarm(now + IDLE_MS);
+  }
+
+  /**
+   * Deletes the account once no device has connected for [IDLE_MS]. A
+   * device connected all along counts as active: it was admitted before
+   * and still holds its socket.
+   */
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    if (this.ctx.getWebSockets().some((ws) => this.authed(ws) !== null)) {
+      return this.touch(now);
+    }
+    const lastActive = this.sql
+      .exec<{ last_active: number }>('SELECT last_active FROM usage WHERE id = 1')
+      .toArray()[0]?.last_active;
+    if (lastActive !== undefined && now < lastActive + IDLE_MS) {
+      await this.ctx.storage.setAlarm(lastActive + IDLE_MS);
+      return;
+    }
+    for (const ws of this.ctx.getWebSockets()) close(ws);
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    // This instance may serve a new create of the same account id.
+    this.createSchema();
   }
 
   private head(): number {

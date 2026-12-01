@@ -2483,6 +2483,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'ほかの端末からの変更を読み込めませんでした。すべての端末で Audiflow をアップデートしてください。';
 
   @override
+  String get syncFailedTooManyDevices =>
+      'この同期に参加できる端末数の上限に達しています。ほかの端末から 1 台外してから、この端末の同期をオフにして、もう一度参加してください。';
+
+  @override
   String get syncFailedOther => '同期が停止しました。次にアプリを開いたときに再試行します。';
 
   @override

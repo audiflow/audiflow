@@ -67,7 +67,11 @@ export type ErrorCode =
   | 'exists'
   | 'rateLimited'
   /** Sealed under a data key a revocation replaced; reconnect for the new one. */
-  | 'rekeyed';
+  | 'rekeyed'
+  /** The frames stored pass the account's limit: upload a snapshot first. */
+  | 'full'
+  /** The account already has as many devices as it may. */
+  | 'tooManyDevices';
 
 /** Why a well-formed revocation was not applied; the sender may retry. */
 export type RevokeRefusal =

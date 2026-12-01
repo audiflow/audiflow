@@ -2661,6 +2661,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A change from another device couldn\'t be read. Update Audiflow on all your devices.';
 
   @override
+  String get syncFailedTooManyDevices =>
+      'This sync already has as many devices as it can. Remove one from another device, then turn sync off here and join again.';
+
+  @override
   String get syncFailedOther =>
       'Sync stopped. It tries again when you next open the app.';
 

@@ -1,7 +1,22 @@
-import { SELF } from 'cloudflare:test';
+import { SELF, env, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 
+import { FRAME_COMPACT_CHARS, FRAME_LIMIT_CHARS, IDLE_MS, MAX_DEVICES } from '../src/account';
+import type { Env } from '../src/index';
+import { MAX_CREATES_PER_HOUR, creatorKey } from '../src/limiter';
 import { encodeBase64Url } from '../src/protocol';
+
+const bindings = env as unknown as Env;
+
+/**
+ * A source of its own per account the helpers create: storage outlives a
+ * test, so one shared source would reach the create limit.
+ */
+let creators = 0;
+function newCreator(): string {
+  creators += 1;
+  return `2001:db8:${creators.toString(16)}::1`;
+}
 
 type Message = Record<string, unknown> & { type: string };
 
@@ -90,7 +105,7 @@ async function newAccount() {
 
 /** Creates an account from device A and returns its socket and token. */
 async function create(acct: Awaited<ReturnType<typeof newAccount>>) {
-  const a = await Client.open(acct.accountId);
+  const a = await Client.open(acct.accountId, newCreator());
   a.send({
     type: 'create',
     protocolVersion: 1,
@@ -564,6 +579,135 @@ describe('relay', () => {
       const s = await Client.open(acct.accountId);
       s.send(revokeMessage(await rotated(), 'C', ['A', 'B']));
       expect(await s.next()).toEqual({ type: 'error', code: 'unauthorized' });
+    });
+  });
+  describe('limits', () => {
+    /** A sealed frame of about [chars] base64url characters. */
+    function bigFrame(chars: number): string {
+      return sealed('x'.repeat(Math.floor((chars * 3) / 4)));
+    }
+
+    /** Pushes about [chars] more of frames; returns the last reply, or the first refusal. */
+    async function fill(a: Client, chars: number) {
+      const frame = bigFrame(900_000);
+      let reply: Record<string, unknown> = {};
+      let sent = 0;
+      let n = 0;
+      while (sent < chars) {
+        const count = Math.min(7, Math.ceil((chars - sent) / frame.length));
+        a.send({
+          type: 'push',
+          frames: Array.from({ length: count }, () => ({ clientId: `c${n++}`, blob: frame })),
+        });
+        reply = await a.next();
+        if (reply.type !== 'pushed') break;
+        sent += count * frame.length;
+      }
+      return reply;
+    }
+
+    it('asks for a snapshot past the soft limit and refuses past the hard one', async () => {
+      const acct = await newAccount();
+      const { a } = await create(acct);
+      a.send({ type: 'push', frames: [{ clientId: 'small', blob: A1 }] });
+      expect((await a.next()).compact).toBeUndefined();
+
+      const soft = await fill(a, FRAME_COMPACT_CHARS);
+      expect(soft).toMatchObject({ type: 'pushed', compact: true });
+      const hard = await fill(a, FRAME_LIMIT_CHARS);
+      expect(hard).toEqual({ type: 'error', code: 'full' });
+
+      // A snapshot covering the head frees the space.
+      const head = await runInDurableObject(
+        bindings.ACCOUNT.get(bindings.ACCOUNT.idFromName(acct.accountId)),
+        async (_, state) =>
+          state.storage.sql.exec<{ head: number }>('SELECT head FROM account WHERE id = 1').one().head,
+      );
+      a.send({ type: 'snapshot', coversSeq: head, blob: SNAP });
+      expect((await a.next()).type).toBe('stored');
+      a.send({ type: 'push', frames: [{ clientId: 'after', blob: A1 }] });
+      const after = await a.next();
+      expect(after.type).toBe('pushed');
+      expect(after.compact).toBeUndefined();
+    });
+
+    it('caps the devices of an account; a listed one may enroll again', async () => {
+      const acct = await newAccount();
+      await create(acct);
+      for (let i = 1; i < MAX_DEVICES; i++) await enroll(acct, `D${i}`);
+      const extra = await Client.open(acct.accountId);
+      extra.send({ type: 'enroll', protocolVersion: 1, accountId: acct.accountId, authSecret: acct.authSecret, device: device('X') });
+      expect(await extra.next()).toEqual({ type: 'error', code: 'tooManyDevices' });
+      const again = await enroll(acct, 'D1');
+      expect(again.welcome.type).toBe('welcome');
+    });
+
+    it('deletes an account no device opened for the idle period', async () => {
+      const acct = await newAccount();
+      const { a, token } = await create(acct);
+      a.close();
+      const stub = bindings.ACCOUNT.get(bindings.ACCOUNT.idFromName(acct.accountId));
+
+      // Recently active: the check only moves on.
+      expect(await runDurableObjectAlarm(stub)).toBe(true);
+      const kept = await Client.open(acct.accountId);
+      kept.send({ type: 'hello', protocolVersion: 1, accountId: acct.accountId, deviceId: 'A', token, cursor: 0 });
+      expect((await kept.next()).type).toBe('welcome');
+      kept.close();
+
+      await runInDurableObject(stub, async (_, state) => {
+        state.storage.sql.exec('UPDATE usage SET last_active = ?', Date.now() - IDLE_MS - 1);
+      });
+      // Closed sockets may linger until the runtime drops them.
+      await runInDurableObject(stub, async (_, state) => {
+        for (const ws of state.getWebSockets()) ws.serializeAttachment({ source: 'gone' });
+      });
+      expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+      const gone = await Client.open(acct.accountId);
+      gone.send({ type: 'hello', protocolVersion: 1, accountId: acct.accountId, deviceId: 'A', token, cursor: 0 });
+      expect(await gone.next()).toEqual({ type: 'error', code: 'unauthorized' });
+      // The id is free again.
+      const { token: fresh } = await create(acct);
+      expect(fresh).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    });
+
+    it('limits the accounts one source creates per hour', async () => {
+      const source = '203.0.113.50';
+      const attempt = async (from: string) => {
+        const acct = await newAccount();
+        const c = await Client.open(acct.accountId, from);
+        c.send({ type: 'create', protocolVersion: 1, accountId: acct.accountId, authVerifier: acct.authVerifier, syncWrap: acct.syncWrap, device: device('A') });
+        return (await c.next()).type === 'welcome' ? 'ok' : 'refused';
+      };
+      for (let i = 0; i < MAX_CREATES_PER_HOUR; i++) expect(await attempt(source)).toBe('ok');
+      const over = await newAccount();
+      const c = await Client.open(over.accountId, source);
+      c.send({ type: 'create', protocolVersion: 1, accountId: over.accountId, authVerifier: over.authVerifier, syncWrap: over.syncWrap, device: device('A') });
+      expect(await c.next()).toEqual({ type: 'error', code: 'rateLimited' });
+      expect(await attempt('203.0.113.51')).toBe('ok');
+    });
+
+    it('counts creates again after the limiter clears itself', async () => {
+      const source = '203.0.113.60';
+      const attempt = async () => {
+        const acct = await newAccount();
+        const c = await Client.open(acct.accountId, source);
+        c.send({ type: 'create', protocolVersion: 1, accountId: acct.accountId, authVerifier: acct.authVerifier, syncWrap: acct.syncWrap, device: device('A') });
+        return (await c.next()).type;
+      };
+      expect(await attempt()).toBe('welcome');
+      const limiter = bindings.CREATES.get(bindings.CREATES.idFromName(creatorKey(source)));
+      expect(await runDurableObjectAlarm(limiter)).toBe(true);
+      // The same instance, still in memory, serves the next create.
+      expect(await attempt()).toBe('welcome');
+    });
+
+    it('counts an IPv6 source by its /64', () => {
+      expect(creatorKey('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64');
+      expect(creatorKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+      expect(creatorKey('2001:DB8:0001:2::9')).toBe('2001:db8:1:2::/64');
+      expect(creatorKey('192.0.2.1')).toBe('192.0.2.1');
     });
   });
 });

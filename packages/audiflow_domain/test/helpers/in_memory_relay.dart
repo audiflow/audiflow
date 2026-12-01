@@ -29,6 +29,19 @@ class InMemoryRelay {
 
   int _catchUpPage = 1 << 30;
 
+  /// Frames stored past which `pushed` asks for a snapshot, by count
+  /// rather than size as on the relay; null never asks.
+  int? compactAfterFrames;
+
+  /// Frames stored past which a push is refused with `full`; null never.
+  int? frameLimit;
+
+  /// Called after a push is refused with `full`, before the reply goes.
+  void Function()? onFull;
+
+  /// Mirrors the relay's device cap.
+  int maxDevices = 16;
+
   /// When set, pushes are stored and fanned out but never acknowledged, as
   /// when the connection drops before the ack arrives.
   bool holdAcks = false;
@@ -113,9 +126,16 @@ class InMemoryRelay {
             )) {
           return from._deliver(const RelayError(RelayError.unauthorized));
         }
+        final existing = account.devices[message.device.deviceId];
+        final listed = existing != null && !existing.revoked;
+        if (!listed &&
+            maxDevices <=
+                account.devices.values.where((d) => !d.revoked).length) {
+          return from._deliver(const RelayError(RelayError.tooManyDevices));
+        }
         // A removed device may enroll again with the current sync key, as
         // on the relay.
-        account.devices[message.device.deviceId]?.revoked = false;
+        existing?.revoked = false;
         _admit(from, account, message.device, cursor: 0, issueToken: true);
       case Hello():
         final account = _accounts[message.accountId];
@@ -146,6 +166,11 @@ class InMemoryRelay {
         if (!frames.every((f) => account.isCurrent(f.blob))) {
           return from._deliver(const RelayError(RelayError.rekeyed));
         }
+        if (frameLimit case final limit?
+            when limit < account.frames.length + frames.length) {
+          onFull?.call();
+          return from._deliver(const RelayError(RelayError.full));
+        }
         final acks = <String, int>{};
         for (final f in frames) {
           final frame = RelayFrame(
@@ -159,7 +184,11 @@ class InMemoryRelay {
             if (other != from) other._deliver(Frames([frame]));
           }
         }
-        if (!holdAcks) from._deliver(Pushed(acks));
+        final compact = switch (compactAfterFrames) {
+          final after? => after < account.frames.length,
+          null => false,
+        };
+        if (!holdAcks) from._deliver(Pushed(acks, compact: compact));
       case UploadSnapshot(:final snapshot):
         final account = from._account;
         if (account == null) {

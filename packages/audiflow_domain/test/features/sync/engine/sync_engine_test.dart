@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -196,6 +197,102 @@ void main() {
     await pair();
 
     check(await a.position('ek-b')).equals(777);
+  });
+
+  group('storage limits', () {
+    String account() => credentials.accountIdText;
+
+    test('a device asked to compact uploads a snapshot', () async {
+      await pair();
+      final before = relay.snapshotOf(account())!.coversSeq;
+      relay.compactAfterFrames = 0;
+
+      await a.setSubscribed('pk2', subscribed: true);
+      await settle();
+
+      check(await b.subscribed('pk2')).equals(true);
+      check(relay.snapshotOf(account())!.coversSeq).isGreaterThan(before);
+      check(relay.framesOf(account())).isEmpty();
+    });
+
+    test('a push refused as full goes out after a snapshot', () async {
+      await pair();
+      int snapshots() =>
+          relay.received.where((m) => m.contains('"type":"snapshot"')).length;
+      final before = snapshots();
+      relay.frameLimit = relay.framesOf(account()).length;
+      // The snapshot A answers with frees what the relay holds, which the
+      // lifted limit stands in for.
+      relay.onFull = () => relay.frameLimit = null;
+      var ended = false;
+      unawaited(
+        a.engine!.done.then((_) => ended = true, onError: (_) => ended = true),
+      );
+
+      await a.setSubscribed('pk2', subscribed: true);
+      await settle();
+
+      check(await b.subscribed('pk2')).equals(true);
+      check(snapshots()).equals(before + 1);
+      check(await a.outbox()).equals(0);
+      check(ended).isFalse();
+    });
+
+    test(
+      'a whole-state send refused as full runs again after a snapshot',
+      () async {
+        await a.connect(relay, SyncOpening.create, credentials: credentials);
+        await settle();
+        await a.setSubscribed('pk-a1', subscribed: true);
+        await settle();
+        await a.setSubscribed('pk-a2', subscribed: true);
+        await settle();
+        for (final key in ['pk-b1', 'pk-b2', 'pk-b3']) {
+          await b.setSubscribed(key, subscribed: true);
+        }
+        // Room for B's first pushes only; the snapshot B answers with frees
+        // what the relay holds, which the lifted limit stands in for.
+        relay.frameLimit = relay.framesOf(account()).length + 2;
+        var refusals = 0;
+        relay.onFull = () {
+          refusals++;
+          relay.frameLimit = null;
+        };
+
+        await b.connect(
+          relay,
+          SyncOpening.join,
+          credentials: credentials,
+          maxRowsPerFrame: 1,
+          maxFramesPerPush: 1,
+        );
+        await settle();
+
+        for (final key in ['pk-b1', 'pk-b2', 'pk-b3']) {
+          check(await a.subscribed(key)).equals(true);
+        }
+        check(refusals).equals(1);
+        final meta = await b.meta();
+        check(meta.fullStateSent).equals(meta.fullStateRequested);
+        check(b.engine).isNotNull();
+      },
+    );
+
+    test('joining an account with no room left is refused', () async {
+      relay.maxDevices = 1;
+      await a.connect(relay, SyncOpening.create, credentials: credentials);
+      await settle();
+
+      String? code;
+      try {
+        await b.connect(relay, SyncOpening.join, credentials: credentials);
+        await b.engine!.done;
+      } on SyncRelayFailure catch (e) {
+        code = e.code;
+      }
+
+      check(code).equals(RelayError.tooManyDevices);
+    });
   });
 
   group('pacing', () {

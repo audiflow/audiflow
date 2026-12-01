@@ -427,8 +427,8 @@ class SyncEngine {
         await _onWelcome(message);
       case Frames(:final frames, :final more):
         await _onFrames(frames, more: more);
-      case Pushed(:final seqs):
-        await _onPushed(seqs);
+      case Pushed(:final seqs, :final compact):
+        await _onPushed(seqs, compact: compact);
       case SnapshotStored():
         _snapshotPending = false;
         _completeProgress();
@@ -438,6 +438,9 @@ class SyncEngine {
         _logger.d('Ignoring relay message $type');
       case RevokeResult():
         await _onRevokeResult(message);
+      case RelayError(code: RelayError.full)
+          when _inFlight != null && !_madeRoom:
+        await _onFull();
       case RelayError(:final code):
         throw SyncRelayFailure(code);
     }
@@ -931,7 +934,24 @@ class SyncEngine {
     }
   }
 
-  Future<void> _onPushed(Map<String, int> seqs) async {
+  /// Set once `full` was answered with a snapshot, until a push lands (a
+  /// whole-state send: until it completes). A second `full` before then
+  /// means the snapshot made too little room, and ends the session.
+  bool _madeRoom = false;
+
+  /// The relay refused the push in flight for lack of room: nothing of it
+  /// was stored, and its ops stay in the outbox. A snapshot makes room,
+  /// and they go out again once it is stored. A whole-state send is
+  /// dropped and runs again from the start: the snapshot already holds
+  /// what its stored pushes carried, and the request stays pending.
+  Future<void> _onFull() async {
+    _madeRoom = true;
+    if (_inFlight!.fullState) _fullState = null;
+    _inFlight = null;
+    if (!_snapshotPending) await _uploadSnapshot();
+  }
+
+  Future<void> _onPushed(Map<String, int> seqs, {required bool compact}) async {
     final inFlight = _inFlight;
     if (inFlight == null) return;
     final acked = [for (final id in inFlight.clientIds) ?seqs[id]]..sort();
@@ -944,10 +964,16 @@ class SyncEngine {
     for (final seq in acked) {
       if (seq == (await _meta())!.serverCursor + 1) await _setCursor(seq);
     }
-    if (!inFlight.fullState) return _flush();
+    if (!inFlight.fullState) {
+      _madeRoom = false;
+      // Asked again on every push until a snapshot lands; one at a time.
+      if (compact && !_snapshotPending) return _uploadSnapshot();
+      return _flush();
+    }
     final fullState = _fullState!;
     if (fullState.pushes.isNotEmpty) return _sendFullStatePush();
     _fullState = null;
+    _madeRoom = false;
     await _deleteSent(fullState.ops);
     await _recordFullStateSent(fullState.request);
     await _uploadSnapshot();

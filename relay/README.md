@@ -15,6 +15,8 @@ npm run dev       # local relay on http://localhost:8787
 
 Clients connect to `GET /v1/connect?account=<accountId>` with a WebSocket upgrade.
 
+Limits (design doc, Relay limits): frames per account (`compact` on `pushed`, then `full`), 16 devices per account, deletion of accounts idle for 180 days, and 10 account creates per source and hour, counted by the `CreateLimiter` Durable Object.
+
 ## Deploy
 
 Not set up: deploying needs the owner's Cloudflare account and a relay URL per app flavor. CI does not run these tests yet; adding them is a workflow change.
