@@ -20,6 +20,10 @@ export class CreateLimiter extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.createSchema();
+  }
+
+  private createSchema(): void {
     this.sql.exec('CREATE TABLE IF NOT EXISTS created (at INTEGER NOT NULL)');
   }
 
@@ -39,6 +43,8 @@ export class CreateLimiter extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     await this.ctx.storage.deleteAll();
+    // This instance may stay in memory and count the next create.
+    this.createSchema();
   }
 }
 

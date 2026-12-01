@@ -36,6 +36,9 @@ class InMemoryRelay {
   /// Frames stored past which a push is refused with `full`; null never.
   int? frameLimit;
 
+  /// Called after a push is refused with `full`, before the reply goes.
+  void Function()? onFull;
+
   /// Mirrors the relay's device cap.
   int maxDevices = 16;
 
@@ -173,6 +176,7 @@ class InMemoryRelay {
         }
         if (frameLimit case final limit?
             when limit < account.frames.length + frames.length) {
+          onFull?.call();
           return from._deliver(const RelayError(RelayError.full));
         }
         final acks = <String, int>{};

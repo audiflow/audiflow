@@ -705,6 +705,21 @@ describe('relay', () => {
       expect(await attempt('203.0.113.51')).toBe('ok');
     });
 
+    it('counts creates again after the limiter clears itself', async () => {
+      const source = '203.0.113.60';
+      const attempt = async () => {
+        const acct = await newAccount();
+        const c = await Client.open(acct.accountId, source);
+        c.send({ type: 'create', protocolVersion: 1, accountId: acct.accountId, authVerifier: acct.authVerifier, syncWrap: acct.syncWrap, device: device('A') });
+        return (await c.next()).type;
+      };
+      expect(await attempt()).toBe('welcome');
+      const limiter = bindings.CREATES.get(bindings.CREATES.idFromName(creatorKey(source)));
+      expect(await runDurableObjectAlarm(limiter)).toBe(true);
+      // The same instance, still in memory, serves the next create.
+      expect(await attempt()).toBe('welcome');
+    });
+
     it('counts an IPv6 source by its /64', () => {
       expect(creatorKey('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64');
       expect(creatorKey('2001:db8::1')).toBe('2001:db8:0:0::/64');

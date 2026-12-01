@@ -461,7 +461,8 @@ class SyncEngine {
         await _onPresenceUpdate(deviceId, blob);
       case RevokeResult():
         await _onRevokeResult(message);
-      case RelayError(code: RelayError.full) when _inFlight?.fullState == false:
+      case RelayError(code: RelayError.full)
+          when _inFlight != null && !_madeRoom:
         await _onFull();
       case RelayError(:final code):
         throw SyncRelayFailure(code);
@@ -970,10 +971,19 @@ class SyncEngine {
     _onPresence?.call(deviceId, presence);
   }
 
+  /// Set once `full` was answered with a snapshot, until a push lands (a
+  /// whole-state send: until it completes). A second `full` before then
+  /// means the snapshot made too little room, and ends the session.
+  bool _madeRoom = false;
+
   /// The relay refused the push in flight for lack of room: nothing of it
   /// was stored, and its ops stay in the outbox. A snapshot makes room,
-  /// and they go out again once it is stored.
+  /// and they go out again once it is stored. A whole-state send is
+  /// dropped and runs again from the start: the snapshot already holds
+  /// what its stored pushes carried, and the request stays pending.
   Future<void> _onFull() async {
+    _madeRoom = true;
+    if (_inFlight!.fullState) _fullState = null;
     _inFlight = null;
     if (!_snapshotPending) await _uploadSnapshot();
   }
@@ -992,6 +1002,7 @@ class SyncEngine {
       if (seq == (await _meta())!.serverCursor + 1) await _setCursor(seq);
     }
     if (!inFlight.fullState) {
+      _madeRoom = false;
       // Asked again on every push until a snapshot lands; one at a time.
       if (compact && !_snapshotPending) return _uploadSnapshot();
       return _flush();
@@ -999,6 +1010,7 @@ class SyncEngine {
     final fullState = _fullState!;
     if (fullState.pushes.isNotEmpty) return _sendFullStatePush();
     _fullState = null;
+    _madeRoom = false;
     await _deleteSent(fullState.ops);
     await _recordFullStateSent(fullState.request);
     await _uploadSnapshot();

@@ -248,9 +248,9 @@ As built for M6a (`audiflow_domain/.../features/sync/crypto/`): `SyncCredentials
 
 As built for M6g, the relay bounds what anyone, with or without the app, can make it hold:
 
-- Frames: past 4 MiB of frames (base64url characters) an account's `pushed` carries `compact`, and the device uploads a snapshot, which deletes the frames it covers. Past 16 MiB a push is refused with `full` and nothing of it is stored; the engine uploads a snapshot and sends the ops again once it is stored. The snapshot is bounded by the message size (8 MiB), so an account holds at most about 24 MiB.
+- Frames: past 4 MiB of frames (base64url characters) an account's `pushed` carries `compact`, and the device uploads a snapshot, which deletes the frames it covers. Past 16 MiB a push is refused with `full` and nothing of it is stored; the engine uploads a snapshot and sends the ops again once it is stored. A whole-state send refused this way runs again from the start after the snapshot, which already holds what its stored pushes carried. A second `full` before a push lands ends the session, and the retry after a pause starts over. The snapshot is bounded by the message size (8 MiB), so an account holds at most about 24 MiB.
 - Devices: at most 16 listed at once; enrolling one more is refused with `tooManyDevices`, and the app says to remove one first. Removing a device frees its place.
-- Idle accounts: an alarm deletes an account once no device has connected for 180 days. A device back after that finds no account (`unauthorized`) and sets sync up again from its own data.
+- Idle accounts: an alarm deletes an account once no device has connected for 180 days. A device back after that is refused with `unauthorized`, so sync stops with an error, and nothing recovers by itself. Turning sync off and on again creates a new account from the device's own data; the user's other devices then join it with its code.
 - Creating: at most 10 accounts per source and hour (the address for IPv4, the /64 for IPv6), counted by a Durable Object per source. Creating is the one step that needs no secret. The limit is loose enough for many users behind one carrier NAT, since each creates one account ever.
 
 ## Write path and sync engine
