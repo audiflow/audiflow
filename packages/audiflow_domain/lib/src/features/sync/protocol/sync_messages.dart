@@ -148,7 +148,6 @@ sealed class ClientMessage {
           ),
       ]),
       'snapshot' => UploadSnapshot(RelaySnapshot.fromJson(json)),
-      'presence' => SendPresence(decodeBytes(json['blob'])),
       'revoke' => RevokeDevice(
         deviceId: _string(json, 'deviceId'),
         newAuthVerifier: decodeBytes(json['newAuthVerifier']),
@@ -263,18 +262,6 @@ class PushFrames extends ClientMessage {
   };
 }
 
-class SendPresence extends ClientMessage {
-  const SendPresence(this.blob);
-
-  final Uint8List blob;
-
-  @override
-  String get type => 'presence';
-
-  @override
-  Map<String, Object?> get fields => {'blob': encodeBytes(blob)};
-}
-
 class UploadSnapshot extends ClientMessage {
   const UploadSnapshot(this.snapshot);
 
@@ -375,10 +362,6 @@ sealed class RelayMessage {
           _string(_object(a), 'clientId'): _int(_object(a), 'seq'),
       }),
       'stored' => SnapshotStored(_int(json, 'coversSeq')),
-      'presence' => PresenceUpdate(
-        deviceId: _string(json, 'deviceId'),
-        blob: decodeBytes(json['blob']),
-      ),
       'revoked' => RevokeResult(
         deviceId: _string(json, 'deviceId'),
         refused: json['refused'] as String?,
@@ -497,22 +480,6 @@ class SnapshotStored extends RelayMessage {
 
   @override
   Map<String, Object?> get fields => {'coversSeq': coversSeq};
-}
-
-class PresenceUpdate extends RelayMessage {
-  const PresenceUpdate({required this.deviceId, required this.blob});
-
-  final String deviceId;
-  final Uint8List blob;
-
-  @override
-  String get type => 'presence';
-
-  @override
-  Map<String, Object?> get fields => {
-    'deviceId': deviceId,
-    'blob': encodeBytes(blob),
-  };
 }
 
 /// The answer to [RevokeDevice]: applied when [refused] is null, else one

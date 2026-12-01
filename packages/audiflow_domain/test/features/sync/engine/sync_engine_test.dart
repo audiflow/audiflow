@@ -19,7 +19,6 @@ class _Device {
   int now = DateTime.utc(2026, 11, 20).millisecondsSinceEpoch;
   late SyncSession session;
   SyncEngine? engine;
-  final presences = <(String, SyncPresence)>[];
   final merged = <Set<String>>[];
   InMemoryTransport? transport;
 
@@ -67,7 +66,6 @@ class _Device {
       maxRowsPerFrame: maxRowsPerFrame,
       maxFramesPerPush: maxFramesPerPush,
       steadyInterval: steadyInterval,
-      onPresence: (deviceId, p) => presences.add((deviceId, p)),
       onEpisodesMerged: merged.add,
     );
     await e.connect(opening);
@@ -305,64 +303,15 @@ void main() {
     });
   });
 
-  group('presence', () {
-    const playingAt = SyncPresence(
-      episodeKey: 'ek1',
-      positionMs: 754000,
-      durationMs: 3600000,
-      playing: true,
-      sentAt: 1700000000000,
-    );
+  test('a message type from a newer relay is ignored', () async {
+    await pair();
 
-    test('reaches the other device and is not stored', () async {
-      await pair();
+    relay.injectRaw(credentials.accountIdText, '{"type":"future-thing"}');
+    a.now += 1000;
+    await a.setSubscribed('pk4', subscribed: true);
+    await settle();
 
-      a.engine!.sendPresence(playingAt);
-      await settle();
-
-      check(b.presences).deepEquals([('device-A', playingAt)]);
-      check(a.presences).isEmpty();
-      check(relay.framesOf(credentials.accountIdText)).isEmpty();
-    });
-
-    test('the relay sees only a sealed blob', () async {
-      await pair();
-      relay.received.clear();
-
-      a.engine!.sendPresence(playingAt);
-      await settle();
-
-      final sent = relay.received.single;
-      check(sent).contains('"type":"presence"');
-      check(sent).not((s) => s.contains('ek1'));
-    });
-
-    test('a message type from a newer relay is ignored', () async {
-      await pair();
-
-      relay.injectRaw(credentials.accountIdText, '{"type":"future-thing"}');
-      a.now += 1000;
-      await a.setSubscribed('pk4', subscribed: true);
-      await settle();
-
-      check(await b.subscribed('pk4')).equals(true);
-    });
-
-    test('an unreadable presence is ignored', () async {
-      await pair();
-
-      relay.injectPresence(
-        credentials.accountIdText,
-        'device-X',
-        Uint8List.fromList(List.filled(64, 7)),
-      );
-      a.now += 1000;
-      await a.setSubscribed('pk3', subscribed: true);
-      await settle();
-
-      check(b.presences).isEmpty();
-      check(await b.subscribed('pk3')).equals(true);
-    });
+    check(await b.subscribed('pk4')).equals(true);
   });
 
   test('a merged episode change is reported after it is stored', () async {

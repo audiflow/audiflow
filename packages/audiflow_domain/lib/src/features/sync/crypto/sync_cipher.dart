@@ -93,7 +93,8 @@ abstract final class SyncKeyDerivation {
 enum SealPurpose {
   frame(1),
   snapshot(2),
-  presence(3),
+  // 3 sealed presences, removed as unused; never reuse it, so a blob of
+  // one purpose can never open as another.
   syncWrap(4),
   deviceWrap(5);
 
