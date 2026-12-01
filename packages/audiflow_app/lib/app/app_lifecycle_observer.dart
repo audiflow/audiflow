@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/library/presentation/controllers/library_controller.dart';
+import '../features/podcast_detail/presentation/controllers/podcast_detail_controller.dart';
 import 'background/background_task_registrar.dart';
 
 /// Observes app lifecycle events and triggers feed syncs.
@@ -107,6 +108,8 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver> {
   void _startSync() {
     // Synced positions reach the player; nothing without a relay.
     ref.read(syncPlaybackBridgeProvider);
+    // Lists showing played state refetch when synced changes arrive.
+    ref.read(syncedPlayedStateRefreshProvider);
     _playing = ref.read(audioPlayerProvider).playingStream.listen((playing) {
       _isPlaying = playing;
       _updateSyncActivity();

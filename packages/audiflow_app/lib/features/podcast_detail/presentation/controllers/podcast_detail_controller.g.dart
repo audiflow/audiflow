@@ -196,7 +196,7 @@ final class PodcastDetailProvider
   }
 }
 
-String _$podcastDetailHash() => r'3dfaf77e2446ad1756e3ae1e78846ecc8b1a3592';
+String _$podcastDetailHash() => r'cd5031a9faa73ec84ed2aa0ae69fdf45b30c47a7';
 
 /// Fetches and provides parsed podcast feed data for a given feed URL.
 ///
@@ -235,6 +235,62 @@ final class PodcastDetailFamily extends $Family
   @override
   String toString() => r'podcastDetailProvider';
 }
+
+/// Refetches the played-state views each time another device's synced
+/// changes reach an episode: they read playback history once per fetch,
+/// so a list already on screen would keep showing the old progress.
+/// Read once at startup; a build without a relay starts nothing.
+
+@ProviderFor(syncedPlayedStateRefresh)
+final syncedPlayedStateRefreshProvider = SyncedPlayedStateRefreshProvider._();
+
+/// Refetches the played-state views each time another device's synced
+/// changes reach an episode: they read playback history once per fetch,
+/// so a list already on screen would keep showing the old progress.
+/// Read once at startup; a build without a relay starts nothing.
+
+final class SyncedPlayedStateRefreshProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Refetches the played-state views each time another device's synced
+  /// changes reach an episode: they read playback history once per fetch,
+  /// so a list already on screen would keep showing the old progress.
+  /// Read once at startup; a build without a relay starts nothing.
+  SyncedPlayedStateRefreshProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncedPlayedStateRefreshProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncedPlayedStateRefreshHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return syncedPlayedStateRefresh(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$syncedPlayedStateRefreshHash() =>
+    r'39a8338ec7ec19eba6c8693f3ecfa2e79598f457';
 
 /// Fetches episode progress for a given audio URL.
 ///
@@ -842,7 +898,7 @@ final class HasSmartPlaylistViewAfterLoadProvider
 }
 
 String _$hasSmartPlaylistViewAfterLoadHash() =>
-    r'413264eaff7c637c1baf56e1f38192f3b267e3dc';
+    r'cafb0d132fc42ef30e8432e91a86ac4eedf31767';
 
 /// Whether smart playlist view is available for a podcast.
 ///
@@ -946,7 +1002,7 @@ final class SortedPodcastSmartPlaylistsProvider
 }
 
 String _$sortedPodcastSmartPlaylistsHash() =>
-    r'5640264fdcddb413a133531ca534df49a4fee544';
+    r'3014af35e65832110fc47420070b86ad8866b431';
 
 /// Provides sorted smart playlists for a podcast.
 ///
