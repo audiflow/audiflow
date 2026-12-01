@@ -1,6 +1,9 @@
 {
   // The relay for opt-in sync (docs/plans/2026-11-20-sync-plan.md).
-  // Deploying needs the owner's Cloudflare account; nothing here deploys.
+  // The top level is the prod relay; `env.stg` and `env.dev` are separate
+  // Workers with their own Durable Object storage, so test accounts never
+  // share storage or quota with prod. Deploy with `npx wrangler deploy`
+  // (prod) or `npx wrangler deploy --env stg|dev`.
   "name": "audiflow-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
@@ -13,5 +16,35 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["AccountRelay"] },
     { "tag": "v2", "new_sqlite_classes": ["CreateLimiter"] }
-  ]
+  ],
+  // Durable Object bindings and migrations are not inherited by an
+  // environment, so each one repeats them.
+  "env": {
+    "stg": {
+      "name": "audiflow-relay-stg",
+      "durable_objects": {
+        "bindings": [
+          { "name": "ACCOUNT", "class_name": "AccountRelay" },
+          { "name": "CREATES", "class_name": "CreateLimiter" }
+        ]
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["AccountRelay"] },
+        { "tag": "v2", "new_sqlite_classes": ["CreateLimiter"] }
+      ]
+    },
+    "dev": {
+      "name": "audiflow-relay-dev",
+      "durable_objects": {
+        "bindings": [
+          { "name": "ACCOUNT", "class_name": "AccountRelay" },
+          { "name": "CREATES", "class_name": "CreateLimiter" }
+        ]
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["AccountRelay"] },
+        { "tag": "v2", "new_sqlite_classes": ["CreateLimiter"] }
+      ]
+    }
+  }
 }

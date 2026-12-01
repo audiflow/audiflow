@@ -19,4 +19,14 @@ Limits (design doc, Relay limits): frames per account (`compact` on `pushed`, th
 
 ## Deploy
 
-Not set up: deploying needs the owner's Cloudflare account and a relay URL per app flavor. CI does not run these tests yet; adding them is a workflow change.
+Each app flavor talks to its own relay, so test accounts never share storage or quota with prod. `wrangler.jsonc` keeps prod at the top level and the others under `env`:
+
+| Flavor | Command | Worker |
+|--------|---------|--------|
+| prod | `npm run deploy:prod` | `audiflow-relay` |
+| stg | `npm run deploy:stg` | `audiflow-relay-stg` |
+| dev | `npm run deploy:dev` | `audiflow-relay-dev` |
+
+Deploying needs `npx wrangler login` to the owner's Cloudflare account. Each Worker is served at `https://<worker>.<account subdomain>.workers.dev`; put that URL in the flavor's `.env.<flavor>` as `SYNC_RELAY_URL` (the app turns `https` into `wss`). For a local relay, `npm run dev` serves `http://localhost:8787`, which the Android emulator reaches as `http://10.0.2.2:8787`.
+
+CI does not run these tests yet; adding them is a workflow change.
