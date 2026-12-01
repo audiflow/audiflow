@@ -6,6 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "deploy:prod": "wrangler deploy --env=\"\"",
+    "deploy:stg": "wrangler deploy --env stg",
+    "deploy:dev": "wrangler deploy --env dev",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
