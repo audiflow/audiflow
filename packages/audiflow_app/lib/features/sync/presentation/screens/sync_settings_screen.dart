@@ -12,8 +12,8 @@ import '../controllers/sync_view_providers.dart';
 import '../widgets/sync_labels.dart';
 
 /// Device sync settings (plan M6d): turn sync on or join another device
-/// while off; status, adding a device, the device list, and turning off
-/// while on.
+/// while off; status, adding a device, the device list (tap another device
+/// to remove it, M6g), and turning off while on.
 class SyncSettingsScreen extends ConsumerWidget {
   const SyncSettingsScreen({super.key});
 
@@ -104,7 +104,9 @@ class SyncSettingsScreen extends ConsumerWidget {
       const SizedBox(height: Spacing.lg),
       GroupedSection(
         header: l10n.syncDevicesHeader,
-        footer: devices.isEmpty ? l10n.syncDevicesEmpty : null,
+        footer: devices.isEmpty
+            ? l10n.syncDevicesEmpty
+            : (1 < devices.length ? l10n.syncDevicesFooter : null),
         separatorIndent: SettingsRow.separatorIndentWithIcon,
         children: [
           for (final device in devices)
@@ -114,6 +116,9 @@ class SyncSettingsScreen extends ConsumerWidget {
                   : Symbols.phone_android,
               title: device.name,
               subtitle: device.deviceId == ownId ? l10n.syncThisDevice : null,
+              onTap: device.deviceId == ownId
+                  ? null
+                  : () => _remove(context, ref, device),
             ),
         ],
       ),
@@ -155,11 +160,47 @@ class SyncSettingsScreen extends ConsumerWidget {
     await runSyncAction(context, ref, (c) => c.turnOff());
   }
 
+  Future<void> _remove(
+    BuildContext context,
+    WidgetRef ref,
+    SyncDevice device,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // Checked before asking: a confirmation that then cannot run would
+    // only disappoint.
+    if (ref.read(syncStatusProvider).phase != SyncPhase.connected) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncRemoveNeedsConnection)),
+      );
+      return;
+    }
+    final confirmed = await _confirm(
+      context,
+      title: l10n.syncRemoveTitle(device.name),
+      content: l10n.syncRemoveContent,
+      action: l10n.syncRemoveAction,
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    final removed = await runSyncAction(
+      context,
+      ref,
+      (c) => c.revokeDevice(device.deviceId),
+      failure: l10n.syncRemoveFailed,
+    );
+    if (!removed) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.syncRemoved(device.name))),
+    );
+  }
+
   Future<bool> _confirm(
     BuildContext context, {
     required String title,
     required String content,
     required String action,
+    bool destructive = false,
   }) async {
     final l10n = AppLocalizations.of(context);
     final result = await showDialog<bool>(
@@ -173,6 +214,14 @@ class SyncSettingsScreen extends ConsumerWidget {
             child: Text(l10n.commonCancel),
           ),
           FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                    foregroundColor: Theme.of(
+                      dialogContext,
+                    ).colorScheme.onError,
+                  )
+                : null,
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(action),
           ),

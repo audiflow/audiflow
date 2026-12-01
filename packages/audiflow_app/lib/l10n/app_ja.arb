@@ -996,7 +996,7 @@
   "syncStatusConnected": "最新の状態",
   "syncStatusRetrying": "同期サーバーに接続できません。再試行しています…",
   "syncStatusFailed": "停止中",
-  "syncFailedRemoved": "この端末は同期から外されました。同期をオフにしてから、もう一度参加してください。",
+  "syncFailedRemoved": "この端末は同期から外されました。もう一度同期するには、同期をオフにしてから、ほかの端末に表示されるコードで参加してください。",
   "syncFailedTooOld": "同期を続けるには Audiflow をアップデートしてください。",
   "syncFailedSetup": "設定が完了していません。同期をオフにしてから、もう一度オンにしてください。",
   "syncFailedUnreadable": "ほかの端末からの変更を読み込めませんでした。すべての端末で Audiflow をアップデートしてください。",
@@ -1026,5 +1026,12 @@
   "syncJoinConfirmContent": "この端末のライブラリが、ほかの端末のライブラリと統合されます。内容が違うところは新しい変更が優先されるため、ほかの端末で登録を解除した番組は、この端末でも解除されます。",
   "syncJoinAction": "参加する",
   "syncTurnOnConfirmTitle": "同期をオンにしますか？",
-  "syncTurnOnConfirmContent": "この端末のライブラリで新しく同期を始めます。ほかの端末ですでに同期している場合は、そちらに参加してください。"
+  "syncTurnOnConfirmContent": "この端末のライブラリで新しく同期を始めます。ほかの端末ですでに同期している場合は、そちらに参加してください。",
+  "syncDevicesFooter": "ほかの端末をタップすると、その端末を同期から外せます。なくした端末や譲った端末に使います。",
+  "syncRemoveTitle": "「{name}」を外しますか？",
+  "syncRemoveContent": "この端末は同期できなくなり、再び参加することもできません。QR コードと復元コードが新しくなるので、復元コードを控えている場合は「端末を追加」から新しいものを控え直してください。ほかの端末の同期は続きます。",
+  "syncRemoveAction": "外す",
+  "syncRemoveNeedsConnection": "端末を外すには接続が必要です。同期が接続されてからもう一度お試しください。",
+  "syncRemoved": "「{name}」を外しました。復元コードが新しくなりました。",
+  "syncRemoveFailed": "端末を外せませんでした。もう一度お試しください。"
 }

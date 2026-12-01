@@ -4577,7 +4577,7 @@ abstract class AppLocalizations {
   /// Why sync stopped: the device is no longer enrolled
   ///
   /// In en, this message translates to:
-  /// **'This device was removed from sync. Turn sync off, then join again.'**
+  /// **'This device was removed from sync. To sync it again, turn sync off, then join with the code from one of your other devices.'**
   String get syncFailedRemoved;
 
   /// Why sync stopped: the app version is too old
@@ -4759,6 +4759,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A new sync starts with this device\'s library. If another device already syncs, join it instead.'**
   String get syncTurnOnConfirmContent;
+
+  /// Footer of the device list: how to remove a device
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another device to remove it from sync, for example one you lost or sold.'**
+  String get syncDevicesFooter;
+
+  /// Title of the remove device confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{name}”?'**
+  String syncRemoveTitle(String name);
+
+  /// Body of the remove device confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'It stops syncing and cannot join again. The QR code and recovery code change: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.'**
+  String get syncRemoveContent;
+
+  /// Confirms removing a device from sync
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get syncRemoveAction;
+
+  /// Snackbar when a device is tapped for removal while sync is not connected
+  ///
+  /// In en, this message translates to:
+  /// **'Removing a device needs a connection. Try again once sync is connected.'**
+  String get syncRemoveNeedsConnection;
+
+  /// Snackbar after a device was removed from sync
+  ///
+  /// In en, this message translates to:
+  /// **'Removed “{name}”. The recovery code has changed.'**
+  String syncRemoved(String name);
+
+  /// Snackbar when removing a device fails
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the device. Try again.'**
+  String get syncRemoveFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -2647,7 +2647,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncFailedRemoved =>
-      'This device was removed from sync. Turn sync off, then join again.';
+      'This device was removed from sync. To sync it again, turn sync off, then join with the code from one of your other devices.';
 
   @override
   String get syncFailedTooOld => 'Update Audiflow to keep syncing.';
@@ -2749,4 +2749,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncTurnOnConfirmContent =>
       'A new sync starts with this device\'s library. If another device already syncs, join it instead.';
+
+  @override
+  String get syncDevicesFooter =>
+      'Tap another device to remove it from sync, for example one you lost or sold.';
+
+  @override
+  String syncRemoveTitle(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String get syncRemoveContent =>
+      'It stops syncing and cannot join again. The QR code and recovery code change: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.';
+
+  @override
+  String get syncRemoveAction => 'Remove';
+
+  @override
+  String get syncRemoveNeedsConnection =>
+      'Removing a device needs a connection. Try again once sync is connected.';
+
+  @override
+  String syncRemoved(String name) {
+    return 'Removed “$name”. The recovery code has changed.';
+  }
+
+  @override
+  String get syncRemoveFailed => 'Couldn\'t remove the device. Try again.';
 }

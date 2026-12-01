@@ -26,18 +26,20 @@ String syncFailureText(AppLocalizations l10n, String? code) => switch (code) {
 };
 
 /// Runs a [SyncController] change, logging and reporting a failure (a
-/// key store or database error) in a snackbar.
+/// key store or database error, or a refusal) in a snackbar: [failure]
+/// when given, else the generic message.
 Future<bool> runSyncAction(
   BuildContext context,
   WidgetRef ref,
-  Future<void> Function(SyncController controller) action,
-) async {
+  Future<void> Function(SyncController controller) action, {
+  String? failure,
+}) async {
   // Read up front: the screen, and with it ref, may be gone by the time
   // the change fails.
   final controller = ref.read(syncControllerProvider);
   final logger = ref.read(namedLoggerProvider('SyncSettings'));
   final messenger = ScaffoldMessenger.of(context);
-  final message = AppLocalizations.of(context).syncActionFailed;
+  final message = failure ?? AppLocalizations.of(context).syncActionFailed;
   try {
     await action(controller);
     return true;

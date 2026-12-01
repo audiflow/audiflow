@@ -2469,7 +2469,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncStatusFailed => '停止中';
 
   @override
-  String get syncFailedRemoved => 'この端末は同期から外されました。同期をオフにしてから、もう一度参加してください。';
+  String get syncFailedRemoved =>
+      'この端末は同期から外されました。もう一度同期するには、同期をオフにしてから、ほかの端末に表示されるコードで参加してください。';
 
   @override
   String get syncFailedTooOld => '同期を続けるには Audiflow をアップデートしてください。';
@@ -2566,4 +2567,32 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get syncTurnOnConfirmContent =>
       'この端末のライブラリで新しく同期を始めます。ほかの端末ですでに同期している場合は、そちらに参加してください。';
+
+  @override
+  String get syncDevicesFooter =>
+      'ほかの端末をタップすると、その端末を同期から外せます。なくした端末や譲った端末に使います。';
+
+  @override
+  String syncRemoveTitle(String name) {
+    return '「$name」を外しますか？';
+  }
+
+  @override
+  String get syncRemoveContent =>
+      'この端末は同期できなくなり、再び参加することもできません。QR コードと復元コードが新しくなるので、復元コードを控えている場合は「端末を追加」から新しいものを控え直してください。ほかの端末の同期は続きます。';
+
+  @override
+  String get syncRemoveAction => '外す';
+
+  @override
+  String get syncRemoveNeedsConnection =>
+      '端末を外すには接続が必要です。同期が接続されてからもう一度お試しください。';
+
+  @override
+  String syncRemoved(String name) {
+    return '「$name」を外しました。復元コードが新しくなりました。';
+  }
+
+  @override
+  String get syncRemoveFailed => '端末を外せませんでした。もう一度お試しください。';
 }
