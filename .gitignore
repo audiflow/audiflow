@@ -80,3 +80,6 @@ libisar.dylib
 
 # Local Lavish review pages (design/plan drafts, not shipped)
 .lavish/
+
+# Local Impeccable design session files (not shipped)
+.impeccable/
