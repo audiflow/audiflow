@@ -1655,7 +1655,7 @@
   "@syncStatusRetrying": { "description": "Sync phase: a connection failed and is retried" },
   "syncStatusFailed": "Stopped",
   "@syncStatusFailed": { "description": "Sync phase: the server refused this device" },
-  "syncFailedRemoved": "This device was removed from sync. Turn sync off, then join again.",
+  "syncFailedRemoved": "Another of your devices removed this one from sync, so it can't join again. Turn sync off on this device.",
   "@syncFailedRemoved": { "description": "Why sync stopped: the device is no longer enrolled" },
   "syncFailedTooOld": "Update Audiflow to keep syncing.",
   "@syncFailedTooOld": { "description": "Why sync stopped: the app version is too old" },
@@ -1716,5 +1716,29 @@
   "syncTurnOnConfirmTitle": "Turn on sync?",
   "@syncTurnOnConfirmTitle": { "description": "Title of the turn on confirmation" },
   "syncTurnOnConfirmContent": "A new sync starts with this device's library. If another device already syncs, join it instead.",
-  "@syncTurnOnConfirmContent": { "description": "Body of the turn on confirmation" }
+  "@syncTurnOnConfirmContent": { "description": "Body of the turn on confirmation" },
+  "syncDevicesFooter": "Tap another device to remove it from sync, for example one you lost or sold.",
+  "@syncDevicesFooter": { "description": "Footer of the device list: how to remove a device" },
+  "syncRemoveTitle": "Remove “{name}”?",
+  "@syncRemoveTitle": {
+    "description": "Title of the remove device confirmation",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "syncRemoveContent": "It stops syncing and cannot join again. The QR code and recovery code change: if you keep the recovery code, save the new one from Add a Device. Your other devices keep syncing.",
+  "@syncRemoveContent": { "description": "Body of the remove device confirmation" },
+  "syncRemoveAction": "Remove",
+  "@syncRemoveAction": { "description": "Confirms removing a device from sync" },
+  "syncRemoveNeedsConnection": "Removing a device needs a connection. Try again once sync is connected.",
+  "@syncRemoveNeedsConnection": { "description": "Snackbar when a device is tapped for removal while sync is not connected" },
+  "syncRemoved": "Removed “{name}”. The recovery code has changed.",
+  "@syncRemoved": {
+    "description": "Snackbar after a device was removed from sync",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "syncRemoveFailed": "Couldn't remove the device. Try again.",
+  "@syncRemoveFailed": { "description": "Snackbar when removing a device fails" }
 }
