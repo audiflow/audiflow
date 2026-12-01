@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audiflow_domain/audiflow_domain.dart';
 import 'package:checks/checks.dart';
@@ -554,6 +555,37 @@ void main() {
         ..has((e) => e.isFeedUnavailable, 'isFeedUnavailable').isTrue()
         ..has((e) => e.sourceUrl, 'sourceUrl').equals(sub.feedUrl);
     });
+
+    // A dropped or failed connection is the device's network, not a bug, so
+    // it must not reach error monitoring.
+    final connectionFailures = <String, DioException>{
+      'TLS handshake dropped': DioException(
+        requestOptions: RequestOptions(),
+        error: const HandshakeException(
+          'Connection terminated during handshake',
+        ),
+      ),
+      'connection timeout': DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionTimeout,
+      ),
+    };
+    for (final MapEntry(key: name, value: error)
+        in connectionFailures.entries) {
+      test('logs a $name as a warning, not an error', () async {
+        final sub = _subscription(lastRefreshedAt: null);
+        when(dioGet()).thenThrow(error);
+
+        final result = await service.syncFeed(sub);
+
+        check(result.success).isFalse();
+        check(result.skipped).isFalse();
+        check(result.errorMessage).isNotNull();
+        final levels = logOutput.events.map((event) => event.level).toList();
+        check(levels).not((it) => it.contains(Level.error));
+        check(levels).contains(Level.warning);
+      });
+    }
 
     test('logs a server error as the original failure', () async {
       final sub = _subscription(lastRefreshedAt: null);

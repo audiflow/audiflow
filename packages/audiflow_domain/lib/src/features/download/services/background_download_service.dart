@@ -5,16 +5,12 @@ import 'package:audiflow_core/audiflow_core.dart';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
+import '../../../common/services/dio_error_classification.dart';
 import '../../feed/repositories/episode_repository.dart';
 import '../models/download_status.dart';
 import '../models/download_task.dart';
 import '../repositories/download_repository.dart';
-import 'download_file_service.dart'
-    show
-        describeDioError,
-        isConnectionFailure,
-        isRangeNotSatisfiable,
-        isTransferDropped;
+import 'download_file_service.dart' show isRangeNotSatisfiable;
 import 'download_path.dart';
 
 /// Maximum retry attempts per download (matches DownloadQueueService).
