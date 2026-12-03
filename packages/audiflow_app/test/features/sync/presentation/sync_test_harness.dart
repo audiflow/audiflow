@@ -30,6 +30,15 @@ class MemorySyncKeyStore implements SyncKeyStore {
   StoredSyncDevice? device;
   bool optedOut = false;
 
+  /// Makes `writeCredentials` throw, as a broken key store would.
+  bool failWrites = false;
+
+  /// Holds `writeCredentials` until completed, to keep a setup in flight.
+  Completer<void>? holdWrites;
+
+  /// How many times `writeCredentials` was called.
+  int writeCount = 0;
+
   @override
   Future<SyncCredentials?> readCredentials(String accountId) async =>
       synced[accountId];
@@ -39,8 +48,12 @@ class MemorySyncKeyStore implements SyncKeyStore {
       synced.values.lastOrNull;
 
   @override
-  Future<void> writeCredentials(SyncCredentials c) async =>
-      synced[c.accountIdText] = c;
+  Future<void> writeCredentials(SyncCredentials c) async {
+    writeCount++;
+    await holdWrites?.future;
+    if (failWrites) throw StateError('key store unavailable');
+    synced[c.accountIdText] = c;
+  }
 
   @override
   Future<StoredSyncDevice?> readDevice() async => device;
@@ -71,7 +84,13 @@ class SyncHarness {
     _RealHttp(),
   );
 
-  static Future<SyncHarness> open() async {
+  /// [existing] is an account another of the user's devices set up: the
+  /// store already holds its credentials, so loading joins it. With
+  /// [load] false the controller is left unloaded, as at app start.
+  static Future<SyncHarness> open({
+    SyncCredentials? existing,
+    bool load = true,
+  }) async {
     final dir = await Directory.systemTemp.createTemp('sync_ui_');
     final isar = await Isar.open(
       isarSchemas,
@@ -79,6 +98,7 @@ class SyncHarness {
       name: 'sync_ui_${DateTime.now().microsecondsSinceEpoch}',
     );
     final store = MemorySyncKeyStore();
+    if (existing != null) store.synced[existing.accountIdText] = existing;
     final controller = SyncController(
       isar: isar,
       store: store,
@@ -91,7 +111,7 @@ class SyncHarness {
       logger: Logger(level: Level.off),
       openTransport: (_, _) => Completer<SyncTransport>().future,
     );
-    await controller.load();
+    if (load) await controller.load();
     return SyncHarness._(isar, store, controller, dir);
   }
 
@@ -107,8 +127,15 @@ class SyncHarness {
     await _dir.delete(recursive: true);
   }
 
-  Widget app(String initial, List<RouteBase> routes) => ProviderScope(
+  Widget app(
+    String initial,
+    List<RouteBase> routes, {
+    // flutter_riverpod does not export the `Override` type, so the element
+    // type is erased and cast back, as pumpApp does.
+    List<dynamic> overrides = const [],
+  }) => ProviderScope(
     overrides: [
+      ...overrides.cast(),
       syncRelayUrlProvider.overrideWithValue(
         Uri.parse('https://relay.example.com'),
       ),

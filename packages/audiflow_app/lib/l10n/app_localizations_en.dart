@@ -2074,6 +2074,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'Episodes grouped by topic — interviews, deep dives, weekly recaps — curated by the audiflow community.';
 
   @override
+  String get onboardingPageSyncTitle =>
+      'Pick up where you left off, on any device';
+
+  @override
+  String get onboardingSyncSubscriptions => 'Your subscriptions';
+
+  @override
+  String get onboardingSyncProgress => 'Play positions and played episodes';
+
+  @override
+  String get onboardingSyncStations => 'Stations';
+
+  @override
+  String get onboardingSyncPrivacy =>
+      'Encrypted on your device. No account needed.';
+
+  @override
+  String get onboardingSyncStartTitle => 'I\'m new to sync';
+
+  @override
+  String get onboardingSyncStartSubtitle => 'Start syncing from this device';
+
+  @override
+  String get onboardingSyncJoinTitle => 'I use audiflow on another device';
+
+  @override
+  String get onboardingSyncJoinSubtitle =>
+      'Join with a QR code or recovery code';
+
+  @override
+  String get onboardingSyncLater => 'Set up later';
+
+  @override
+  String get onboardingSyncOnMessage =>
+      'Sync is on for this device. Your library stays the same on every device in your sync. You can change this in Settings.';
+
+  @override
   String get gettingStartedTitle => 'Getting started';
 
   @override
@@ -2096,6 +2133,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gettingStartedStationsSubtitle =>
       'Combine episodes from multiple podcasts into one playlist.';
+
+  @override
+  String get gettingStartedDeviceSyncTitle => 'Device sync';
+
+  @override
+  String get gettingStartedDeviceSyncSubtitle =>
+      'Keep subscriptions, play positions, and stations the same on all your devices.';
 
   @override
   String get gettingStartedSmartPlaylistsTitle => 'Smart playlists';
