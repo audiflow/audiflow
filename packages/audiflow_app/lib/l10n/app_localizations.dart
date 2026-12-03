@@ -3629,7 +3629,7 @@ abstract class AppLocalizations {
   /// Carousel sync page choice: start a new sync from this device
   ///
   /// In en, this message translates to:
-  /// **'I\'m new to sync'**
+  /// **'This is my first device'**
   String get onboardingSyncStartTitle;
 
   /// Subtitle of the start-new-sync choice

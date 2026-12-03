@@ -2091,7 +2091,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Encrypted on your device. No account needed.';
 
   @override
-  String get onboardingSyncStartTitle => 'I\'m new to sync';
+  String get onboardingSyncStartTitle => 'This is my first device';
 
   @override
   String get onboardingSyncStartSubtitle => 'Start syncing from this device';

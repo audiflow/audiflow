@@ -363,15 +363,13 @@ class _SyncPageView extends StatelessWidget {
           checkItem(l10n.onboardingSyncStations),
           const SizedBox(height: Spacing.sm),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Symbols.lock, size: 16, color: secondary),
-              const SizedBox(width: Spacing.xs),
-              Flexible(
+              Icon(Symbols.lock, size: 20, color: secondary),
+              const SizedBox(width: Spacing.sm),
+              Expanded(
                 child: Text(
                   l10n.onboardingSyncPrivacy,
-                  style: theme.textTheme.bodySmall?.copyWith(color: secondary),
-                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
                 ),
               ),
             ],
@@ -510,22 +508,30 @@ class _ChoiceCard extends StatelessWidget {
               horizontal: Spacing.md,
               vertical: Spacing.rowVertical,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: Spacing.xxs),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.inkSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: Spacing.xxs),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.inkSecondary,
-                  ),
-                ),
+                const SizedBox(width: Spacing.sm),
+                Icon(Symbols.chevron_right, color: colors.inkSecondary),
               ],
             ),
           ),

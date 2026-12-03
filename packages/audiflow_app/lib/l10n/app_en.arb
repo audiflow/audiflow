@@ -1310,7 +1310,7 @@
   "@onboardingSyncStations": { "description": "Carousel sync page checklist item" },
   "onboardingSyncPrivacy": "Encrypted on your device. No account needed.",
   "@onboardingSyncPrivacy": { "description": "Carousel sync page line under the checklist about encryption" },
-  "onboardingSyncStartTitle": "I'm new to sync",
+  "onboardingSyncStartTitle": "This is my first device",
   "@onboardingSyncStartTitle": { "description": "Carousel sync page choice: start a new sync from this device" },
   "onboardingSyncStartSubtitle": "Start syncing from this device",
   "@onboardingSyncStartSubtitle": { "description": "Subtitle of the start-new-sync choice" },
