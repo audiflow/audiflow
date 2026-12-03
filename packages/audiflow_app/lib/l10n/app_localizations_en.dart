@@ -2075,7 +2075,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingPageSyncTitle =>
-      'Pick up where you left off, on any device';
+      'Your podcasts and progress, on any device';
 
   @override
   String get onboardingSyncSubscriptions => 'Your subscriptions';
@@ -2085,6 +2085,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingSyncStations => 'Stations';
+
+  @override
+  String get onboardingSyncNotSynced =>
+      'Your queue and downloads stay separate on each device.';
 
   @override
   String get onboardingSyncPrivacy =>
@@ -2108,7 +2112,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingSyncOnMessage =>
-      'Sync is on for this device. Your library stays the same on every device in your sync. You can change this in Settings.';
+      'Sync is on for this device. You can change this in Settings.';
 
   @override
   String get gettingStartedTitle => 'Getting started';
@@ -2639,11 +2643,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeviceSyncSubtitle =>
-      'Library and progress on all your devices';
+      'Subscriptions and progress on all your devices';
 
   @override
   String get syncIntro =>
-      'Keep subscriptions, play progress, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.';
+      'Keep subscriptions, play progress, and stations the same on all your devices. Your queue and downloads stay separate on each device. Everything is encrypted on the device; the sync server can\'t read it.';
 
   @override
   String get syncTurnOn => 'Turn On Sync';

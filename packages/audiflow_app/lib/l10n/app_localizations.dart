@@ -3599,7 +3599,7 @@ abstract class AppLocalizations {
   /// Title of the carousel page about device sync
   ///
   /// In en, this message translates to:
-  /// **'Pick up where you left off, on any device'**
+  /// **'Your podcasts and progress, on any device'**
   String get onboardingPageSyncTitle;
 
   /// Carousel sync page checklist item
@@ -3619,6 +3619,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stations'**
   String get onboardingSyncStations;
+
+  /// Sync page: what sync leaves out
+  ///
+  /// In en, this message translates to:
+  /// **'Your queue and downloads stay separate on each device.'**
+  String get onboardingSyncNotSynced;
 
   /// Carousel sync page line under the checklist about encryption
   ///
@@ -3659,7 +3665,7 @@ abstract class AppLocalizations {
   /// Carousel sync page message when sync is already on
   ///
   /// In en, this message translates to:
-  /// **'Sync is on for this device. Your library stays the same on every device in your sync. You can change this in Settings.'**
+  /// **'Sync is on for this device. You can change this in Settings.'**
   String get onboardingSyncOnMessage;
 
   /// Title of the Getting Started hub
@@ -4571,13 +4577,13 @@ abstract class AppLocalizations {
   /// Subtitle of the device sync settings row
   ///
   /// In en, this message translates to:
-  /// **'Library and progress on all your devices'**
+  /// **'Subscriptions and progress on all your devices'**
   String get settingsDeviceSyncSubtitle;
 
   /// Explains device sync on its settings screen while sync is off
   ///
   /// In en, this message translates to:
-  /// **'Keep subscriptions, play progress, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.'**
+  /// **'Keep subscriptions, play progress, and stations the same on all your devices. Your queue and downloads stay separate on each device. Everything is encrypted on the device; the sync server can\'t read it.'**
   String get syncIntro;
 
   /// Starts a new sync account with this device's library

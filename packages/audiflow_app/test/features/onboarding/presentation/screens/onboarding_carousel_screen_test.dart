@@ -155,6 +155,7 @@ void main() {
 
       check(find.text(l10n.onboardingPageSyncTitle).evaluate()).isNotEmpty();
       check(find.text(l10n.onboardingSyncStations).evaluate()).isNotEmpty();
+      check(find.text(l10n.onboardingSyncNotSynced).evaluate()).isNotEmpty();
       check(choice(l10n).evaluate()).isNotEmpty();
       check(find.text(l10n.onboardingSyncJoinTitle).evaluate()).isNotEmpty();
       check(find.text(l10n.onboardingSyncLater).evaluate()).isNotEmpty();

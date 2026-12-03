@@ -1945,7 +1945,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'テーマでまとめたエピソード（インタビュー、深掘り、週次まとめなど）。コミュニティが整備しています。';
 
   @override
-  String get onboardingPageSyncTitle => 'どの端末でも、続きから';
+  String get onboardingPageSyncTitle => '番組と再生位置を、どの端末でも';
 
   @override
   String get onboardingSyncSubscriptions => '登録中の番組';
@@ -1955,6 +1955,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onboardingSyncStations => 'ステーション';
+
+  @override
+  String get onboardingSyncNotSynced => 'キューとダウンロードは端末ごとに別々です';
 
   @override
   String get onboardingSyncPrivacy => '端末で暗号化。アカウント登録は不要';
@@ -1975,8 +1978,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingSyncLater => 'あとで設定する';
 
   @override
-  String get onboardingSyncOnMessage =>
-      'この端末では同期がオンです。同期している端末のライブラリが揃います。設定からいつでも変更できます。';
+  String get onboardingSyncOnMessage => 'この端末では同期がオンです。設定からいつでも変更できます。';
 
   @override
   String get gettingStartedTitle => 'はじめに';
@@ -2465,11 +2467,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsDeviceSyncTitle => '端末間の同期';
 
   @override
-  String get settingsDeviceSyncSubtitle => 'ほかの端末とライブラリを共有';
+  String get settingsDeviceSyncSubtitle => '番組と再生位置をほかの端末と揃える';
 
   @override
   String get syncIntro =>
-      '登録中の番組、再生位置、ステーションをすべての端末で揃えます。データは端末で暗号化されるため、同期サーバーからは読めません。';
+      '登録中の番組、再生位置、ステーションをすべての端末で揃えます。キューとダウンロードは端末ごとに別々です。データは端末で暗号化されるため、同期サーバーからは読めません。';
 
   @override
   String get syncTurnOn => '同期をオンにする';

@@ -344,6 +344,22 @@ class _SyncPageView extends StatelessWidget {
       ),
     );
 
+    Widget noteItem(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: secondary),
+          const SizedBox(width: Spacing.sm),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
+            ),
+          ),
+        ],
+      ),
+    );
+
     return _ScrollingPage(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -362,18 +378,8 @@ class _SyncPageView extends StatelessWidget {
           checkItem(l10n.onboardingSyncProgress),
           checkItem(l10n.onboardingSyncStations),
           const SizedBox(height: Spacing.sm),
-          Row(
-            children: [
-              Icon(Symbols.lock, size: 20, color: secondary),
-              const SizedBox(width: Spacing.sm),
-              Expanded(
-                child: Text(
-                  l10n.onboardingSyncPrivacy,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: secondary),
-                ),
-              ),
-            ],
-          ),
+          noteItem(Symbols.smartphone, l10n.onboardingSyncNotSynced),
+          noteItem(Symbols.lock, l10n.onboardingSyncPrivacy),
           const SizedBox(height: Spacing.lg),
           switch (state) {
             OnboardingSyncState.on => Text(
