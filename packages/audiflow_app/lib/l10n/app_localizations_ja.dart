@@ -1945,6 +1945,42 @@ class AppLocalizationsJa extends AppLocalizations {
       'テーマでまとめたエピソード（インタビュー、深掘り、週次まとめなど）。コミュニティが整備しています。';
 
   @override
+  String get onboardingPageSyncTitle => '番組と再生位置を、どの端末でも';
+
+  @override
+  String get onboardingSyncSubscriptions => '登録中の番組';
+
+  @override
+  String get onboardingSyncProgress => '再生位置と再生済み';
+
+  @override
+  String get onboardingSyncStations => 'ステーション';
+
+  @override
+  String get onboardingSyncNotSynced => 'キューとダウンロードは端末ごとに別々です';
+
+  @override
+  String get onboardingSyncPrivacy => '端末で暗号化。アカウント登録は不要';
+
+  @override
+  String get onboardingSyncStartTitle => 'はじめて使う';
+
+  @override
+  String get onboardingSyncStartSubtitle => 'この端末から同期を始める';
+
+  @override
+  String get onboardingSyncJoinTitle => 'ほかの端末で使っている';
+
+  @override
+  String get onboardingSyncJoinSubtitle => 'QR コードか復元コードで参加';
+
+  @override
+  String get onboardingSyncLater => 'あとで設定する';
+
+  @override
+  String get onboardingSyncOnMessage => 'この端末では同期がオンです。設定からいつでも変更できます。';
+
+  @override
   String get gettingStartedTitle => 'はじめに';
 
   @override
@@ -1967,6 +2003,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get gettingStartedStationsSubtitle =>
       '複数のポッドキャストのエピソードを 1 つのプレイリストにまとめます。';
+
+  @override
+  String get gettingStartedDeviceSyncTitle => '端末間の同期';
+
+  @override
+  String get gettingStartedDeviceSyncSubtitle =>
+      '登録中の番組、再生位置、ステーションをすべての端末で揃えます。';
 
   @override
   String get gettingStartedSmartPlaylistsTitle => 'スマートプレイリスト';
@@ -2424,11 +2467,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsDeviceSyncTitle => '端末間の同期';
 
   @override
-  String get settingsDeviceSyncSubtitle => 'ほかの端末とライブラリを共有';
+  String get settingsDeviceSyncSubtitle => '番組と再生位置をほかの端末と揃える';
 
   @override
   String get syncIntro =>
-      '登録中の番組、再生位置、ステーションをすべての端末で揃えます。データは端末で暗号化されるため、同期サーバーからは読めません。';
+      '登録中の番組、再生位置、ステーションをすべての端末で揃えます。キューとダウンロードは端末ごとに別々です。データは端末で暗号化されるため、同期サーバーからは読めません。';
 
   @override
   String get syncTurnOn => '同期をオンにする';

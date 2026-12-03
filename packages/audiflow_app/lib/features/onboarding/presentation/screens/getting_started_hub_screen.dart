@@ -1,3 +1,4 @@
+import 'package:audiflow_domain/audiflow_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +40,15 @@ class GettingStartedHubScreen extends ConsumerWidget {
             subtitle: l10n.gettingStartedStationsSubtitle,
             onTap: () => context.go(AppRoutes.stationNew),
           ),
+          // Hidden in a build without a relay: the screen it opens would
+          // have nothing to offer.
+          if (ref.watch(syncRelayUrlProvider) != null)
+            _HubTile(
+              icon: Symbols.sync,
+              title: l10n.gettingStartedDeviceSyncTitle,
+              subtitle: l10n.gettingStartedDeviceSyncSubtitle,
+              onTap: () => context.go(AppRoutes.settingsDeviceSync),
+            ),
           // A "Smart playlists" tile belongs here, but there is no smart
           // playlist landing screen to open yet — it used to drop the user on
           // Search, which reads as a broken link. Re-add it (icon

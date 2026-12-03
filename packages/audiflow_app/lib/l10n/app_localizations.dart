@@ -3596,6 +3596,78 @@ abstract class AppLocalizations {
   /// **'Episodes grouped by topic — interviews, deep dives, weekly recaps — curated by the audiflow community.'**
   String get onboardingPageSmartPlaylistsBody;
 
+  /// Title of the carousel page about device sync
+  ///
+  /// In en, this message translates to:
+  /// **'Your podcasts and progress, on any device'**
+  String get onboardingPageSyncTitle;
+
+  /// Carousel sync page checklist item
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscriptions'**
+  String get onboardingSyncSubscriptions;
+
+  /// Carousel sync page checklist item
+  ///
+  /// In en, this message translates to:
+  /// **'Play positions and played episodes'**
+  String get onboardingSyncProgress;
+
+  /// Carousel sync page checklist item
+  ///
+  /// In en, this message translates to:
+  /// **'Stations'**
+  String get onboardingSyncStations;
+
+  /// Sync page: what sync leaves out
+  ///
+  /// In en, this message translates to:
+  /// **'Your queue and downloads stay separate on each device.'**
+  String get onboardingSyncNotSynced;
+
+  /// Carousel sync page line under the checklist about encryption
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted on your device. No account needed.'**
+  String get onboardingSyncPrivacy;
+
+  /// Carousel sync page choice: start a new sync from this device
+  ///
+  /// In en, this message translates to:
+  /// **'This is my first device'**
+  String get onboardingSyncStartTitle;
+
+  /// Subtitle of the start-new-sync choice
+  ///
+  /// In en, this message translates to:
+  /// **'Start syncing from this device'**
+  String get onboardingSyncStartSubtitle;
+
+  /// Carousel sync page choice: join an existing sync
+  ///
+  /// In en, this message translates to:
+  /// **'I use audiflow on another device'**
+  String get onboardingSyncJoinTitle;
+
+  /// Subtitle of the join choice
+  ///
+  /// In en, this message translates to:
+  /// **'Join with a QR code or recovery code'**
+  String get onboardingSyncJoinSubtitle;
+
+  /// Carousel sync page button that skips sync setup
+  ///
+  /// In en, this message translates to:
+  /// **'Set up later'**
+  String get onboardingSyncLater;
+
+  /// Carousel sync page message when sync is already on
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is on for this device. You can change this in Settings.'**
+  String get onboardingSyncOnMessage;
+
   /// Title of the Getting Started hub
   ///
   /// In en, this message translates to:
@@ -3637,6 +3709,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Combine episodes from multiple podcasts into one playlist.'**
   String get gettingStartedStationsSubtitle;
+
+  /// Hub card: device sync
+  ///
+  /// In en, this message translates to:
+  /// **'Device sync'**
+  String get gettingStartedDeviceSyncTitle;
+
+  /// Hub card subtitle: device sync
+  ///
+  /// In en, this message translates to:
+  /// **'Keep subscriptions, play positions, and stations the same on all your devices.'**
+  String get gettingStartedDeviceSyncSubtitle;
 
   /// Hub card: smart playlists
   ///
@@ -4493,13 +4577,13 @@ abstract class AppLocalizations {
   /// Subtitle of the device sync settings row
   ///
   /// In en, this message translates to:
-  /// **'Library and progress on all your devices'**
+  /// **'Subscriptions and progress on all your devices'**
   String get settingsDeviceSyncSubtitle;
 
   /// Explains device sync on its settings screen while sync is off
   ///
   /// In en, this message translates to:
-  /// **'Keep subscriptions, play progress, and stations the same on all your devices. Everything is encrypted on the device; the sync server can\'t read it.'**
+  /// **'Keep subscriptions, play progress, and stations the same on all your devices. Your queue and downloads stay separate on each device. Everything is encrypted on the device; the sync server can\'t read it.'**
   String get syncIntro;
 
   /// Starts a new sync account with this device's library
