@@ -27,6 +27,12 @@ class _GatedCompletion extends OnboardingCompletionController {
   }
 }
 
+/// Cannot record that onboarding is done.
+class _FailingCompletion extends OnboardingCompletionController {
+  @override
+  Future<void> markCompleted() async => throw StateError('write failed');
+}
+
 const _completedKey = 'onboarding.carousel_completed_v1';
 
 void main() {
@@ -265,6 +271,45 @@ void main() {
       check(prefs.getBool(_completedKey)).equals(true);
       check(find.text('hub-route').evaluate()).isNotEmpty();
     });
+
+    for (final (name, label) in <(String, String Function(AppLocalizations))>[
+      ('start', (l) => l.onboardingSyncStartTitle),
+      ('join', (l) => l.onboardingSyncJoinTitle),
+      ('later', (l) => l.onboardingSyncLater),
+    ]) {
+      testWidgets('$name: a failed completion write leaves a way on', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          harness.app(
+            '/',
+            routes(),
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              onboardingCompletionControllerProvider.overrideWith(
+                _FailingCompletion.new,
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await toLastPage(tester);
+        final l10n = l10nOf(tester);
+
+        await tapVisible(tester, find.text(label(l10n)));
+        await settleIo(tester);
+
+        check(tester.takeException()).isA<StateError>();
+        if (name == 'start') {
+          // Sync did turn on: the page says so and offers Get started.
+          check(
+            find.text(l10n.onboardingCarouselGetStarted).evaluate(),
+          ).isNotEmpty();
+        } else {
+          check(isEnabled(tester, find.text(label(l10n)))).isTrue();
+        }
+      });
+    }
 
     testWidgets('a failed turn on stays on the page and can be retried', (
       tester,

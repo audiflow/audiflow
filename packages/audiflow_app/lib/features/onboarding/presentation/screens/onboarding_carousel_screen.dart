@@ -62,9 +62,28 @@ class _OnboardingCarouselScreenState
     context.go(AppRoutes.settingsGettingStarted);
   }
 
-  Future<void> _startHere() async {
+  /// Runs one choice at a time. The choices stay disabled while the
+  /// screen is left, but come back if [body] fails, so the user is never
+  /// stuck on a page whose Skip is hidden.
+  Future<void> _run(_SyncAction action, Future<void> Function() body) async {
     if (_running != null) return;
-    setState(() => _running = _SyncAction.start);
+    setState(() => _running = action);
+    try {
+      await body();
+    } on Object catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'onboarding',
+          context: ErrorDescription('while leaving the sync page'),
+        ),
+      );
+      if (mounted) setState(() => _running = null);
+    }
+  }
+
+  Future<void> _startHere() => _run(_SyncAction.start, () async {
     var created = false;
     final ok = await runSyncAction(context, ref, (c) async {
       // Loading may already have joined the account the user's other
@@ -81,24 +100,18 @@ class _OnboardingCarouselScreenState
       return;
     }
     setState(() => _running = null);
-  }
+  });
 
-  Future<void> _joinOther() async {
-    if (_running != null) return;
-    setState(() => _running = _SyncAction.join);
+  Future<void> _joinOther() => _run(_SyncAction.join, () async {
     await ref
         .read(onboardingCompletionControllerProvider.notifier)
         .markCompleted();
     if (!mounted) return;
     // The join screen is gated like the rest of settings.
     context.go(AppRoutes.settingsDeviceSyncJoin);
-  }
+  });
 
-  Future<void> _later() async {
-    if (_running != null) return;
-    setState(() => _running = _SyncAction.later);
-    await _finish();
-  }
+  Future<void> _later() => _run(_SyncAction.later, _finish);
 
   @override
   Widget build(BuildContext context) {
