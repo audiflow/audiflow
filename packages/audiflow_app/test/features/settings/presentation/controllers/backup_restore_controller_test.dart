@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:logger/logger.dart';
 
+import '../../../../helpers/isar_core.dart';
+
 class _FakePicker implements BackupFilePicker {
   _FakePicker(this.bytes, {this.error});
 
@@ -29,9 +31,7 @@ void main() {
   late Isar isar;
   late Directory dir;
 
-  setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
-  });
+  setUpAll(initializeIsarCoreForTest);
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('backup_restore_test_');
