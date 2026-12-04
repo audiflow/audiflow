@@ -779,6 +779,12 @@
   "@onboardingSyncLater": { "description": "Carousel sync page button that skips sync setup" },
   "onboardingSyncOnMessage": "この端末では同期がオンです。設定からいつでも変更できます。",
   "@onboardingSyncOnMessage": { "description": "Carousel sync page message when sync is already on" },
+  "syncIntroStartTitle": "この端末で同期を始める",
+  "syncIntroStartSubtitle": "1 台目の端末だけで選んでください",
+  "syncIntroJoinTitle": "ほかの端末の同期に参加する",
+  "syncIntroJoinSubtitle": "2 台目から。QR コードか復元コードで参加",
+  "syncIntroStarted": "同期がオンになりました。ほかの端末は、設定の「端末間の同期」から追加できます。",
+  "syncIntroClose": "閉じる",
 
   "gettingStartedTitle": "はじめに",
   "@gettingStartedTitle": { "description": "Title of the Getting Started hub" },

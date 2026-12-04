@@ -2115,6 +2115,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sync is on for this device. You can change this in Settings.';
 
   @override
+  String get syncIntroStartTitle => 'Start syncing from this device';
+
+  @override
+  String get syncIntroStartSubtitle => 'Choose this on your first device only';
+
+  @override
+  String get syncIntroJoinTitle => 'Join another device\'s sync';
+
+  @override
+  String get syncIntroJoinSubtitle =>
+      'For your other devices, with a QR code or recovery code';
+
+  @override
+  String get syncIntroStarted =>
+      'Sync is on. Add other devices from Settings > Sync Across Devices.';
+
+  @override
+  String get syncIntroClose => 'Close';
+
+  @override
   String get gettingStartedTitle => 'Getting started';
 
   @override

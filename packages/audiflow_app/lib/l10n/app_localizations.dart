@@ -3668,6 +3668,42 @@ abstract class AppLocalizations {
   /// **'Sync is on for this device. You can change this in Settings.'**
   String get onboardingSyncOnMessage;
 
+  /// Sync page for existing users: start a new sync
+  ///
+  /// In en, this message translates to:
+  /// **'Start syncing from this device'**
+  String get syncIntroStartTitle;
+
+  /// Sync page for existing users: starting on two devices makes two separate syncs
+  ///
+  /// In en, this message translates to:
+  /// **'Choose this on your first device only'**
+  String get syncIntroStartSubtitle;
+
+  /// Sync page for existing users: join an existing sync
+  ///
+  /// In en, this message translates to:
+  /// **'Join another device\'s sync'**
+  String get syncIntroJoinTitle;
+
+  /// Subtitle of the join choice for existing users
+  ///
+  /// In en, this message translates to:
+  /// **'For your other devices, with a QR code or recovery code'**
+  String get syncIntroJoinSubtitle;
+
+  /// Snackbar after turning sync on from the sync page
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is on. Add other devices from Settings > Sync Across Devices.'**
+  String get syncIntroStarted;
+
+  /// Tooltip of the sync page's close button
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get syncIntroClose;
+
   /// Title of the Getting Started hub
   ///
   /// In en, this message translates to:

@@ -39,6 +39,7 @@ import 'features/monitoring/services/url_redaction.dart';
 import 'features/monitoring/services/firebase_analytics_service.dart';
 import 'features/monitoring/services/throttled_analytics_service.dart';
 import 'features/carplay/services/carplay_providers.dart';
+import 'features/onboarding/presentation/widgets/sync_intro_launcher.dart';
 import 'features/player/services/audio_handler_provider.dart';
 import 'features/review_prompt/presentation/review_prompt_gate.dart';
 import 'features/settings/presentation/controllers/last_tab_controller.dart';
@@ -687,7 +688,10 @@ class _MyAppState extends ConsumerState<MyApp> {
               child: ForceUpdateGate(
                 child: ReviewPromptGate(
                   child: ContinuityRestoreNoticeBanner(
-                    child: OpmlFileReceiver(child: child!),
+                    child: SyncIntroLauncher(
+                      router: _router,
+                      child: OpmlFileReceiver(child: child!),
+                    ),
                   ),
                 ),
               ),

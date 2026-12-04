@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../../../helpers/isar_core.dart';
+
 class _FakeSharer implements BackupSharer {
   _FakeSharer({this.sent = true, this.error});
 
@@ -30,9 +32,7 @@ void main() {
   late Isar isar;
   late Directory dir;
 
-  setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
-  });
+  setUpAll(initializeIsarCoreForTest);
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('backup_export_test_');

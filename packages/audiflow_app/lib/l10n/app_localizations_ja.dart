@@ -1981,6 +1981,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingSyncOnMessage => 'この端末では同期がオンです。設定からいつでも変更できます。';
 
   @override
+  String get syncIntroStartTitle => 'この端末で同期を始める';
+
+  @override
+  String get syncIntroStartSubtitle => '1 台目の端末だけで選んでください';
+
+  @override
+  String get syncIntroJoinTitle => 'ほかの端末の同期に参加する';
+
+  @override
+  String get syncIntroJoinSubtitle => '2 台目から。QR コードか復元コードで参加';
+
+  @override
+  String get syncIntroStarted => '同期がオンになりました。ほかの端末は、設定の「端末間の同期」から追加できます。';
+
+  @override
+  String get syncIntroClose => '閉じる';
+
+  @override
   String get gettingStartedTitle => 'はじめに';
 
   @override

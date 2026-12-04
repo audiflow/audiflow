@@ -11,6 +11,8 @@ import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:logger/logger.dart';
 
+import '../../../helpers/isar_core.dart';
+
 class FakeGateGuard implements GateGuard {
   bool allow = true;
   final reasons = <GateReason>[];
@@ -77,12 +79,7 @@ class MemorySyncKeyStore implements SyncKeyStore {
 class SyncHarness {
   SyncHarness._(this.isar, this.store, this.controller, this._dir);
 
-  /// Fetches the Isar core library. Call from `setUpAll`: widget tests
-  /// replace the HTTP client with one that answers 400 to everything.
-  static Future<void> initializeIsar() => HttpOverrides.runWithHttpOverrides(
-    () => Isar.initializeIsarCore(download: true),
-    _RealHttp(),
-  );
+  static Future<void> initializeIsar() => initializeIsarCoreForTest();
 
   /// [existing] is an account another of the user's devices set up: the
   /// store already holds its credentials, so loading joins it. With
@@ -149,5 +146,3 @@ class SyncHarness {
     ),
   );
 }
-
-class _RealHttp extends HttpOverrides {}

@@ -14,6 +14,7 @@ import '../features/library/presentation/screens/library_screen.dart';
 import '../features/onboarding/presentation/screens/getting_started_hub_screen.dart';
 import '../features/onboarding/presentation/screens/migration_guide_screen.dart';
 import '../features/onboarding/presentation/screens/onboarding_carousel_screen.dart';
+import '../features/onboarding/presentation/screens/sync_intro_screen.dart';
 import '../features/podcast_detail/presentation/screens/episode_detail_screen.dart';
 import '../features/station/presentation/screens/station_detail_screen.dart';
 import '../features/station/presentation/screens/station_edit_screen.dart';
@@ -105,6 +106,7 @@ class AppRoutes {
       '/settings/parental-control/pin-change';
   static const String consent = '/consent';
   static const String onboarding = '/onboarding';
+  static const String syncIntro = '/sync-intro';
   static const String transcript = '/transcript';
   static const String deepLinkPodcast = '/p/:itunesId';
   static const String deepLinkEpisode = '/p/:itunesId/e/:encodedGuid';
@@ -505,6 +507,11 @@ GoRouter createAppRouter({
         parentNavigatorKey: rootNavigatorKey,
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingCarouselScreen(),
+      ),
+      materialRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.syncIntro,
+        builder: (context, state) => const SyncIntroScreen(),
       ),
       materialRoute(
         parentNavigatorKey: rootNavigatorKey,
