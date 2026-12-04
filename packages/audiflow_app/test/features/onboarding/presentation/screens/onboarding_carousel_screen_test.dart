@@ -157,8 +157,11 @@ void main() {
         find.text(l10n.onboardingCarouselSkip).hitTestable().evaluate(),
       ).isNotEmpty();
 
+      check(prefs.getBool('onboarding.sync_intro_seen_v1')).isNull();
+
       await toLastPage(tester);
 
+      check(prefs.getBool('onboarding.sync_intro_seen_v1')).equals(true);
       check(find.text(l10n.onboardingPageSyncTitle).evaluate()).isNotEmpty();
       check(find.text(l10n.onboardingSyncStations).evaluate()).isNotEmpty();
       check(find.text(l10n.onboardingSyncNotSynced).evaluate()).isNotEmpty();
