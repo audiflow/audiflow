@@ -8,6 +8,7 @@ import 'package:audiflow_podcast/audiflow_podcast.dart' show ParsedChapter;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
 
 import '../../../helpers/fake_background_download_worker_lock.dart';
 import '../../../helpers/fake_download_repository.dart';
@@ -495,8 +496,12 @@ class _FakeDio implements Dio {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// A Dio that always throws a [DioException].
+/// A Dio that always throws [error], a refused connection by default.
 class _ErrorDio implements Dio {
+  _ErrorDio([this.error]);
+
+  final DioException? error;
+
   @override
   Future<Response<T>> get<T>(
     String path, {
@@ -506,15 +511,24 @@ class _ErrorDio implements Dio {
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
   }) async {
-    throw DioException(
-      requestOptions: RequestOptions(path: path),
-      type: DioExceptionType.connectionError,
-      message: 'Connection refused',
-    );
+    throw error ??
+        DioException(
+          requestOptions: RequestOptions(path: path),
+          type: DioExceptionType.connectionError,
+          message: 'Connection refused',
+        );
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Records the level of every log event.
+class _CapturingLogOutput extends LogOutput {
+  final levels = <Level>[];
+
+  @override
+  void output(OutputEvent event) => levels.add(event.level);
 }
 
 // ---------------------------------------------------------------------------
@@ -683,6 +697,7 @@ void main() {
   FeedSyncExecutor buildExecutor({
     required Dio dio,
     FeedParserService? feedParser,
+    Logger? logger,
   }) {
     final parser =
         feedParser ??
@@ -702,6 +717,7 @@ void main() {
       settingsRepo: fakeSettingsRepo,
       feedParser: parser,
       dio: dio,
+      logger: logger,
     );
   }
 
@@ -892,6 +908,59 @@ void main() {
       expect(result.success, isFalse);
       expect(result.skipped, isFalse);
       expect(result.errorMessage, isNotNull);
+    });
+
+    // A dropped or failed connection is the device's network, not a bug, so
+    // it must not reach error monitoring.
+    final connectionFailures = <String, DioException>{
+      'TLS handshake dropped': DioException(
+        requestOptions: RequestOptions(),
+        error: const HandshakeException(
+          'Connection terminated during handshake',
+        ),
+      ),
+      'connection timeout': DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionTimeout,
+      ),
+    };
+    for (final MapEntry(key: name, value: error)
+        in connectionFailures.entries) {
+      test('logs a $name as a warning, not an error', () async {
+        final sub = _subscription(lastRefreshedAt: null);
+        final logOutput = _CapturingLogOutput();
+        final executor = buildExecutor(
+          dio: _ErrorDio(error),
+          logger: Logger(output: logOutput, level: Level.all),
+        );
+
+        final result = await executor.syncFeed(sub);
+
+        check(result.success).isFalse();
+        check(result.errorMessage).isNotNull();
+        check(logOutput.levels).not((it) => it.contains(Level.error));
+        check(logOutput.levels).contains(Level.warning);
+      });
+    }
+
+    test('logs a server error as an error', () async {
+      final sub = _subscription(lastRefreshedAt: null);
+      final options = RequestOptions();
+      final logOutput = _CapturingLogOutput();
+      final executor = buildExecutor(
+        dio: _ErrorDio(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.badResponse,
+            response: Response<void>(requestOptions: options, statusCode: 503),
+          ),
+        ),
+        logger: Logger(output: logOutput, level: Level.all),
+      );
+
+      await executor.syncFeed(sub);
+
+      check(logOutput.levels).contains(Level.error);
     });
 
     test('returns failure on empty RSS response', () async {
