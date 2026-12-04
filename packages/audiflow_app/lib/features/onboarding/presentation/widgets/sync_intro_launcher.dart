@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../routing/app_router.dart';
+import '../../../settings/presentation/controllers/opml_file_receiver_controller.dart';
 import '../controllers/onboarding_completion_controller.dart';
 import '../controllers/onboarding_sync_state.dart';
 import '../controllers/sync_intro_store.dart';
@@ -53,9 +54,14 @@ class _SyncIntroLauncherState extends ConsumerState<SyncIntroLauncher> {
   void initState() {
     super.initState();
     if (ref.read(syncRelayUrlProvider) == null) return;
+    if (ref.read(syncIntroStoreProvider).seen) return;
+    // Someone who has used sync needs no introduction, even after turning
+    // it off again.
+    ref.listenManual(onboardingSyncStateProvider, (_, state) {
+      if (state == OnboardingSyncState.on) unawaited(_markSeen());
+    }, fireImmediately: true);
     // Someone in the carousel now meets the page there.
     if (!ref.read(onboardingCompletionControllerProvider)) return;
-    if (ref.read(syncIntroStoreProvider).seen) return;
     _lifecycle = AppLifecycleListener(
       onResume: _onOpened,
       onHide: () {
@@ -88,37 +94,47 @@ class _SyncIntroLauncherState extends ConsumerState<SyncIntroLauncher> {
   Future<void> _showIfDue() async {
     try {
       // Sync reads as off until it has loaded.
-      await ref.read(syncControllerProvider).load();
+      final controller = ref.read(syncControllerProvider);
+      await controller.load();
       if (!mounted || !_inFront) return;
-      final store = ref.read(syncIntroStoreProvider);
-      if (store.seen) return;
-      switch (ref.read(onboardingSyncStateProvider)) {
-        case OnboardingSyncState.unavailable:
-          return;
-        case OnboardingSyncState.on:
-          // Nothing to introduce, not even after turning it off.
-          await store.markSeen();
-        case OnboardingSyncState.off:
-          if (!_atTabRoot) return;
-          unawaited(widget.router.push<void>(AppRoutes.syncIntro));
-      }
+      if (ref.read(syncIntroStoreProvider).seen) return;
+      // Asked directly: providers hear of a join a moment later.
+      if (controller.isOn) return;
+      if (!_atTabRoot || _receivingFile) return;
+      unawaited(widget.router.push<void>(AppRoutes.syncIntro));
     } on Object catch (error, stackTrace) {
+      _report(error, stackTrace, 'while opening the sync page');
+    }
+  }
+
+  Future<void> _markSeen() async {
+    try {
+      await ref.read(syncIntroStoreProvider).markSeen();
+    } on Object catch (error, stackTrace) {
+      _report(error, stackTrace, 'while recording that sync is in use');
+    }
+  }
+
+  void _report(Object error, StackTrace stackTrace, String context) =>
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
           stack: stackTrace,
           library: 'onboarding',
-          context: ErrorDescription('while opening the sync page'),
+          context: ErrorDescription(context),
         ),
       );
-    }
-  }
+
+  /// A shared file is still being read; its preview opens afterwards.
+  bool get _receivingFile =>
+      ref.read(opmlFileReceiverControllerProvider) is! OpmlFileReceiverIdle;
 
   /// Nothing is open above a tab: no pushed screen, sheet, or dialog.
   bool get _atTabRoot {
     final delegate = widget.router.routerDelegate;
-    final navigator = delegate.navigatorKey.currentState;
-    if (navigator == null || navigator.canPop()) return false;
+    if (delegate.navigatorKey.currentState == null) return false;
+    // Covers the active tab's own navigator as well as the root.
+    if (delegate.canPop()) return false;
     final matches = delegate.currentConfiguration;
     return matches.isNotEmpty &&
         _tabRoots.contains(matches.last.matchedLocation);

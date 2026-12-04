@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audiflow_app/features/onboarding/presentation/screens/sync_intro_screen.dart';
 import 'package:audiflow_app/features/onboarding/presentation/widgets/sync_intro_launcher.dart';
+import 'package:audiflow_app/features/settings/presentation/controllers/opml_file_receiver_controller.dart';
 import 'package:audiflow_app/l10n/app_localizations.dart';
 import 'package:audiflow_app/routing/app_router.dart';
 import 'package:audiflow_domain/audiflow_domain.dart';
@@ -16,6 +17,15 @@ import '../../../sync/presentation/sync_test_harness.dart';
 
 const _completedKey = 'onboarding.carousel_completed_v1';
 const _seenKey = 'onboarding.sync_intro_seen_v1';
+
+class _FakeOpmlReceiver extends OpmlFileReceiverController {
+  _FakeOpmlReceiver(this.initial);
+
+  final OpmlFileReceiverState initial;
+
+  @override
+  OpmlFileReceiverState build() => initial;
+}
 
 void main() {
   late SharedPreferences prefs;
@@ -35,13 +45,25 @@ void main() {
     router = GoRouter(
       initialLocation: AppRoutes.library,
       routes: [
-        GoRoute(
-          path: AppRoutes.library,
-          builder: (_, _) => const Scaffold(body: Text('library-route')),
-          routes: [
-            GoRoute(
-              path: 'detail',
-              builder: (_, _) => const Scaffold(body: Text('detail-route')),
+        // Tabs have their own navigators, as in the app.
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => shell,
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.library,
+                  builder: (_, _) =>
+                      const Scaffold(body: Text('library-route')),
+                  routes: [
+                    GoRoute(
+                      path: 'detail',
+                      builder: (_, _) =>
+                          const Scaffold(body: Text('detail-route')),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
@@ -81,6 +103,7 @@ void main() {
     WidgetTester tester, {
     bool relay = true,
     AppLifecycleState state = AppLifecycleState.resumed,
+    OpmlFileReceiverState? file,
   }) async {
     tester.binding.handleAppLifecycleStateChanged(state);
     addTearDown(
@@ -96,6 +119,9 @@ void main() {
             relay ? Uri.parse('https://relay.example.com') : null,
           ),
           syncControllerProvider.overrideWithValue(harness.controller),
+          opmlFileReceiverControllerProvider.overrideWith(
+            () => _FakeOpmlReceiver(file ?? OpmlFileReceiverIdle()),
+          ),
         ],
         child: MaterialApp.router(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -300,6 +326,47 @@ void main() {
     await settleIo(tester);
     check(intro().evaluate()).isEmpty();
   });
+
+  launcherTest('a sheet in the tab is not covered', (tester) async {
+    await openApp(tester);
+    unawaited(
+      showModalBottomSheet<void>(
+        context: tester.element(find.text('library-route')),
+        builder: (_) => const Text('a-sheet'),
+      ),
+    );
+    await settleIo(tester);
+    await settleIo(tester);
+    check(find.text('a-sheet').evaluate()).isNotEmpty();
+    check(intro().evaluate()).isEmpty();
+  });
+
+  launcherTest('a file being read is not interrupted', (tester) async {
+    await openApp(tester, file: OpmlFileReceiverLoading());
+    await settleIo(tester);
+    await settleIo(tester);
+    check(intro().evaluate()).isEmpty();
+    check(prefs.getBool(_seenKey)).isNull();
+  });
+
+  for (final (name, values) in <(String, Map<String, Object>)>[
+    ('an existing user', {_completedKey: true}),
+    ('someone still in onboarding', {}),
+  ]) {
+    launcherTest(
+      '$name turning sync on and off again is recorded',
+      values: values,
+      (tester) async {
+        await openApp(tester);
+        await tester.runAsync(harness.controller.turnOn);
+        await settleIo(tester);
+        await tester.runAsync(harness.controller.turnOff);
+        await settleIo(tester);
+        check(harness.controller.isOn).isFalse();
+        check(prefs.getBool(_seenKey)).equals(true);
+      },
+    );
+  }
 
   for (final locale in const [Locale('en'), Locale('ja')]) {
     launcherTest('fits 320x568 at 2x text in $locale', (tester) async {
