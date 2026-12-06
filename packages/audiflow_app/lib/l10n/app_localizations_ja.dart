@@ -2543,6 +2543,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'この同期に参加できる端末数の上限に達しています。ほかの端末から 1 台外してから、この端末の同期をオフにして、もう一度参加してください。';
 
   @override
+  String get syncFailedDeviceTaken =>
+      'この端末は以前の登録のまま同期の端末一覧に残っています。ほかの端末でこの端末を外してから、この端末の同期をオフにして、新しいコードでもう一度参加してください。';
+
+  @override
   String get syncFailedOther => '同期が停止しました。次にアプリを開いたときに再試行します。';
 
   @override

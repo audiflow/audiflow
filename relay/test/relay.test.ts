@@ -82,12 +82,16 @@ async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 }
 
-function device(id: string) {
+/** Each device id keeps one key pair, as an install does. */
+const publicKeys = new Map<string, string>();
+
+function device(id: string, publicKey?: string) {
+  if (!publicKeys.has(id)) publicKeys.set(id, encodeBase64Url(randomBytes(32)));
   return {
     deviceId: id,
     name: id,
     platform: 'ios',
-    publicKey: encodeBase64Url(randomBytes(32)),
+    publicKey: publicKey ?? publicKeys.get(id)!,
     tag: encodeBase64Url(randomBytes(32)),
   };
 }
@@ -640,6 +644,31 @@ describe('relay', () => {
       expect(await extra.next()).toEqual({ type: 'error', code: 'tooManyDevices' });
       const again = await enroll(acct, 'D1');
       expect(again.welcome.type).toBe('welcome');
+    });
+
+    it('refuses to give a listed device another key', async () => {
+      const acct = await newAccount();
+      await create(acct);
+      const b = await enroll(acct, 'B');
+      const bToken = b.welcome.token as string;
+      // A holder of the sync key posing as B with a key of its own would
+      // otherwise receive B's keys at the next revocation.
+      const taker = await Client.open(acct.accountId);
+      taker.send({
+        type: 'enroll',
+        protocolVersion: 1,
+        accountId: acct.accountId,
+        authSecret: acct.authSecret,
+        device: device('B', encodeBase64Url(randomBytes(32))),
+      });
+      expect(await taker.next()).toEqual({ type: 'error', code: 'deviceTaken' });
+      // B keeps its key and its token.
+      const b2 = await Client.open(acct.accountId);
+      b2.send({ type: 'hello', protocolVersion: 1, accountId: acct.accountId, deviceId: 'B', token: bToken, cursor: 0 });
+      const welcome = await b2.next();
+      expect(welcome.type).toBe('welcome');
+      const listed = (welcome.devices as { deviceId: string; publicKey: string }[]).find((d) => d.deviceId === 'B');
+      expect(listed?.publicKey).toBe(device('B').publicKey);
     });
 
     it('deletes an account no device opened for the idle period', async () => {

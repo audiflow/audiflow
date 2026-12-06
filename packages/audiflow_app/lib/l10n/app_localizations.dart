@@ -4718,6 +4718,12 @@ abstract class AppLocalizations {
   /// **'This sync already has as many devices as it can. Remove one from another device, then turn sync off here and join again.'**
   String get syncFailedTooManyDevices;
 
+  /// Why joining failed: the relay lists this device id with a different key
+  ///
+  /// In en, this message translates to:
+  /// **'This device is still in this sync\'s device list from before. Remove it on another device, then turn sync off here and join again with the new code.'**
+  String get syncFailedDeviceTaken;
+
   /// Why sync stopped: any other refusal
   ///
   /// In en, this message translates to:

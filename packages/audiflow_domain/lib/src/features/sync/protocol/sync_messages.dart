@@ -540,6 +540,11 @@ class RelayError extends RelayMessage {
   /// The account already has as many devices as it may.
   static const tooManyDevices = 'tooManyDevices';
 
+  /// The device id is listed with another key: an install that lost its
+  /// key pair, or someone posing as the device. Removing it from another
+  /// device lets it join again.
+  static const deviceTaken = 'deviceTaken';
+
   final String code;
 
   @override
