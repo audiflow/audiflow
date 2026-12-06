@@ -32,14 +32,26 @@ class _MemoryStore implements SyncKeyStore {
   Future<void> writeCredentials(SyncCredentials c) async =>
       synced[c.accountIdText] = (c, ++_clock + synced.length);
 
-  @override
-  Future<StoredSyncDevice?> readDevice() async => device;
+  /// Set to make the device record fail to decode until it is replaced.
+  bool unreadable = false;
 
   @override
-  Future<void> writeDevice(StoredSyncDevice d) async => device = d;
+  Future<StoredSyncDevice?> readDevice() async {
+    if (unreadable) throw const FormatException('damaged device record');
+    return device;
+  }
 
   @override
-  Future<void> deleteDevice() async => device = null;
+  Future<void> writeDevice(StoredSyncDevice d) async {
+    unreadable = false;
+    device = d;
+  }
+
+  @override
+  Future<void> deleteDevice() async {
+    unreadable = false;
+    device = null;
+  }
 
   @override
   Future<bool> readOptedOut() async => optedOut;
@@ -429,6 +441,20 @@ void main() {
       ..has((d) => d.dataKey, 'dataKey').isNull();
     check(store.optedOut).isTrue();
     check(c.isOn).isFalse();
+  });
+
+  test('a damaged device record does not block setting sync up', () async {
+    final store = _MemoryStore()..unreadable = true;
+    final c = controller(await newIsar('a'), store);
+    await c.load();
+    c.setActive(true);
+    await c.turnOn();
+    await reach(c, SyncPhase.connected);
+
+    store.unreadable = true;
+    await c.turnOff();
+    check(c.status.phase).equals(SyncPhase.off);
+    check(store.optedOut).isTrue();
   });
 
   test('a device that turned sync off joins again under its own key', () async {

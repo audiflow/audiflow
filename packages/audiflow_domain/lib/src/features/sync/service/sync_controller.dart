@@ -206,22 +206,35 @@ class SyncController {
     _kick();
   }
 
+  /// This install's stored device record, if one is there and readable.
+  /// A damaged record has no key worth keeping, and must not stop the user
+  /// from setting sync up again.
+  Future<StoredSyncDevice?> _ownRecord() async {
+    final StoredSyncDevice? stored;
+    try {
+      stored = await _store.readDevice();
+    } on Object catch (e, stack) {
+      _logger.w('Sync device record unreadable', error: e, stackTrace: stack);
+      return null;
+    }
+    if (stored == null || stored.deviceId != await _deviceId()) return null;
+    return stored;
+  }
+
   /// Makes a new enrollment record before anything reaches the relay, so
   /// the key pair it registers is the one kept, and a new account is
   /// still created after a restart.
   Future<void> _enroll(SyncCredentials credentials, SyncOpening opening) async {
-    final deviceId = await _deviceId();
     // The relay still lists a device that turned sync off, and takes it
     // back only under the key it registered (`deviceTaken`).
-    final kept = await _store.readDevice();
+    final kept = await _ownRecord();
     final device = StoredSyncDevice(
       accountId: credentials.accountIdText,
-      deviceId: deviceId,
+      deviceId: await _deviceId(),
       name: _deviceName,
       platform: _platform,
-      privateKey: kept != null && kept.deviceId == deviceId
-          ? kept.privateKey
-          : (await DeviceKeyPair.generate()).privateKey,
+      privateKey:
+          kept?.privateKey ?? (await DeviceKeyPair.generate()).privateKey,
       pendingOpening: opening,
     );
     // A token write still queued from an earlier session must not land
@@ -252,8 +265,8 @@ class SyncController {
     if (_relayUrl == null) return;
     // A queued token write would bring the deleted record back.
     await _saving;
-    final stored = await _store.readDevice();
-    if (stored != null && stored.deviceId == await _deviceId()) {
+    final stored = await _ownRecord();
+    if (stored != null) {
       await _store.writeDevice(
         StoredSyncDevice(
           accountId: stored.accountId,
