@@ -419,7 +419,8 @@ jobs:
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
-          brew install getsentry/tools/sentry-cli
+          # Pinned: @sentry/cli 4 renamed the sentry-cli command to sentry.
+          npm install -g @sentry/cli@3.8.2
           sentry-cli debug-files upload \
             --include-sources \
             packages/audiflow_app/build/ios/archive/Runner.xcarchive/dSYMs
@@ -577,7 +578,8 @@ jobs:
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
-          npm install -g @sentry/cli
+          # Pinned: @sentry/cli 4 renamed the sentry-cli command to sentry.
+          npm install -g @sentry/cli@3.8.2
           sentry-cli debug-files upload \
             --include-sources \
             packages/audiflow_app/build/app/intermediates/merged_native_libs/prodRelease
