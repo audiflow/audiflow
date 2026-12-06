@@ -11,6 +11,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../common/providers/database_provider.dart';
 import '../../../common/providers/http_client_provider.dart';
 import '../../../common/providers/logger_provider.dart';
+import '../../../common/services/dio_error_classification.dart';
 import '../../../common/services/suspendable_writer.dart';
 import '../../../features/subscription/models/subscriptions.dart';
 import '../../../features/subscription/repositories/subscription_repository_impl.dart';
@@ -569,6 +570,20 @@ class FeedSyncService implements SuspendableWriter {
     } catch (e, stack) {
       if (e is DioException && e.type == DioExceptionType.cancel) {
         return _cancelledResult(sub);
+      }
+      // The device's network failed, not the app or the feed host, and the
+      // next sync retries; an error would report each flaky connection.
+      if (e is DioException && isConnectionFailure(e)) {
+        _logger.w(
+          'Network failure syncing feed for "${sub.title}": '
+          '${describeDioError(e)}',
+        );
+        return SingleFeedSyncResult(
+          podcastId: sub.id,
+          success: false,
+          skipped: false,
+          errorMessage: e.toString(),
+        );
       }
       _logger.e(
         'Failed to sync feed for "${sub.title}"',

@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../common/providers/http_client_provider.dart';
+import '../../../common/services/dio_error_classification.dart';
 import 'download_path.dart';
 import 'episode_download_files.dart';
 
@@ -16,31 +17,6 @@ part 'download_file_service.g.dart';
 /// file on disk cannot be extended and the download must start over.
 bool isRangeNotSatisfiable(DioException error) =>
     error.response?.statusCode == 416;
-
-/// Whether [error] means the connection failed or dropped, rather than the
-/// server rejecting the request.
-bool isConnectionFailure(DioException error) => switch (error.type) {
-  DioExceptionType.connectionError ||
-  DioExceptionType.connectionTimeout ||
-  DioExceptionType.sendTimeout ||
-  DioExceptionType.receiveTimeout => true,
-  _ => isTransferDropped(error),
-};
-
-/// Whether [error] is a transfer cut off by the socket, HTTP or TLS layer,
-/// which Dio surfaces as an `unknown` type wrapping that error. Unlike a
-/// failed connection, it may affect only one host.
-bool isTransferDropped(DioException error) =>
-    error.type == DioExceptionType.unknown &&
-    (error.error is SocketException ||
-        error.error is HttpException ||
-        error.error is TlsException);
-
-/// Describes [error] for logs and the task's last error. Dio leaves
-/// `message` null when it wraps a lower-level error, which would otherwise
-/// hide the actual cause.
-String describeDioError(DioException error) =>
-    error.message ?? error.error?.toString() ?? error.type.name;
 
 /// Callback for download progress updates.
 typedef DownloadProgressCallback =

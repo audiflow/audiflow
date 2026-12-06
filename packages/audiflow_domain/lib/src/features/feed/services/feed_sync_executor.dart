@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
+import '../../../common/services/dio_error_classification.dart';
 import '../../settings/repositories/app_settings_repository.dart';
 import '../../subscription/models/subscriptions.dart';
 import '../../subscription/repositories/subscription_repository.dart';
@@ -319,11 +320,20 @@ class FeedSyncExecutor {
         newEpisodeCount: newEpisodeCount,
       );
     } catch (e, stack) {
-      _logger?.e(
-        'Failed to sync feed for "${sub.title}"',
-        error: e,
-        stackTrace: stack,
-      );
+      // The device's network failed, not the app or the feed host, and the
+      // next refresh retries; an error would report each flaky connection.
+      if (e is DioException && isConnectionFailure(e)) {
+        _logger?.w(
+          'Network failure syncing feed for "${sub.title}": '
+          '${describeDioError(e)}',
+        );
+      } else {
+        _logger?.e(
+          'Failed to sync feed for "${sub.title}"',
+          error: e,
+          stackTrace: stack,
+        );
+      }
       return SingleFeedSyncResult(
         podcastId: sub.id,
         success: false,
