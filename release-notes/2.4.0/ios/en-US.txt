@@ -1,0 +1,7 @@
+• Sync across devices: turn it on in Settings > Sync Across Devices to keep subscriptions, listening progress, played episodes, stations and settings the same on your iPhone, iPad and Android devices. Add a device with a QR code or the recovery code, and remove one you no longer use. The queue and downloads stay separate on each device
+• Pause on one device and the episode continues from the same spot on another
+• Back up your library to a file and restore it later from Storage & Data
+• Moving to a new iPhone: your library comes along with the iPhone's backup or transfer. Downloaded audio is left out of backups, which keeps them small
+• Fixed the app sometimes closing when you tap a new-episode notification
+• Opening an OPML file shared from another app now works
+• Smart playlists recognize podcasts that moved to a new feed address

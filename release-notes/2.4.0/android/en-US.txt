@@ -1,0 +1,5 @@
+• Sync Across Devices (Settings): keep subscriptions, progress, played episodes, stations and settings the same on your phones and tablets. The queue and downloads stay on each device
+• Pause on one device, continue from the same spot on another
+• Back up your library to a file and restore it from Storage & Data
+• Moving to a new phone: your library comes along with the phone's backup. Downloaded audio is left out of backups
+• Smart playlists recognize podcasts that moved to a new feed address
