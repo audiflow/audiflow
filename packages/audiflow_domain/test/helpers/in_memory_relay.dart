@@ -128,6 +128,12 @@ class InMemoryRelay {
         }
         final existing = account.devices[message.device.deviceId];
         final listed = existing != null && !existing.revoked;
+        // A listed device enrolls again only with the key it registered,
+        // as on the relay.
+        if (listed &&
+            !_equal(existing.info.publicKey, message.device.publicKey)) {
+          return from._deliver(const RelayError(RelayError.deviceTaken));
+        }
         if (!listed &&
             maxDevices <=
                 account.devices.values.where((d) => !d.revoked).length) {

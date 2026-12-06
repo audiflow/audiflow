@@ -359,7 +359,7 @@ void main() {
 
     check(again.isOn).isFalse();
     check(again.status.phase).equals(SyncPhase.off);
-    check(store.device).isNull();
+    check(store.device).isNotNull().has((d) => d.token, 'token').isNull();
   });
 
   test('a dropped connection is retried', () async {
@@ -424,9 +424,33 @@ void main() {
     await c.turnOff();
 
     check(c.status.phase).equals(SyncPhase.off);
-    check(store.device).isNull();
+    check(store.device).isNotNull()
+      ..has((d) => d.token, 'token').isNull()
+      ..has((d) => d.dataKey, 'dataKey').isNull();
     check(store.optedOut).isTrue();
     check(c.isOn).isFalse();
+  });
+
+  test('a device that turned sync off joins again under its own key', () async {
+    final synced = <String, (SyncCredentials, int)>{};
+    final a = controller(await newIsar('a'), _MemoryStore(synced));
+    await a.load();
+    a.setActive(true);
+    await a.turnOn();
+    await reach(a, SyncPhase.connected);
+    final storeB = _MemoryStore(synced);
+    final b = controller(await newIsar('b'), storeB, deviceId: 'device-b');
+    await b.load();
+    b.setActive(true);
+    await reach(b, SyncPhase.connected);
+    final key = storeB.device!.privateKey;
+
+    // The relay still lists B, and refuses it under another key.
+    await b.turnOff();
+    await b.join(a.credentials!);
+    await reach(b, SyncPhase.connected);
+
+    check(storeB.device!.privateKey).deepEquals(key);
   });
 
   group('revoking a device', () {

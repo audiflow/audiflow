@@ -1703,6 +1703,8 @@
   "@syncFailedUnreadable": { "description": "Why sync stopped: a frame could not be decrypted or decoded" },
   "syncFailedTooManyDevices": "This sync already has as many devices as it can. Remove one from another device, then turn sync off here and join again.",
   "@syncFailedTooManyDevices": { "description": "Why joining failed: the account has reached its device limit" },
+  "syncFailedDeviceTaken": "This device is still in this sync's device list from before. Remove it on another device, then turn sync off here and join again with the new code.",
+  "@syncFailedDeviceTaken": { "description": "Why joining failed: the relay lists this device id with a different key" },
   "syncFailedOther": "Sync stopped. It tries again when you next open the app.",
   "@syncFailedOther": { "description": "Why sync stopped: any other refusal" },
   "syncAddDevice": "Add a Device",

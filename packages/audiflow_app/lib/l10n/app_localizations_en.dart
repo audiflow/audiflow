@@ -2722,6 +2722,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This sync already has as many devices as it can. Remove one from another device, then turn sync off here and join again.';
 
   @override
+  String get syncFailedDeviceTaken =>
+      'This device is still in this sync\'s device list from before. Remove it on another device, then turn sync off here and join again with the new code.';
+
+  @override
   String get syncFailedOther =>
       'Sync stopped. It tries again when you next open the app.';
 

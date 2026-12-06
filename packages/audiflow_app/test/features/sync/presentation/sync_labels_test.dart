@@ -14,6 +14,12 @@ void main() {
     ).equals(l10n.syncFailedTooManyDevices);
   });
 
+  test('a device listed under another key says to remove it first', () {
+    check(
+      syncFailureText(l10n, RelayError.deviceTaken),
+    ).equals(l10n.syncFailedDeviceTaken);
+  });
+
   test('an unknown code falls back to the generic message', () {
     check(syncFailureText(l10n, 'somethingNew')).equals(l10n.syncFailedOther);
   });

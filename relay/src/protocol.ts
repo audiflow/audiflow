@@ -71,7 +71,9 @@ export type ErrorCode =
   /** The frames stored pass the account's limit: upload a snapshot first. */
   | 'full'
   /** The account already has as many devices as it may. */
-  | 'tooManyDevices';
+  | 'tooManyDevices'
+  /** A listed device enrolls only with the key it registered. */
+  | 'deviceTaken';
 
 /** Why a well-formed revocation was not applied; the sender may retry. */
 export type RevokeRefusal =

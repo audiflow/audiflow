@@ -210,12 +210,18 @@ class SyncController {
   /// the key pair it registers is the one kept, and a new account is
   /// still created after a restart.
   Future<void> _enroll(SyncCredentials credentials, SyncOpening opening) async {
+    final deviceId = await _deviceId();
+    // The relay still lists a device that turned sync off, and takes it
+    // back only under the key it registered (`deviceTaken`).
+    final kept = await _store.readDevice();
     final device = StoredSyncDevice(
       accountId: credentials.accountIdText,
-      deviceId: await _deviceId(),
+      deviceId: deviceId,
       name: _deviceName,
       platform: _platform,
-      privateKey: (await DeviceKeyPair.generate()).privateKey,
+      privateKey: kept != null && kept.deviceId == deviceId
+          ? kept.privateKey
+          : (await DeviceKeyPair.generate()).privateKey,
       pendingOpening: opening,
     );
     // A token write still queued from an earlier session must not land
@@ -233,7 +239,8 @@ class SyncController {
 
   /// Stops syncing on this device and drops its enrollment. The account's
   /// credentials stay for the user's other devices. The relay still lists
-  /// this device until another one revokes it ([revokeDevice]).
+  /// this device until another one revokes it ([revokeDevice]), so the
+  /// key pair stays for joining again; the token and data key go.
   Future<void> turnOff() async {
     // A startup restore still running would bring the enrollment back.
     await load();
@@ -245,7 +252,20 @@ class SyncController {
     if (_relayUrl == null) return;
     // A queued token write would bring the deleted record back.
     await _saving;
-    await _store.deleteDevice();
+    final stored = await _store.readDevice();
+    if (stored != null && stored.deviceId == await _deviceId()) {
+      await _store.writeDevice(
+        StoredSyncDevice(
+          accountId: stored.accountId,
+          deviceId: stored.deviceId,
+          name: stored.name,
+          platform: stored.platform,
+          privateKey: stored.privateKey,
+        ),
+      );
+    } else {
+      await _store.deleteDevice();
+    }
     await _store.writeOptedOut(optedOut: true);
     await _resetCursor();
     _setDevices(const []);

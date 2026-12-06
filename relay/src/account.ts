@@ -210,6 +210,13 @@ export class AccountRelay extends DurableObject<Env> {
     // token stays dead, since enrolling replaces the token hash.
     const existing = this.device(m.device.deviceId);
     const listed = existing !== null && existing.revoked_at === null;
+    // A listed device enrolls again only with the key it registered (a
+    // join retried before the token was stored). Any holder of the sync
+    // key can make a valid tag, so a new key here would let one take the
+    // slot unseen, and the next revocation would seal the new keys to it.
+    if (listed && existing.public_key !== m.device.publicKey) {
+      return this.error(ws, 'deviceTaken');
+    }
     if (!listed && MAX_DEVICES <= this.listedDevices().length) {
       return this.error(ws, 'tooManyDevices');
     }
@@ -581,8 +588,8 @@ export class AccountRelay extends DurableObject<Env> {
   private device(deviceId: string) {
     return (
       this.sql
-        .exec<{ token_hash: string; revoked_at: number | null }>(
-          'SELECT token_hash, revoked_at FROM device WHERE device_id = ?',
+        .exec<{ token_hash: string; public_key: string; revoked_at: number | null }>(
+          'SELECT token_hash, public_key, revoked_at FROM device WHERE device_id = ?',
           deviceId,
         )
         .toArray()[0] ?? null
