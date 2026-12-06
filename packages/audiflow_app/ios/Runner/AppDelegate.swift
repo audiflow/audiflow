@@ -21,6 +21,29 @@ import workmanager_apple
 
   static var shared: AppDelegate? { UIApplication.shared.delegate as? AppDelegate }
 
+  /// UIKit's legacy state-restoration hooks, which FlutterAppDelegate
+  /// implements.
+  ///
+  /// Implementing them opts the app into UIKit state restoration. When iOS
+  /// launches the app in the background while the device is locked (a
+  /// background refresh), UIKit cannot read its restoration files, and when
+  /// the app later comes to the foreground (a notification tap) UIKit exits
+  /// the process: "Exiting after being unable to access state restoration
+  /// files". The app uses no state restoration, so hiding the hooks opts out.
+  static let stateRestorationSelectors: Set<Selector> = [
+    NSSelectorFromString("application:shouldSaveApplicationState:"),
+    NSSelectorFromString("application:shouldRestoreApplicationState:"),
+    NSSelectorFromString("application:shouldSaveSecureApplicationState:"),
+    NSSelectorFromString("application:shouldRestoreSecureApplicationState:"),
+  ]
+
+  override func responds(to aSelector: Selector!) -> Bool {
+    if let aSelector, Self.stateRestorationSelectors.contains(aSelector) {
+      return false
+    }
+    return super.responds(to: aSelector)
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
