@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:audiflow_core/audiflow_core.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -302,35 +304,46 @@ class EpisodeCard extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: _actionRowMaxWidth),
         child: Row(
           children: [
-            // The pill and date share what the actions leave, so a long
-            // pill label ellipsizes before it can push them off the row.
+            // The pill takes its natural width, up to all the actions
+            // leave, and the date gets the rest: a long pill label
+            // ellipsizes rather than pushing the actions off the row.
             Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    flex: 2,
-                    child: EpisodePlayPill(
-                      label: pillLabel,
-                      isPlaying: isPlaying,
-                      isLoading: isLoading,
-                      isCompleted: isCompleted,
-                      onPressed: onPlayPause,
-                    ),
-                  ),
-                  if (date != null) ...[
-                    const SizedBox(width: Spacing.sm),
-                    Flexible(
-                      child: Text(
-                        date,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(
-                          color: colors.inkTertiary,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    ConstrainedBox(
+                      // Leaves the gap before the date, which may shrink
+                      // to nothing.
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          0,
+                          constraints.maxWidth -
+                              (date == null ? 0 : Spacing.sm),
                         ),
                       ),
+                      child: EpisodePlayPill(
+                        label: pillLabel,
+                        isPlaying: isPlaying,
+                        isLoading: isLoading,
+                        isCompleted: isCompleted,
+                        onPressed: onPlayPause,
+                      ),
                     ),
+                    if (date != null) ...[
+                      const SizedBox(width: Spacing.sm),
+                      Flexible(
+                        child: Text(
+                          date,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption.copyWith(
+                            color: colors.inkTertiary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(width: Spacing.sm),

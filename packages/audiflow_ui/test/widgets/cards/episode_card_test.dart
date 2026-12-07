@@ -124,6 +124,25 @@ void main() {
         check(rect.right).isLessThan(1024 / 2 + Spacing.xl);
       });
 
+      testWidgets('a short pill leaves the date all the room up to the '
+          'buttons', (tester) async {
+        useWidth(375);
+        await tester.pumpWidget(
+          buildSubject(
+            numberLabel: '#1',
+            pillLabel: '8m',
+            dateLabel: 'Dec 28, 2025',
+            actionButtons: const [action, button, button],
+          ),
+        );
+        // The test font sets the date wider than the row has room for, so
+        // it ellipsizes: it must reach the buttons rather than stop at a
+        // fixed share with room left over.
+        final date = tester.getRect(find.text('Dec 28, 2025'));
+        final firstButton = tester.getRect(find.byKey(actionKey));
+        check(date.right).isCloseTo(firstButton.left - Spacing.sm, 1);
+      });
+
       testWidgets('a long pill gives way to the buttons on a wide screen', (
         tester,
       ) async {
