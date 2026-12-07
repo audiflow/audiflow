@@ -164,23 +164,33 @@ class SyncSettingsScreen extends ConsumerWidget {
           icon: Icon(Symbols.warning, color: scheme.error),
           title: Text(l10n.syncTurnOnSplitTitle),
           content: Text(l10n.syncTurnOnSplitContent),
+          // Stacked full width: joining is the likely intent, so it leads;
+          // starting anyway reads as the destructive way out.
+          actionsOverflowDirection: VerticalDirection.down,
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.commonCancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, _TurnOnChoice.join),
-              child: Text(l10n.syncTurnOnJoinInstead),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.error,
-                foregroundColor: scheme.onError,
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, _TurnOnChoice.join),
+                child: Text(l10n.syncTurnOnJoinInstead),
               ),
-              onPressed: () =>
-                  Navigator.pop(dialogContext, _TurnOnChoice.startNew),
-              child: Text(l10n.syncTurnOnSplitAction),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                style: TextButton.styleFrom(foregroundColor: scheme.error),
+                onPressed: () =>
+                    Navigator.pop(dialogContext, _TurnOnChoice.startNew),
+                child: Text(l10n.syncTurnOnSplitAction),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.commonCancel),
+              ),
             ),
           ],
         );

@@ -94,7 +94,7 @@ void main() {
 
       check(find.text('Start a new sync?').evaluate()).isNotEmpty();
       check(find.text('Join Instead').evaluate()).isNotEmpty();
-      await tester.tap(find.widgetWithText(FilledButton, 'Start New Sync'));
+      await tester.tap(find.widgetWithText(TextButton, 'Start New Sync'));
       await settleIo(tester);
 
       check(harness.controller.isOn).isTrue();
