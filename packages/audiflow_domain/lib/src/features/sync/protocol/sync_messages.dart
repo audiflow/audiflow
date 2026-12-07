@@ -372,11 +372,30 @@ sealed class RelayMessage {
                   SyncDevice.fromJson(_object(d)),
               ],
       ),
+      'devices' => DevicesChanged([
+        for (final d in _list(json, 'devices')) SyncDevice.fromJson(_object(d)),
+      ]),
       'error' => RelayError(_string(json, 'code')),
       final String other => UnknownRelayMessage(other),
       final other => throw FormatException('message type missing', other),
     };
   }
+}
+
+/// The account's devices changed while this one was connected (one
+/// enrolled); a welcome carries the same list.
+class DevicesChanged extends RelayMessage {
+  const DevicesChanged(this.devices);
+
+  final List<SyncDevice> devices;
+
+  @override
+  String get type => 'devices';
+
+  @override
+  Map<String, Object?> get fields => {
+    'devices': [for (final d in devices) d.toJson()],
+  };
 }
 
 class UnknownRelayMessage extends RelayMessage {

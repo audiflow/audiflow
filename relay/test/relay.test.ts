@@ -24,10 +24,16 @@ type Message = Record<string, unknown> & { type: string };
 class Client {
   private readonly queue: Message[] = [];
   private readonly waiters: ((m: Message) => void)[] = [];
+  /** Device-list updates, kept apart: most tests are about the rest. */
+  readonly deviceUpdates: Message[] = [];
 
   private constructor(private readonly ws: WebSocket) {
     ws.addEventListener('message', (e) => {
       const m = JSON.parse(e.data as string) as Message;
+      if (m.type === 'devices') {
+        this.deviceUpdates.push(m);
+        return;
+      }
       const waiter = this.waiters.shift();
       if (waiter) waiter(m);
       else this.queue.push(m);
@@ -213,6 +219,21 @@ describe('relay', () => {
       cursor: 0,
     });
     expect(await forged.next()).toEqual({ type: 'error', code: 'unauthorized' });
+  });
+
+  it('tells the connected devices when one enrolls', async () => {
+    const acct = await newAccount();
+    const { a } = await create(acct);
+    const { c: b } = await enroll(acct, 'B');
+    // Wait on a later message: the update is sent before it.
+    b.send({ type: 'push', frames: [{ clientId: 'c1', blob: B1 }] });
+    await a.next();
+
+    expect(a.deviceUpdates).toHaveLength(1);
+    const devices = a.deviceUpdates[0]!.devices as { deviceId: string }[];
+    expect(devices.map((d) => d.deviceId)).toEqual(['A', 'B']);
+    // The enrolling device has them in its welcome.
+    expect(b.deviceUpdates).toHaveLength(0);
   });
 
   it('orders frames, fans them out, and acknowledges them', async () => {
