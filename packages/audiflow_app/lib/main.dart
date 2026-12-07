@@ -56,11 +56,7 @@ final firebaseAnalyticsObserverProvider = Provider<FirebaseAnalyticsObserver?>(
   (ref) => null,
 );
 
-Future<void> appMain({
-  required Flavor flavor,
-  String presetConfigBaseUrl =
-      'https://audiflow.github.io/audiflow-preset/assets/v8',
-}) async {
+Future<void> appMain({required Flavor flavor}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final flavorConfig = switch (flavor) {
@@ -69,6 +65,7 @@ Future<void> appMain({
     Flavor.prod => FlavorConfig.prod,
   };
   FlavorConfig.initialize(flavorConfig);
+  final presetConfigBaseUrl = flavorConfig.presetConfigBaseUrl;
 
   final prefs = await SharedPreferences.getInstance();
   // Read before the container exists: Sentry and Analytics need it first.

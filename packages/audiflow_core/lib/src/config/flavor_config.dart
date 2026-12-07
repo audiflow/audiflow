@@ -35,13 +35,14 @@ class FlavorConfig {
 
   /// Development flavor
   ///
-  /// Note: audiflow-preset retired its `develop` branch, so `assets-dev`
-  /// no longer updates and has no v8; every flavor reads `assets`.
+  /// Reads the preset dev channel, where unmerged preset changes are
+  /// previewed via `dev/*` tags in audiflow-preset.
   static FlavorConfig get dev => FlavorConfig._(
     flavor: Flavor.dev,
     name: 'Development',
     apiBaseUrl: 'https://api-dev.audiflow.example.com',
-    presetConfigBaseUrl: 'https://audiflow.github.io/audiflow-preset/assets/v8',
+    presetConfigBaseUrl:
+        'https://audiflow.github.io/audiflow-preset/assets-dev/v8',
     enableAnalytics: true,
     enableCrashReporting: true,
     enableHttpTracing: true,
@@ -49,13 +50,14 @@ class FlavorConfig {
 
   /// Staging flavor
   ///
-  /// Note: audiflow-preset dropped the `assets-stg` and `assets-dev`
-  /// channels; staging reads the production preset assets.
+  /// Shares the preset dev channel with the dev flavor; audiflow-preset has
+  /// no separate staging channel.
   static FlavorConfig get stg => FlavorConfig._(
     flavor: Flavor.stg,
     name: 'Staging',
     apiBaseUrl: 'https://api-stg.audiflow.example.com',
-    presetConfigBaseUrl: 'https://audiflow.github.io/audiflow-preset/assets/v8',
+    presetConfigBaseUrl:
+        'https://audiflow.github.io/audiflow-preset/assets-dev/v8',
     enableAnalytics: true,
     enableCrashReporting: true,
     enableHttpTracing: true,
