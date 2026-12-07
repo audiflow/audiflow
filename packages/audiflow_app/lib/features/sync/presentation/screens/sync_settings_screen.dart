@@ -136,7 +136,22 @@ class SyncSettingsScreen extends ConsumerWidget {
     ];
   }
 
+  /// Set from a tap on Turn On Sync until its confirmation closes: the
+  /// account check before the dialog takes a storage read, and taps during
+  /// it would each stack another dialog.
+  static bool _confirmingTurnOn = false;
+
   Future<void> _turnOn(BuildContext context, WidgetRef ref) async {
+    if (_confirmingTurnOn) return;
+    _confirmingTurnOn = true;
+    try {
+      await _confirmTurnOn(context, ref);
+    } finally {
+      _confirmingTurnOn = false;
+    }
+  }
+
+  Future<void> _confirmTurnOn(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final splits = await ref.read(syncControllerProvider).knowsAnAccount();
     if (!context.mounted) return;

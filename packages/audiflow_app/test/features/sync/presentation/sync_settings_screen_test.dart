@@ -100,6 +100,19 @@ void main() {
       check(harness.controller.isOn).isTrue();
     });
 
+    testWidgets('a second tap does not stack another warning', (tester) async {
+      await tester.runAsync(() => pumpAt(tester, AppRoutes.settingsDeviceSync));
+
+      await tester.tap(find.text('Turn On Sync'));
+      await tester.tap(find.text('Turn On Sync'), warnIfMissed: false);
+      await settleIo(tester);
+
+      check(find.text('Start a new sync?').evaluate()).length.equals(1);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      check(find.text('Start a new sync?').evaluate()).isEmpty();
+    });
+
     testWidgets('join instead opens the join screen', (tester) async {
       await tester.runAsync(() => pumpAt(tester, AppRoutes.settingsDeviceSync));
 
