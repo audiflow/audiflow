@@ -60,10 +60,10 @@ This document does not cover:
 | Environment | Base URL | Source repo |
 |-------------|----------|-------------|
 | Production | `https://audiflow.github.io/audiflow-preset/assets/v8/` | `audiflow-preset` |
-| Staging | `https://audiflow.github.io/audiflow-preset/assets/v8/` | `audiflow-preset` |
-| Development | `https://audiflow.github.io/audiflow-preset/assets/v8/` | `audiflow-preset` |
+| Staging | `https://audiflow.github.io/audiflow-preset/assets-dev/v8/` | `audiflow-preset` |
+| Development | `https://audiflow.github.io/audiflow-preset/assets-dev/v8/` | `audiflow-preset` |
 
-All environments read the production asset path. The base URL is injected via `presetConfigBaseUrlProvider`. `audiflow-preset` no longer publishes `assets-stg`, and `assets-dev` stopped updating when its `develop` branch was retired, so it has no v8.
+Production reads the prod channel; staging and development share the dev channel, where unmerged preset changes are previewed by pushing a `dev/*` tag in `audiflow-preset` (no separate `assets-stg` exists). Each flavor's URL lives in `FlavorConfig.presetConfigBaseUrl`, which `appMain` injects via `presetConfigBaseUrlProvider`.
 
 The root `meta.json` (schema v8) lists each preset once, with `feedUrlHints` holding one substring per feed URL. A podcast is a candidate for a preset when any hint is a substring of its feed URL, so a podcast that moved feeds matches on either URL.
 
