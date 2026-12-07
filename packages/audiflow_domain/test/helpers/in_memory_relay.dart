@@ -143,6 +143,10 @@ class InMemoryRelay {
         // on the relay.
         existing?.revoked = false;
         _admit(from, account, message.device, cursor: 0, issueToken: true);
+        // The others list the devices from their welcome, as on the relay.
+        for (final other in account.connections) {
+          if (other != from) other._deliver(DevicesChanged(account.listed));
+        }
       case Hello():
         final account = _accounts[message.accountId];
         final device = account?.devices[message.deviceId];
