@@ -73,49 +73,54 @@ void main() {
       const action = SizedBox(key: actionKey, width: 44, height: 44);
       const button = SizedBox(width: 44, height: 44);
 
-      Future<double> actionLeft(WidgetTester tester, String date) async {
+      Future<Rect> actionRect(
+        WidgetTester tester, {
+        String pillLabel = '33m',
+        String? numberLabel = '#1',
+        String date = 'Mar 22',
+      }) async {
         await tester.pumpWidget(
           buildSubject(
-            numberLabel: '#1',
+            numberLabel: numberLabel,
+            pillLabel: pillLabel,
             dateLabel: date,
             actionButtons: const [action],
           ),
         );
-        return tester.getRect(find.byKey(actionKey)).left;
+        return tester.getRect(find.byKey(actionKey));
       }
 
-      setUp(() {
-        final view =
-            TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
-        view.physicalSize = const Size(1024, 800);
-        view.devicePixelRatio = 1;
-      });
-
-      tearDown(() {
+      void useWidth(double width) {
         TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!
-          ..resetPhysicalSize()
-          ..resetDevicePixelRatio();
+          ..physicalSize = Size(width, 800)
+          ..devicePixelRatio = 1;
+      }
+
+      testWidgets('stay put whatever the pill says', (tester) async {
+        useWidth(375);
+        final short = await actionRect(tester, pillLabel: '8m');
+        final long = await actionRect(tester, pillLabel: '1h 58m left');
+        check(long.left).isCloseTo(short.left, 0.5);
       });
 
-      testWidgets('line up across dates of different lengths', (tester) async {
-        final short = await actionLeft(tester, 'Today');
-        final long = await actionLeft(tester, 'Dec 28, 2025');
-        check(short).isCloseTo(long, 0.5);
+      testWidgets('stay put with or without a date', (tester) async {
+        useWidth(375);
+        final withDate = await actionRect(tester, date: 'Dec 28, 2025');
+        final without = await actionRect(tester, numberLabel: null);
+        check(without.left).isCloseTo(withDate.left, 0.5);
       });
 
-      testWidgets('stay put when a label is wider than any date', (
+      testWidgets('end at the right edge on a phone', (tester) async {
+        useWidth(375);
+        final rect = await actionRect(tester);
+        check(375 - rect.right).isLessThan(Spacing.xl);
+      });
+
+      testWidgets('stop short of the far edge on a wide screen', (
         tester,
       ) async {
-        final regular = await actionLeft(tester, 'Dec 28, 2025');
-        final wide = await actionLeft(tester, 'A label far wider than a date');
-        check(wide).isCloseTo(regular, 0.5);
-      });
-
-      testWidgets('follow the date instead of the right edge', (tester) async {
-        final left = await actionLeft(tester, 'Mar 22');
-        final date = tester.getRect(find.text('Mar 22'));
-        check(date.right).isLessThan(left);
-        check(left).isLessThan(1024 / 2);
+        final rect = await actionRect(tester);
+        check(rect.right).isLessThan(1024 / 2 + Spacing.xl);
       });
 
       testWidgets('do not overflow on a narrow phone', (tester) async {
