@@ -136,8 +136,26 @@ class SyncSettingsScreen extends ConsumerWidget {
     ];
   }
 
+  /// Set from a tap on Turn On Sync until its confirmation closes: the
+  /// account check before the dialog takes a storage read, and taps during
+  /// it would each stack another dialog.
+  static bool _confirmingTurnOn = false;
+
   Future<void> _turnOn(BuildContext context, WidgetRef ref) async {
+    if (_confirmingTurnOn) return;
+    _confirmingTurnOn = true;
+    try {
+      await _confirmTurnOn(context, ref);
+    } finally {
+      _confirmingTurnOn = false;
+    }
+  }
+
+  Future<void> _confirmTurnOn(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+    final splits = await ref.read(syncControllerProvider).knowsAnAccount();
+    if (!context.mounted) return;
+    if (splits) return _turnOnSeparately(context, ref);
     final confirmed = await _confirm(
       context,
       title: l10n.syncTurnOnConfirmTitle,
@@ -146,6 +164,62 @@ class SyncSettingsScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
     await runSyncAction(context, ref, (c) => c.turnOn());
+  }
+
+  /// The user's devices already share an account: a new one would leave
+  /// this device out of it, which is rarely what they mean, so joining is
+  /// offered alongside and starting anyway is marked destructive.
+  Future<void> _turnOnSeparately(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await showDialog<_TurnOnChoice>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          icon: Icon(Symbols.warning, color: scheme.error),
+          title: Text(l10n.syncTurnOnSplitTitle),
+          content: Text(l10n.syncTurnOnSplitContent),
+          // Stacked full width: joining is the likely intent, so it leads;
+          // starting anyway reads as the destructive way out.
+          actionsOverflowDirection: VerticalDirection.down,
+          actions: [
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, _TurnOnChoice.join),
+                child: Text(l10n.syncTurnOnJoinInstead),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                style: TextButton.styleFrom(foregroundColor: scheme.error),
+                onPressed: () =>
+                    Navigator.pop(dialogContext, _TurnOnChoice.startNew),
+                child: Text(l10n.syncTurnOnSplitAction),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.commonCancel),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case _TurnOnChoice.join:
+        context.go(AppRoutes.settingsDeviceSyncJoin);
+      case _TurnOnChoice.startNew:
+        await runSyncAction(context, ref, (c) => c.turnOn());
+      case null:
+        return;
+    }
   }
 
   Future<void> _turnOff(BuildContext context, WidgetRef ref) async {
@@ -231,3 +305,5 @@ class SyncSettingsScreen extends ConsumerWidget {
     return result ?? false;
   }
 }
+
+enum _TurnOnChoice { join, startNew }

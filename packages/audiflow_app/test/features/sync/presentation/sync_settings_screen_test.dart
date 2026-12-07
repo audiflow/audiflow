@@ -79,6 +79,53 @@ void main() {
     check(find.text('Turn Off Sync on This Device').evaluate()).isNotEmpty();
   });
 
+  group('with an account the user synced before', () {
+    setUp(() {
+      // Credentials the user's other devices share, while this one is off.
+      final account = SyncCredentials.generate();
+      harness.store.synced[account.accountIdText] = account;
+    });
+
+    testWidgets('warns that a new sync separates this device', (tester) async {
+      await tester.runAsync(() => pumpAt(tester, AppRoutes.settingsDeviceSync));
+
+      await tester.tap(find.text('Turn On Sync'));
+      await settleIo(tester);
+
+      check(find.text('Start a new sync?').evaluate()).isNotEmpty();
+      check(find.text('Join Instead').evaluate()).isNotEmpty();
+      await tester.tap(find.widgetWithText(TextButton, 'Start New Sync'));
+      await settleIo(tester);
+
+      check(harness.controller.isOn).isTrue();
+    });
+
+    testWidgets('a second tap does not stack another warning', (tester) async {
+      await tester.runAsync(() => pumpAt(tester, AppRoutes.settingsDeviceSync));
+
+      await tester.tap(find.text('Turn On Sync'));
+      await tester.tap(find.text('Turn On Sync'), warnIfMissed: false);
+      await settleIo(tester);
+
+      check(find.text('Start a new sync?').evaluate()).length.equals(1);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      check(find.text('Start a new sync?').evaluate()).isEmpty();
+    });
+
+    testWidgets('join instead opens the join screen', (tester) async {
+      await tester.runAsync(() => pumpAt(tester, AppRoutes.settingsDeviceSync));
+
+      await tester.tap(find.text('Turn On Sync'));
+      await settleIo(tester);
+      await tester.tap(find.text('Join Instead'));
+      await tester.pumpAndSettle();
+
+      check(harness.controller.isOn).isFalse();
+      check(find.byType(SyncJoinScreen).evaluate()).isNotEmpty();
+    });
+  });
+
   testWidgets('cancelling the confirmation leaves sync off', (tester) async {
     await pumpAt(tester, AppRoutes.settingsDeviceSync);
 

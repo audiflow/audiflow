@@ -168,6 +168,18 @@ class SyncController {
     await _enroll(credentials, SyncOpening.join);
   }
 
+  /// Whether the user's devices already share an account this device
+  /// could join (its own earlier one, or one the synchronized Keychain or
+  /// Block Store brought), so starting a new one would split them.
+  Future<bool> knowsAnAccount() async {
+    try {
+      return await _store.readLatestCredentials() != null;
+    } on Object catch (e, stack) {
+      _logger.w('Sync credentials unreadable', error: e, stackTrace: stack);
+      return false;
+    }
+  }
+
   /// Starts a new account with this device's data and connects.
   Future<void> turnOn() =>
       _enable(SyncCredentials.generate(), SyncOpening.create);
