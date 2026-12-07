@@ -119,8 +119,27 @@ void main() {
       testWidgets('stop short of the far edge on a wide screen', (
         tester,
       ) async {
+        useWidth(1024);
         final rect = await actionRect(tester);
         check(rect.right).isLessThan(1024 / 2 + Spacing.xl);
+      });
+
+      testWidgets('a long pill gives way to the buttons on a wide screen', (
+        tester,
+      ) async {
+        useWidth(1024);
+        await tester.pumpWidget(
+          buildSubject(
+            numberLabel: '#1',
+            pillLabel: 'A pill label far longer than any duration or state',
+            dateLabel: 'Dec 28, 2025',
+            actionButtons: const [button, button, action],
+          ),
+        );
+        check(tester.takeException()).isNull();
+        check(
+          tester.getRect(find.byKey(actionKey)).right,
+        ).isLessThan(1024 / 2 + Spacing.xl);
       });
 
       testWidgets('do not overflow on a narrow phone', (tester) async {

@@ -302,26 +302,38 @@ class EpisodeCard extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: _actionRowMaxWidth),
         child: Row(
           children: [
-            EpisodePlayPill(
-              label: pillLabel,
-              isPlaying: isPlaying,
-              isLoading: isLoading,
-              isCompleted: isCompleted,
-              onPressed: onPlayPause,
-            ),
-            const SizedBox(width: Spacing.sm),
+            // The pill and date share what the actions leave, so a long
+            // pill label ellipsizes before it can push them off the row.
             Expanded(
-              child: date == null
-                  ? const SizedBox.shrink()
-                  : Text(
-                      date,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(
-                        color: colors.inkTertiary,
+              child: Row(
+                children: [
+                  Flexible(
+                    flex: 2,
+                    child: EpisodePlayPill(
+                      label: pillLabel,
+                      isPlaying: isPlaying,
+                      isLoading: isLoading,
+                      isCompleted: isCompleted,
+                      onPressed: onPlayPause,
+                    ),
+                  ),
+                  if (date != null) ...[
+                    const SizedBox(width: Spacing.sm),
+                    Flexible(
+                      child: Text(
+                        date,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption.copyWith(
+                          color: colors.inkTertiary,
+                        ),
                       ),
                     ),
+                  ],
+                ],
+              ),
             ),
+            const SizedBox(width: Spacing.sm),
             ...actionButtons,
           ],
         ),
