@@ -2633,6 +2633,19 @@ class AppLocalizationsJa extends AppLocalizations {
       'この端末のライブラリで新しく同期を始めます。ほかの端末ですでに同期している場合は、そちらに参加してください。';
 
   @override
+  String get syncTurnOnSplitTitle => '新しい同期を始めますか？';
+
+  @override
+  String get syncTurnOnSplitContent =>
+      'あなたの端末はすでに同期しています。ここで新しく始めると、この端末はそれらと別の同期になり、購読・再生位置・設定が共有されなくなります。\n\nいっしょに同期するには「参加する」を選び、ほかの端末の「端末を追加」に表示される QR コードを読み取ってください。';
+
+  @override
+  String get syncTurnOnSplitAction => '新しく始める';
+
+  @override
+  String get syncTurnOnJoinInstead => '参加する';
+
+  @override
   String get syncDevicesFooter =>
       'ほかの端末をタップすると、その端末を同期から外せます。なくした端末や譲った端末に使います。';
 

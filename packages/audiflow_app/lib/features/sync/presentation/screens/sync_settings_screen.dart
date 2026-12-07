@@ -138,6 +138,9 @@ class SyncSettingsScreen extends ConsumerWidget {
 
   Future<void> _turnOn(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+    final splits = await ref.read(syncControllerProvider).knowsAnAccount();
+    if (!context.mounted) return;
+    if (splits) return _turnOnSeparately(context, ref);
     final confirmed = await _confirm(
       context,
       title: l10n.syncTurnOnConfirmTitle,
@@ -146,6 +149,52 @@ class SyncSettingsScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
     await runSyncAction(context, ref, (c) => c.turnOn());
+  }
+
+  /// The user's devices already share an account: a new one would leave
+  /// this device out of it, which is rarely what they mean, so joining is
+  /// offered alongside and starting anyway is marked destructive.
+  Future<void> _turnOnSeparately(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await showDialog<_TurnOnChoice>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          icon: Icon(Symbols.warning, color: scheme.error),
+          title: Text(l10n.syncTurnOnSplitTitle),
+          content: Text(l10n.syncTurnOnSplitContent),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.commonCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, _TurnOnChoice.join),
+              child: Text(l10n.syncTurnOnJoinInstead),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () =>
+                  Navigator.pop(dialogContext, _TurnOnChoice.startNew),
+              child: Text(l10n.syncTurnOnSplitAction),
+            ),
+          ],
+        );
+      },
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case _TurnOnChoice.join:
+        context.go(AppRoutes.settingsDeviceSyncJoin);
+      case _TurnOnChoice.startNew:
+        await runSyncAction(context, ref, (c) => c.turnOn());
+      case null:
+        return;
+    }
   }
 
   Future<void> _turnOff(BuildContext context, WidgetRef ref) async {
@@ -231,3 +280,5 @@ class SyncSettingsScreen extends ConsumerWidget {
     return result ?? false;
   }
 }
+
+enum _TurnOnChoice { join, startNew }

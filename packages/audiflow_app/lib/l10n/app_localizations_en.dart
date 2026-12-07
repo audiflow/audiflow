@@ -2816,6 +2816,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'A new sync starts with this device\'s library. If another device already syncs, join it instead.';
 
   @override
+  String get syncTurnOnSplitTitle => 'Start a new sync?';
+
+  @override
+  String get syncTurnOnSplitContent =>
+      'Your devices already sync together. Starting a new sync here separates this device from them: they stop sharing subscriptions, progress, and settings with it.\n\nTo sync with them again, choose Join Instead and scan the QR code from Add a Device on one of them.';
+
+  @override
+  String get syncTurnOnSplitAction => 'Start New Sync';
+
+  @override
+  String get syncTurnOnJoinInstead => 'Join Instead';
+
+  @override
   String get syncDevicesFooter =>
       'Tap another device to remove it from sync, for example one you lost or sold.';
 

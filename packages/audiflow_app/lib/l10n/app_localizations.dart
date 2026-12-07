@@ -4886,6 +4886,30 @@ abstract class AppLocalizations {
   /// **'A new sync starts with this device\'s library. If another device already syncs, join it instead.'**
   String get syncTurnOnConfirmContent;
 
+  /// Title of the warning shown before starting a new sync when the user already has one
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new sync?'**
+  String get syncTurnOnSplitTitle;
+
+  /// Body of the warning shown before starting a new sync when the user already has one
+  ///
+  /// In en, this message translates to:
+  /// **'Your devices already sync together. Starting a new sync here separates this device from them: they stop sharing subscriptions, progress, and settings with it.\n\nTo sync with them again, choose Join Instead and scan the QR code from Add a Device on one of them.'**
+  String get syncTurnOnSplitContent;
+
+  /// Destructive button that starts a separate new sync anyway
+  ///
+  /// In en, this message translates to:
+  /// **'Start New Sync'**
+  String get syncTurnOnSplitAction;
+
+  /// Button that opens the join screen instead of starting a new sync
+  ///
+  /// In en, this message translates to:
+  /// **'Join Instead'**
+  String get syncTurnOnJoinInstead;
+
   /// Footer of the device list: how to remove a device
   ///
   /// In en, this message translates to:
