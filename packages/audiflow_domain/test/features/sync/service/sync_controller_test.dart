@@ -168,6 +168,11 @@ void main() {
       b.devices.map((d) => d.deviceId).toSet(),
     ).deepEquals({'device-a', 'device-b'});
     check(b.deviceId).equals('device-b');
+    // A, connected throughout, hears of B without reconnecting.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    check(
+      a.devices.map((d) => d.deviceId).toSet(),
+    ).deepEquals({'device-a', 'device-b'});
   });
 
   test('a later launch resumes with the stored token', () async {

@@ -433,6 +433,9 @@ class SyncEngine {
         _snapshotPending = false;
         _completeProgress();
         await _flush();
+      case DevicesChanged(:final devices):
+        _devices = List.unmodifiable(devices);
+        _onDevices?.call(_devices);
       case UnknownRelayMessage(:final type):
         // A newer relay's message this version cannot use.
         _logger.d('Ignoring relay message $type');

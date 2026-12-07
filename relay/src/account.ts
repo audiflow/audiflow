@@ -222,6 +222,12 @@ export class AccountRelay extends DurableObject<Env> {
     }
     const token = await this.addDevice(m.device);
     this.admit(ws, m.device.deviceId, { cursor: 0, token });
+    // Connected devices list the devices only from their welcome, and
+    // would not show this one until they reconnect.
+    const update = JSON.stringify({ type: 'devices', devices: this.listedDevices() });
+    for (const other of this.ctx.getWebSockets()) {
+      if (other !== ws && this.authed(other) !== null) send(other, update);
+    }
   }
 
   private async onHello(
