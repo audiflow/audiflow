@@ -93,7 +93,7 @@ retried without re-uploading a build the store already has. Release builds are
 not minified (no R8 mapping to upload) and Dart code is not obfuscated;
 revisit the symbol steps if either changes.
 
-A missing repository secret fails the job in its first step, naming the
+A missing secret fails the job in its first step, naming the
 secret; see [CI secrets](#ci-secrets).
 
 ### Retrying
@@ -187,7 +187,13 @@ live; use the script directly for such a backfill.
 
 ## CI secrets
 
-Repository secrets read by `deploy-prod.yml` and `sentry-prod-release.yml`:
+Secrets read by `deploy-prod.yml` and `sentry-prod-release.yml`. They are
+stored in the `prod` GitHub environment, not at repository level: a
+repository secret is readable by any workflow file pushed to any branch,
+while an environment releases its secrets only to the refs its deployment
+policy allows (`v*` tags and `main` for `prod`, `stg-*` tags for `stg`). Tag
+creation is limited by the `prod-tags` and `stg-tags` rulesets. A secret marked
+"shared with staging" is set in both environments.
 
 | Secret | Used by | Used for |
 |--------|---------|----------|
@@ -206,7 +212,7 @@ In the Apple Developer portal (Certificates, Identifiers & Profiles), create an
 `APPLE_CERTIFICATE_BASE64` holds. Download it and store it base64-encoded:
 
 ```bash
-base64 -i audiflow_prod.mobileprovision | gh secret set IOS_PROD_PROVISIONING_PROFILE_BASE64
+base64 -i audiflow_prod.mobileprovision | gh secret set --env prod IOS_PROD_PROVISIONING_PROFILE_BASE64
 ```
 
 The workflow signs with the profile's name, so a renewed profile only needs
@@ -229,11 +235,11 @@ when its certificate is revoked or renewed.
      for the draft uploads in `deploy-prod.yml`. This is much broader than
      the read-only access: the key can then change the production track
      (the workflow itself only creates drafts). Keep the key in the
-     repository secret only.
-4. Store the key as the repository secret, then delete the local file:
+     `prod` environment secret only.
+4. Store the key as the `prod` environment secret, then delete the local file:
 
    ```bash
-   gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON < key.json
+   gh secret set --env prod GOOGLE_PLAY_SERVICE_ACCOUNT_JSON < key.json
    rm key.json
    ```
 
