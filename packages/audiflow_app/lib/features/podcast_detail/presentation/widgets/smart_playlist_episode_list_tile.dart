@@ -156,8 +156,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
       transcriptLabel: l10n.episodeTranscriptAvailable,
       onTap: () => _navigateToDetail(context),
       onPlayPause: () => togglePlayback(context, ref),
-      onLongPress: () =>
-          _showContextMenu(context, ref, audioUrl, progress, downloadTask),
+      onLongPress: () => _showContextMenu(context, ref, progress, downloadTask),
       actionButtons: [
         AddToQueueButton(
           onPlayLater: () {
@@ -180,7 +179,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
           },
         ),
         _buildDownloadButton(context, ref, downloadTask),
-        _buildMoreButton(context, ref, audioUrl, progress, downloadTask),
+        _buildMoreButton(context, ref, progress, downloadTask),
       ],
     );
   }
@@ -264,7 +263,6 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
   Future<void> _showContextMenu(
     BuildContext context,
     WidgetRef ref,
-    String audioUrl,
     EpisodeWithProgress? progress,
     DownloadTask? downloadTask,
   ) async {
@@ -346,7 +344,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
                         unawaited(
                           togglePlayedStatus(
                             container,
-                            audioUrl: audioUrl,
+                            episodeId: episode.id,
                             isCurrentlyCompleted: isCompleted,
                           ),
                         );
@@ -465,12 +463,10 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
   Widget _buildMoreButton(
     BuildContext context,
     WidgetRef ref,
-    String audioUrl,
     EpisodeWithProgress? progress,
     DownloadTask? downloadTask,
   ) {
-    void open() =>
-        _showContextMenu(context, ref, audioUrl, progress, downloadTask);
+    void open() => _showContextMenu(context, ref, progress, downloadTask);
     return Tooltip(
       message: MaterialLocalizations.of(context).moreButtonTooltip,
       child: InkWell(
@@ -543,6 +539,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
           totalDuration: episode.durationMs != null
               ? Duration(milliseconds: episode.durationMs!)
               : null,
+          episode: episode,
           itunesId: itunesId,
           episodeGuid: episode.guid,
           feedUrl: feedUrl,

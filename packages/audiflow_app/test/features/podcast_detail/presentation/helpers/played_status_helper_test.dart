@@ -5,17 +5,7 @@ import 'package:checks/checks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _audioUrl = 'https://example.com/episode.mp3';
-
 class _FakeEpisodeRepository extends Fake implements EpisodeRepository {
-  _FakeEpisodeRepository(this.episode);
-
-  final Episode? episode;
-
-  @override
-  Future<Episode?> getByAudioUrl(String audioUrl) async =>
-      audioUrl == _audioUrl ? episode : null;
-
   @override
   Future<List<Episode>> getByPodcastId(int podcastId) async => podcastId == 3
       ? [
@@ -51,13 +41,11 @@ class _FakeHistoryService extends Fake implements PlaybackHistoryService {
 void main() {
   late _FakeHistoryService historyService;
 
-  ProviderContainer createContainer(Episode? episode) {
+  ProviderContainer createContainer() {
     historyService = _FakeHistoryService();
     final container = ProviderContainer(
       overrides: [
-        episodeRepositoryProvider.overrideWithValue(
-          _FakeEpisodeRepository(episode),
-        ),
+        episodeRepositoryProvider.overrideWithValue(_FakeEpisodeRepository()),
         playbackHistoryServiceProvider.overrideWithValue(historyService),
       ],
     );
@@ -66,11 +54,11 @@ void main() {
   }
 
   test('marks an unplayed episode completed', () async {
-    final container = createContainer(Episode()..id = 7);
+    final container = createContainer();
 
     await togglePlayedStatus(
       container,
-      audioUrl: _audioUrl,
+      episodeId: 7,
       isCurrentlyCompleted: false,
     );
 
@@ -79,11 +67,11 @@ void main() {
   });
 
   test('marks a played episode incomplete', () async {
-    final container = createContainer(Episode()..id = 7);
+    final container = createContainer();
 
     await togglePlayedStatus(
       container,
-      audioUrl: _audioUrl,
+      episodeId: 7,
       isCurrentlyCompleted: true,
     );
 
@@ -91,21 +79,8 @@ void main() {
     check(historyService.completed).isEmpty();
   });
 
-  test('does nothing when the episode is not persisted', () async {
-    final container = createContainer(null);
-
-    await togglePlayedStatus(
-      container,
-      audioUrl: _audioUrl,
-      isCurrentlyCompleted: false,
-    );
-
-    check(historyService.completed).isEmpty();
-    check(historyService.incompleted).isEmpty();
-  });
-
   test('refreshes cached progress after toggling', () async {
-    final container = createContainer(Episode()..id = 7);
+    final container = createContainer();
     var builds = 0;
     final keyed = podcastEpisodeProgressProvider('https://example.com/feed');
     final probe = ProviderContainer(
@@ -123,18 +98,14 @@ void main() {
     await probe.read(keyed.future);
     check(builds).equals(1);
 
-    await togglePlayedStatus(
-      probe,
-      audioUrl: _audioUrl,
-      isCurrentlyCompleted: false,
-    );
+    await togglePlayedStatus(probe, episodeId: 7, isCurrentlyCompleted: false);
     await probe.read(keyed.future);
 
     check(builds).equals(2);
   });
 
   test('marks every episode of a podcast played', () async {
-    final container = createContainer(null);
+    final container = createContainer();
 
     final count = await setPodcastPlayedStatus(
       container,
@@ -147,7 +118,7 @@ void main() {
   });
 
   test('marks every episode of a podcast unplayed', () async {
-    final container = createContainer(null);
+    final container = createContainer();
 
     final count = await setPodcastPlayedStatus(
       container,
@@ -161,7 +132,7 @@ void main() {
 
   test('marking all refreshes the filtered episode list', () async {
     // An Unplayed filter must drop episodes that were just marked played.
-    final container = createContainer(null);
+    final container = createContainer();
     var builds = 0;
     final keyed = filteredSortedEpisodesProvider(
       'https://example.com/feed',

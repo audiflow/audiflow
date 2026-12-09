@@ -327,7 +327,7 @@ class _StationEpisodeTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final episode = row.episode;
     final subscription = row.subscription;
-    final progress = ref.watch(episodeProgressProvider(episode.audioUrl)).value;
+    final progress = ref.watch(episodeProgressByIdProvider(episode.id)).value;
 
     return SmartPlaylistEpisodeListTile(
       episode: episode,

@@ -393,6 +393,113 @@ final class EpisodeProgressFamily extends $Family
   String toString() => r'episodeProgressProvider';
 }
 
+/// Fetches progress for the stored episode [episodeId].
+///
+/// For callers holding the episode row: two rows can share one audio URL
+/// (the same show subscribed twice), so [episodeProgress] may read the
+/// other row's history.
+
+@ProviderFor(episodeProgressById)
+final episodeProgressByIdProvider = EpisodeProgressByIdFamily._();
+
+/// Fetches progress for the stored episode [episodeId].
+///
+/// For callers holding the episode row: two rows can share one audio URL
+/// (the same show subscribed twice), so [episodeProgress] may read the
+/// other row's history.
+
+final class EpisodeProgressByIdProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<EpisodeWithProgress?>,
+          EpisodeWithProgress?,
+          FutureOr<EpisodeWithProgress?>
+        >
+    with
+        $FutureModifier<EpisodeWithProgress?>,
+        $FutureProvider<EpisodeWithProgress?> {
+  /// Fetches progress for the stored episode [episodeId].
+  ///
+  /// For callers holding the episode row: two rows can share one audio URL
+  /// (the same show subscribed twice), so [episodeProgress] may read the
+  /// other row's history.
+  EpisodeProgressByIdProvider._({
+    required EpisodeProgressByIdFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'episodeProgressByIdProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$episodeProgressByIdHash();
+
+  @override
+  String toString() {
+    return r'episodeProgressByIdProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<EpisodeWithProgress?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<EpisodeWithProgress?> create(Ref ref) {
+    final argument = this.argument as int;
+    return episodeProgressById(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is EpisodeProgressByIdProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$episodeProgressByIdHash() =>
+    r'7489e13534f5a40db728cda36e1ed87035ce055d';
+
+/// Fetches progress for the stored episode [episodeId].
+///
+/// For callers holding the episode row: two rows can share one audio URL
+/// (the same show subscribed twice), so [episodeProgress] may read the
+/// other row's history.
+
+final class EpisodeProgressByIdFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<EpisodeWithProgress?>, int> {
+  EpisodeProgressByIdFamily._()
+    : super(
+        retry: null,
+        name: r'episodeProgressByIdProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Fetches progress for the stored episode [episodeId].
+  ///
+  /// For callers holding the episode row: two rows can share one audio URL
+  /// (the same show subscribed twice), so [episodeProgress] may read the
+  /// other row's history.
+
+  EpisodeProgressByIdProvider call(int episodeId) =>
+      EpisodeProgressByIdProvider._(argument: episodeId, from: this);
+
+  @override
+  String toString() => r'episodeProgressByIdProvider';
+}
+
 /// Batch-fetches all episode progress for a podcast in a single query.
 ///
 /// This is much more efficient than N individual episodeProgress queries

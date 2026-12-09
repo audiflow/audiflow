@@ -757,7 +757,9 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     }
 
     // Drop the cached value so any other watchers refetch.
-    ref.invalidate(episodeProgressProvider(audioUrl));
+    ref
+      ..invalidate(episodeProgressProvider(audioUrl))
+      ..invalidate(episodeProgressByIdProvider(episodeId));
 
     // Fetch the canonical row by id (avoids audio-URL lookup mismatches)
     // and stash it locally so this screen rebuilds immediately even when
