@@ -58,8 +58,14 @@ commit predates `deploy-prod.yml`, nothing starts; run it by hand instead
 gh workflow run deploy-prod.yml -f tag="v$VERSION+$BUILD"
 ```
 
-Such an older commit also predates `sentry-prod-release.yml`, and that
-workflow creates Sentry releases only on a tag push, so create them yourself,
+Do the same for a commit that has the workflow files but predates their
+`environment: prod` declarations: its jobs start, find no secrets (they are
+environment secrets, see [CI secrets](#ci-secrets)) and fail in the first
+step.
+
+In both cases `sentry-prod-release.yml` cannot create the releases either: it
+is missing or lacks the environment at that commit, and it creates Sentry
+releases only on a tag push, so create them yourself,
 from the repository root on `main`:
 
 ```bash
