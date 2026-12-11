@@ -67,21 +67,24 @@ class EpisodeQueueMenuOptions {
 /// Queue section of an episode row menu: Play next, Play next from here,
 /// Add to queue, Add to queue from here, filtered by [options].
 ///
-/// [context] is the row's context, which outlives the sheet and shows the
-/// confirmation snackbar; [sheetContext] is popped on selection.
+/// Everything is resolved from [sheetContext]: this runs on every sheet
+/// rebuild, and the row that opened the sheet may be unmounted by then, so
+/// neither its context nor its ref can be used. [messenger] shows the
+/// confirmation snackbar after the sheet is popped; capture it from the row
+/// before opening the sheet, so the snackbar lands on the screen's scaffold.
 List<Widget> buildEpisodeQueueMenuItems({
-  required BuildContext context,
   required BuildContext sheetContext,
-  required WidgetRef ref,
+  required ScaffoldMessengerState messenger,
   required int episodeId,
   required EpisodeQueueMenuOptions options,
   required List<int>? siblingEpisodeIds,
   required AutoPlayOrder? effectiveOrder,
 }) {
-  final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(sheetContext);
+  // The container outlives both the row and the sheet.
+  final container = ProviderScope.containerOf(sheetContext, listen: false);
   // Read on tap: the auto-disposed controller may be gone by then.
-  QueueController queue() => ref.read(queueControllerProvider.notifier);
+  QueueController queue() => container.read(queueControllerProvider.notifier);
   final siblings = siblingEpisodeIds;
   final offersFromHere = options.hasFollowing && siblings != null;
 

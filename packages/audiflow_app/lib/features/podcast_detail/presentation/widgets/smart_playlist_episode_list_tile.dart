@@ -277,6 +277,9 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
     if (!context.mounted) return;
     final isCompleted = progress?.isCompleted ?? false;
     final l10n = AppLocalizations.of(context);
+    // Captured while the row is mounted: the sheet builder re-runs after the
+    // row may have left the tree.
+    final messenger = ScaffoldMessenger.of(context);
 
     await showModalBottomSheet<void>(
       context: context,
@@ -321,9 +324,8 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
                   shrinkWrap: true,
                   children: [
                     ...buildEpisodeQueueMenuItems(
-                      context: context,
                       sheetContext: sheetContext,
-                      ref: ref,
+                      messenger: messenger,
                       episodeId: episode.id,
                       options: queueOptions,
                       siblingEpisodeIds: siblingEpisodeIds,

@@ -264,6 +264,9 @@ class EpisodeListTile extends ConsumerWidget {
     if (!context.mounted) return;
     final isCompleted = progress?.isCompleted ?? false;
     final l10n = AppLocalizations.of(context);
+    // Captured while the row is mounted: the sheet builder re-runs after the
+    // row may have left the tree.
+    final messenger = ScaffoldMessenger.of(context);
     final canShare =
         (itunesId != null && episode.guid != null) || episode.link != null;
 
@@ -311,9 +314,8 @@ class EpisodeListTile extends ConsumerWidget {
                   children: [
                     if (episodeId != null && queueOptions != null)
                       ...buildEpisodeQueueMenuItems(
-                        context: context,
                         sheetContext: sheetContext,
-                        ref: ref,
+                        messenger: messenger,
                         episodeId: episodeId,
                         options: queueOptions,
                         siblingEpisodeIds: siblingEpisodeIds,
