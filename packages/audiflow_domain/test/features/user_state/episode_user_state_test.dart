@@ -213,6 +213,36 @@ void main() {
       check(await stateOf('ek-elsewhere')).isNotNull();
     });
 
+    test('by episode ids read keyed and unkeyed rows alike', () async {
+      final keyedSub = await putPodcast();
+      final keyed = await putEpisode(keyedSub, 'k');
+      final unplayed = await putEpisode(keyedSub, 'u');
+      final skipped = await putEpisode(keyedSub, 's');
+      final plainSub = await putPodcast(podcastKey: null);
+      final plain = await putEpisode(plainSub, 'p', keyed: false);
+      await history.updateProgress(episodeId: keyed.id, positionMs: 1000);
+      await history.updateProgress(episodeId: plain.id, positionMs: 2000);
+      await history.updateProgress(episodeId: skipped.id, positionMs: 3000);
+      final state = await stateOf('ek-k');
+      await isar.writeTxn(
+        () => isar.episodeUserStates.put(state!..positionMs = 7777),
+      );
+
+      final byId = await history.getByEpisodeIds([
+        keyed.id,
+        unplayed.id,
+        plain.id,
+      ]);
+
+      check(byId.keys.toSet()).deepEquals({keyed.id, plain.id});
+      check(byId[keyed.id]?.positionMs).equals(7777);
+      check(byId[plain.id]?.positionMs).equals(2000);
+    });
+
+    test('by episode ids answer an empty request without reading', () async {
+      check(await history.getByEpisodeIds(const [])).isEmpty();
+    });
+
     test('merge keyed and unkeyed episodes in recency order', () async {
       final keyedSub = await putPodcast();
       final keyed = await putEpisode(keyedSub, 'k');

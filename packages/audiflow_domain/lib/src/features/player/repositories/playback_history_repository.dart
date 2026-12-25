@@ -101,4 +101,8 @@ abstract class PlaybackHistoryRepository {
   /// Performs a single batch query instead of N individual queries.
   /// Map key is episodeId.
   Future<Map<int, PlaybackHistory>> getByPodcastId(int podcastId);
+
+  /// Returns the playback histories of [episodeIds] in a fixed number of
+  /// queries. Map key is episodeId; episodes never played are absent.
+  Future<Map<int, PlaybackHistory>> getByEpisodeIds(List<int> episodeIds);
 }

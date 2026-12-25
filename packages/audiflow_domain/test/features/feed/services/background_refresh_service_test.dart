@@ -493,6 +493,11 @@ class FakePlaybackHistoryRepository implements PlaybackHistoryRepository {
       Map.unmodifiable(_historyByEpisodeId);
 
   @override
+  Future<Map<int, PlaybackHistory>> getByEpisodeIds(
+    List<int> episodeIds,
+  ) async => {for (final id in episodeIds) id: ?_historyByEpisodeId[id]};
+
+  @override
   Future<PlaybackHistory?> getByEpisodeId(int episodeId) async =>
       _historyByEpisodeId[episodeId];
 

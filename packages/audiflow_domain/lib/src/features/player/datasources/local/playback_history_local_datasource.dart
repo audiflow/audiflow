@@ -402,6 +402,24 @@ class PlaybackHistoryLocalDatasource {
         .filter()
         .podcastIdEqualTo(podcastId)
         .findAll();
+    return _byEpisodes(episodes);
+  }
+
+  /// Returns the playback histories of [episodeIds], keyed by episode id;
+  /// episodes never played are absent.
+  ///
+  /// Reads in a fixed number of queries however many ids are given:
+  /// [getByEpisodeId] per episode costs three round trips each, which a
+  /// series of a few thousand episodes turns into a multi-second load.
+  Future<Map<int, PlaybackHistory>> getByEpisodeIds(List<int> episodeIds) {
+    if (episodeIds.isEmpty) return Future.value({});
+    return _isar.txn(() async {
+      final episodes = await _isar.episodes.getAll(episodeIds);
+      return _byEpisodes([...episodes.nonNulls]);
+    });
+  }
+
+  Future<Map<int, PlaybackHistory>> _byEpisodes(List<Episode> episodes) async {
     if (episodes.isEmpty) return {};
 
     final keys = [for (final e in episodes) ?e.episodeKey];
