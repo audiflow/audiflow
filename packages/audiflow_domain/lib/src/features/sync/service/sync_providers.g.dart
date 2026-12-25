@@ -141,4 +141,46 @@ final class SyncControllerProvider
   }
 }
 
-String _$syncControllerHash() => r'f113108b20bb2d0c21dab63c6b73d9cc9cafdb2e';
+String _$syncControllerHash() => r'36e92f88fe215cbac0b900f897d29b053f7c06a3';
+
+@ProviderFor(syncDeviceNames)
+final syncDeviceNamesProvider = SyncDeviceNamesProvider._();
+
+final class SyncDeviceNamesProvider
+    extends
+        $FunctionalProvider<SyncDeviceNames, SyncDeviceNames, SyncDeviceNames>
+    with $Provider<SyncDeviceNames> {
+  SyncDeviceNamesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncDeviceNamesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncDeviceNamesHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncDeviceNames> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncDeviceNames create(Ref ref) {
+    return syncDeviceNames(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncDeviceNames value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncDeviceNames>(value),
+    );
+  }
+}
+
+String _$syncDeviceNamesHash() => r'04e8dbce8ba70a0495ccddaed1ce79c4587f9483';
