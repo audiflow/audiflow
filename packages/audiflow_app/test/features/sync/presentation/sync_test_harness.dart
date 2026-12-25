@@ -74,6 +74,44 @@ class MemorySyncKeyStore implements SyncKeyStore {
       this.optedOut = optedOut;
 }
 
+/// Device names held in memory, for screens that list devices.
+class FakeSyncDeviceNames implements SyncDeviceNames {
+  FakeSyncDeviceNames([Map<String, String> initial = const {}])
+    : names = {...initial};
+
+  final Map<String, String> names;
+  final _changes = StreamController<void>.broadcast();
+
+  /// Makes [rename] throw, as a failed database write would.
+  bool failWrites = false;
+
+  /// Names [deviceId] as a merge from another device would.
+  void arrive(String deviceId, String name) {
+    names[deviceId] = name;
+    _changes.add(null);
+  }
+
+  @override
+  Future<Map<String, String>> load() async => {...names};
+
+  @override
+  Stream<Map<String, String>> watch() async* {
+    yield {...names};
+    await for (final _ in _changes.stream) {
+      yield {...names};
+    }
+  }
+
+  @override
+  Future<void> rename(String deviceId, String name) async {
+    if (failWrites) throw StateError('database unavailable');
+    arrive(deviceId, name);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// A controller that never connects: the app stays inactive, so screens
 /// see `off` or `idle` only.
 class SyncHarness {
@@ -137,6 +175,7 @@ class SyncHarness {
         Uri.parse('https://relay.example.com'),
       ),
       syncControllerProvider.overrideWithValue(controller),
+      syncDeviceNamesProvider.overrideWithValue(FakeSyncDeviceNames()),
       gateGuardProvider.overrideWithValue(gate),
     ],
     child: MaterialApp.router(
