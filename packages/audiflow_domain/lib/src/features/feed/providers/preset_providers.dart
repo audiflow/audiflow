@@ -8,7 +8,6 @@ import '../../../common/providers/logger_provider.dart';
 import '../../../common/providers/platform_providers.dart';
 import '../../../features/subscription/repositories/subscription_repository_impl.dart';
 import '../../player/models/episode_with_progress.dart';
-import '../../player/models/playback_history.dart';
 import '../../player/repositories/playback_history_repository_impl.dart';
 import '../datasources/local/preset_cache_datasource.dart';
 import '../datasources/local/smart_playlist_local_datasource.dart';
@@ -972,14 +971,11 @@ Future<List<SmartPlaylistEpisodeData>> smartPlaylistEpisodes(
   final episodes = await episodeRepo.getByIds(episodeIds);
   if (episodes.isEmpty) return [];
 
-  // Batch fetch all histories for these episodes
-  final historyMap = <int, PlaybackHistory>{};
-  for (final episode in episodes) {
-    final history = await historyRepo.getByEpisodeId(episode.id);
-    if (history != null) {
-      historyMap[episode.id] = history;
-    }
-  }
+  // One batch read: a per-episode lookup made a large series (thousands
+  // of episodes) load for seconds, and each synced change restarts it.
+  final historyMap = await historyRepo.getByEpisodeIds([
+    for (final episode in episodes) episode.id,
+  ]);
 
   // Build result with progress data
   final result = episodes.map((episode) {
