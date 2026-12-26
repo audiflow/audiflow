@@ -125,6 +125,9 @@ class PodcastCacheEvictionService {
       if (0 < states) return true;
     }
     if (episodeIds.isEmpty) return false;
+    // Pre-sync history of a podcast not keyed yet is still to be copied
+    // into keyed state when a feed parse keys it, so it holds the podcast
+    // too. Goes with that storage in #838.
     final histories = await _isar.playbackHistorys.getAllByEpisodeId(
       episodeIds,
     );

@@ -64,8 +64,25 @@ void main() {
   Future<EpisodeUserState?> stateOf(String key) =>
       isar.episodeUserStates.getByEpisodeKey(key);
 
+  /// A pre-sync row, as an app before 2.4 wrote it.
+  Future<void> putLegacy(
+    int episodeId, {
+    int positionMs = 1000,
+    DateTime? lastPlayedAt,
+  }) => isar.writeTxn(
+    () => isar.playbackHistorys.put(
+      PlaybackHistory()
+        ..episodeId = episodeId
+        ..positionMs = positionMs
+        ..playCount = 3
+        ..completedCount = 1
+        ..totalListenedMs = 9000
+        ..lastPlayedAt = lastPlayedAt ?? DateTime(2026, 1, 5),
+    ),
+  );
+
   group('playback writes', () {
-    test('write the old row and the keyed state together', () async {
+    test('write the keyed state and leave the pre-sync rows alone', () async {
       final episode = await putEpisode(await putPodcast(), 'g1');
 
       await history.updateProgress(
@@ -76,8 +93,7 @@ void main() {
         realtimeDeltaMs: 800,
       );
 
-      final legacy = await isar.playbackHistorys.getByEpisodeId(episode.id);
-      check(legacy?.positionMs).equals(1200);
+      check(await isar.playbackHistorys.count()).equals(0);
       final state = await stateOf('ek-g1');
       check(state).isNotNull();
       check(state!.podcastKey).equals('pk');
@@ -165,16 +181,16 @@ void main() {
       check(other.completedCount).equals(2);
     });
 
-    test('leave an episode of an unkeyed podcast on the old row', () async {
+    test('drop a write to an episode of an unkeyed podcast', () async {
       final sub = await putPodcast(podcastKey: null);
       final episode = await putEpisode(sub, 'g1', keyed: false);
 
       await history.updateProgress(episodeId: episode.id, positionMs: 1000);
 
+      // Nowhere to keep it until a feed parse keys the episode.
       check(await isar.episodeUserStates.count()).equals(0);
-      check(
-        (await history.getByEpisodeId(episode.id))?.positionMs,
-      ).equals(1000);
+      check(await isar.playbackHistorys.count()).equals(0);
+      check(await history.getByEpisodeId(episode.id)).isNull();
     });
   });
 
@@ -213,7 +229,7 @@ void main() {
       check(await stateOf('ek-elsewhere')).isNotNull();
     });
 
-    test('by episode ids read keyed and unkeyed rows alike', () async {
+    test('by episode ids read keyed state only', () async {
       final keyedSub = await putPodcast();
       final keyed = await putEpisode(keyedSub, 'k');
       final unplayed = await putEpisode(keyedSub, 'u');
@@ -221,7 +237,7 @@ void main() {
       final plainSub = await putPodcast(podcastKey: null);
       final plain = await putEpisode(plainSub, 'p', keyed: false);
       await history.updateProgress(episodeId: keyed.id, positionMs: 1000);
-      await history.updateProgress(episodeId: plain.id, positionMs: 2000);
+      await putLegacy(plain.id, positionMs: 2000);
       await history.updateProgress(episodeId: skipped.id, positionMs: 3000);
       final state = await stateOf('ek-k');
       await isar.writeTxn(
@@ -234,28 +250,26 @@ void main() {
         plain.id,
       ]);
 
-      check(byId.keys.toSet()).deepEquals({keyed.id, plain.id});
+      // The pre-sync row waits for the episode's key to be copied.
+      check(byId.keys.toSet()).deepEquals({keyed.id});
       check(byId[keyed.id]?.positionMs).equals(7777);
-      check(byId[plain.id]?.positionMs).equals(2000);
     });
 
     test('by episode ids answer an empty request without reading', () async {
       check(await history.getByEpisodeIds(const [])).isEmpty();
     });
 
-    test('merge keyed and unkeyed episodes in recency order', () async {
+    test('leave out pre-sync rows of unkeyed episodes', () async {
       final keyedSub = await putPodcast();
       final keyed = await putEpisode(keyedSub, 'k');
       final plainSub = await putPodcast(podcastKey: null);
       final plain = await putEpisode(plainSub, 'p', keyed: false);
-      await history.updateProgress(episodeId: plain.id, positionMs: 1000);
+      await putLegacy(plain.id, lastPlayedAt: DateTime(2030));
       await history.updateProgress(episodeId: keyed.id, positionMs: 1000);
 
       final inProgress = await history.getInProgress();
 
-      check(
-        inProgress.map((h) => h.episodeId),
-      ).deepEquals([keyed.id, plain.id]);
+      check(inProgress.map((h) => h.episodeId)).deepEquals([keyed.id]);
     });
   });
 
@@ -270,15 +284,6 @@ void main() {
             ..positionMs = 100
             ..lastPlayedAt = newest.subtract(Duration(minutes: i)),
       ]),
-    );
-
-    Future<void> putLegacyAt(int episodeId, DateTime at) => isar.writeTxn(
-      () => isar.playbackHistorys.put(
-        PlaybackHistory()
-          ..episodeId = episodeId
-          ..positionMs = 100
-          ..lastPlayedAt = at,
-      ),
     );
 
     test('reads past pages of hidden rows to fill the limit', () async {
@@ -299,37 +304,31 @@ void main() {
       check(inProgress.map((h) => h.episodeId)).deepEquals([visible.id]);
     });
 
-    test('orders across both collections beyond the first page', () async {
-      final plainSub = await putPodcast(podcastKey: null);
-      final plain = <Episode>[];
+    test('orders by recency beyond the first page', () async {
+      final sub = await putPodcast();
+      final episodes = <Episode>[];
       for (var i = 0; i < 25; i++) {
-        final e = await putEpisode(plainSub, 'p$i', keyed: false);
-        plain.add(e);
-        // Old rows, newest first: p0 at day 25 down to p24 at day 1.
-        await putLegacyAt(e.id, DateTime(2026, 1, 25 - i));
+        final e = await putEpisode(sub, 'e$i');
+        episodes.add(e);
+        await history.updateProgress(episodeId: e.id, positionMs: 1000);
       }
-      // Hidden keyed rows push the keyed pager to page through.
-      await putOrphans(30, DateTime(2026, 3));
-      final keyedSub = await putPodcast();
-      final keyed = await putEpisode(keyedSub, 'k');
-      await history.updateProgress(episodeId: keyed.id, positionMs: 1000);
+      // Newest first: e0 at day 25 down to e24 at day 1.
       await isar.writeTxn(() async {
-        final state = await stateOf('ek-k');
-        // Between p2 (day 23) and p3 (day 22).
-        await isar.episodeUserStates.put(
-          state!..lastPlayedAt = DateTime(2026, 1, 22, 12),
-        );
+        for (var i = 0; i < 25; i++) {
+          final state = await stateOf('ek-e$i');
+          await isar.episodeUserStates.put(
+            state!..lastPlayedAt = DateTime(2026, 1, 25 - i),
+          );
+        }
       });
+      // Hidden rows between e2 (day 23) and e3 (day 22) fill whole pages.
+      await putOrphans(30, DateTime(2026, 1, 22, 23));
 
       final inProgress = await history.getInProgress(limit: 5);
 
-      check(inProgress.map((h) => h.episodeId)).deepEquals([
-        plain[0].id,
-        plain[1].id,
-        plain[2].id,
-        keyed.id,
-        plain[3].id,
-      ]);
+      check(
+        inProgress.map((h) => h.episodeId),
+      ).deepEquals([for (var i = 0; i < 5; i++) episodes[i].id]);
     });
 
     test('watching emits again when a hidden episode arrives', () async {
@@ -378,7 +377,7 @@ void main() {
       check(state?.favoritedAt).isNotNull();
       check(state?.hasPlayback).equals(false);
       final stored = await isar.episodes.get(episode.id);
-      check(stored!.isFavorited).isTrue();
+      check(stored!.isFavorited).isFalse();
       check(await access.isFavorited(stored)).isTrue();
 
       await repo.toggleFavorite(episode.id);
@@ -388,6 +387,20 @@ void main() {
         await access.isFavorited((await isar.episodes.get(episode.id))!),
       ).isFalse();
     });
+
+    test('toggle of an unkeyed episode writes nothing', () async {
+      final sub = await putPodcast(podcastKey: null);
+      final episode = await putEpisode(sub, 'g1', keyed: false);
+      final repo = EpisodeFavoriteRepositoryImpl(
+        isar: isar,
+        reconcilerService: StationReconcilerService(isar: isar),
+      );
+
+      await repo.toggleFavorite(episode.id);
+
+      check(await isar.episodeUserStates.count()).equals(0);
+      check((await isar.episodes.get(episode.id))!.isFavorited).isFalse();
+    });
   });
 
   group('when a podcast gets its key', () {
@@ -395,18 +408,15 @@ void main() {
       final sub = await putPodcast(podcastKey: null);
       final played = await putEpisode(sub, 'g1', keyed: false);
       await putEpisode(sub, 'g2', keyed: false, favorited: true);
-      await history.updateProgress(
-        episodeId: played.id,
-        positionMs: 4000,
-        listenedDeltaMs: 4000,
-      );
+      // As an app before 2.4 left them.
+      await putLegacy(played.id, positionMs: 4000);
 
       await SubscriptionLocalDatasource(isar).assignStableKeys(sub.id);
 
       final podcastKey = podcastKeyFor(feedUrl: sub.feedUrl);
       final playedState = await stateOf(episodeKeyFor(podcastKey, 'g1'));
       check(playedState?.positionMs).equals(4000);
-      check(playedState?.counters.single.listenedMs).equals(4000);
+      check(playedState?.counters.single.listenedMs).equals(9000);
       final favoriteState = await stateOf(episodeKeyFor(podcastKey, 'g2'));
       check(favoriteState?.favoritedAt).equals(DateTime(2026, 2));
       check(favoriteState?.hasPlayback).equals(false);
@@ -415,19 +425,6 @@ void main() {
   });
 
   group('backfill', () {
-    Future<void> putLegacy(int episodeId, {int positionMs = 1000}) =>
-        isar.writeTxn(
-          () => isar.playbackHistorys.put(
-            PlaybackHistory()
-              ..episodeId = episodeId
-              ..positionMs = positionMs
-              ..playCount = 3
-              ..completedCount = 1
-              ..totalListenedMs = 9000
-              ..lastPlayedAt = DateTime(2026, 1, 5),
-          ),
-        );
-
     test('copies history and favorites of keyed episodes', () async {
       final sub = await putPodcast();
       final played = await putEpisode(sub, 'g1');
@@ -460,11 +457,9 @@ void main() {
     test('keeps state already written over the old row', () async {
       final played = await putEpisode(await putPodcast(), 'g1');
       await history.updateProgress(episodeId: played.id, positionMs: 5000);
-      // An old row that fell behind, as after a rollback and an upgrade.
-      await isar.writeTxn(() async {
-        final row = await isar.playbackHistorys.getByEpisodeId(played.id);
-        await isar.playbackHistorys.put(row!..positionMs = 10);
-      });
+      // A pre-sync row that fell behind, as after a rollback and an
+      // upgrade.
+      await putLegacy(played.id, positionMs: 10);
 
       await const EpisodeUserStateBackfill().run(isar);
 
@@ -483,7 +478,8 @@ void main() {
       await const EpisodeUserStateBackfill().run(isar);
 
       check(await isar.episodeUserStates.count()).equals(0);
-      check((await history.getByEpisodeId(plain.id))?.positionMs).equals(1000);
+      // Copied once a feed parse keys the episode, not read before.
+      check(await history.getByEpisodeId(plain.id)).isNull();
     });
   });
 }

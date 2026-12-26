@@ -28,6 +28,7 @@ void main() {
 
   setUp(() async {
     isar = await openTestIsar([PlaybackHistorySchema]);
+    await putKeyedEpisodesForTest(isar, [episodeId, otherEpisodeId]);
     repository = PlaybackHistoryRepositoryImpl(
       datasource: PlaybackHistoryLocalDatasource(isar),
     );

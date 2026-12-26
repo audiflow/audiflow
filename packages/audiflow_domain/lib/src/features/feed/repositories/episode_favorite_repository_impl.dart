@@ -42,13 +42,13 @@ class EpisodeFavoriteRepositoryImpl implements EpisodeFavoriteRepository {
       if (episode == null) return false;
       final access = EpisodeUserStateAccess(_isar);
       final favorited = !await access.isFavorited(episode);
-      // The old fields keep being written for one release (rollback).
-      episode
-        ..isFavorited = favorited
-        ..favoritedAt = favorited ? DateTime.now() : null;
-      await _isar.episodes.put(episode);
-      await access.saveFavorite(episode, txn);
-      return true;
+      // An episode without a stable key has nowhere to keep the favorite
+      // until a feed parse keys it.
+      return access.saveFavorite(
+        episode,
+        favorited ? DateTime.now() : null,
+        txn,
+      );
     });
     if (!found) return;
 

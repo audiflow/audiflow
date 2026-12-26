@@ -12,10 +12,9 @@ import '../../../user_state/services/watch_query.dart';
 /// Local datasource for playback history operations using Isar.
 ///
 /// Playback state lives in [EpisodeUserState], keyed by the episode's
-/// stable key; the old [PlaybackHistory] rows keep being written for one
-/// release so a rollback still finds them. This class keeps speaking
-/// [PlaybackHistory] by local episode id, so callers did not change; see
-/// [EpisodeUserStateAccess] for how the two are kept in step.
+/// stable key. This class keeps speaking [PlaybackHistory] by local
+/// episode id, so callers did not change; see [EpisodeUserStateAccess]
+/// for the mapping.
 class PlaybackHistoryLocalDatasource {
   PlaybackHistoryLocalDatasource(this._isar);
 
@@ -36,7 +35,6 @@ class PlaybackHistoryLocalDatasource {
   Stream<PlaybackHistory?> watchByEpisodeId(int episodeId) {
     return watchQuery<PlaybackHistory?>(
       triggers: [
-        _isar.playbackHistorys.where().episodeIdEqualTo(episodeId).watchLazy(),
         // The episode's key is not known synchronously, so any state write
         // re-reads; [watchQuery] drops the unchanged results.
         _isar.episodeUserStates.watchLazy(),
@@ -264,15 +262,7 @@ class PlaybackHistoryLocalDatasource {
         .and()
         .isReplayingEqualTo(false)
         .findAll();
-    final legacy = await _isar.playbackHistorys
-        .filter()
-        .completedAtIsNotNull()
-        .and()
-        .completedAtLessThan(time, include: true)
-        .and()
-        .isReplayingEqualTo(false)
-        .findAll();
-    return _access.resolve(states: states, legacy: legacy);
+    return _access.resolve(states);
   }
 
   /// Returns episodes that are in progress: started, and their current
@@ -287,14 +277,13 @@ class PlaybackHistoryLocalDatasource {
       _isar.txn(() => _inProgress(limit));
 
   Future<List<PlaybackHistory>> _inProgress(int limit) async {
-    // Mirrors [PlaybackHistoryStatus.isInProgress]. Both collections are
-    // read newest first in pages, since rows whose episode is missing are
-    // dropped only after resolving; reading stops once the newest [limit]
-    // visible rows are known.
+    // Mirrors [PlaybackHistoryStatus.isInProgress]. Read newest first in
+    // pages, since rows whose episode is missing are dropped only after
+    // resolving; reading stops once [limit] visible rows are known.
     final pageSize = limit < 10 ? 20 : limit * 2;
-    final states = _Pager<EpisodeUserState>(
-      pageSize,
-      (offset) => _isar.episodeUserStates
+    final rows = <EpisodeUserState>[];
+    while (true) {
+      final page = await _isar.episodeUserStates
           .filter()
           .hasPlaybackEqualTo(true)
           .and()
@@ -302,75 +291,21 @@ class PlaybackHistoryLocalDatasource {
           .and()
           .group((q) => q.completedAtIsNull().or().isReplayingEqualTo(true))
           .sortByLastPlayedAtDesc()
-          .offset(offset)
+          .offset(rows.length)
           .limit(pageSize)
-          .findAll(),
-      (state) => state.lastPlayedAt,
-    );
-    final legacy = _Pager<PlaybackHistory>(
-      pageSize,
-      (offset) => _isar.playbackHistorys
-          .filter()
-          .positionMsGreaterThan(0)
-          .and()
-          .group((q) => q.completedAtIsNull().or().isReplayingEqualTo(true))
-          .sortByLastPlayedAtDesc()
-          .offset(offset)
-          .limit(pageSize)
-          .findAll(),
-      (history) => history.lastPlayedAt,
-    );
-    while (true) {
-      await states.next();
-      await legacy.next();
-      final resolved = await _access.resolve(
-        states: states.rows,
-        legacy: legacy.rows,
-      );
-      resolved.sort(_byLastPlayedDesc);
-      final done = states.isDone && legacy.isDone;
-      if (done || limit <= _settledCount(resolved, [states, legacy])) {
+          .findAll();
+      rows.addAll(page);
+      final resolved = await _access.resolve(rows);
+      if (page.length < pageSize || limit <= resolved.length) {
         return resolved.take(limit).toList();
       }
     }
-  }
-
-  /// How many of [sorted] are known to be among the newest: rows strictly
-  /// newer than anything an unfinished pager could still return.
-  static int _settledCount(
-    List<PlaybackHistory> sorted,
-    List<_Pager<Object>> pagers,
-  ) {
-    DateTime? frontier;
-    var frontierIsNull = false;
-    for (final pager in pagers) {
-      if (pager.isDone) continue;
-      final last = pager.lastSortValue;
-      if (last == null) {
-        frontierIsNull = true;
-        continue;
-      }
-      final current = frontier;
-      if (current == null || current.isBefore(last)) frontier = last;
-    }
-    final newest = frontier;
-    if (newest == null) {
-      // Unread rows can only have no lastPlayedAt, which sorts last.
-      return frontierIsNull
-          ? sorted.where((h) => h.lastPlayedAt != null).length
-          : sorted.length;
-    }
-    return sorted.where((h) {
-      final at = h.lastPlayedAt;
-      return at != null && newest.isBefore(at);
-    }).length;
   }
 
   /// Watches episodes that are in progress.
   Stream<List<PlaybackHistory>> watchInProgress({int limit = 10}) {
     return watchQuery<List<PlaybackHistory>>(
       triggers: [
-        _isar.playbackHistorys.watchLazy(),
         _isar.episodeUserStates.watchLazy(),
         // Keyed state shows only once its episode is in the catalog, so a
         // feed bringing the episode back changes the result too.
@@ -409,7 +344,7 @@ class PlaybackHistoryLocalDatasource {
   /// episodes never played are absent.
   ///
   /// Reads in a fixed number of queries however many ids are given:
-  /// [getByEpisodeId] per episode costs three round trips each, which a
+  /// [getByEpisodeId] per episode costs two round trips each, which a
   /// series of a few thousand episodes turns into a multi-second load.
   Future<Map<int, PlaybackHistory>> getByEpisodeIds(List<int> episodeIds) {
     if (episodeIds.isEmpty) return Future.value({});
@@ -427,42 +362,7 @@ class PlaybackHistoryLocalDatasource {
       for (final s in await _isar.episodeUserStates.getAllByEpisodeKey(keys))
         if (s != null && s.hasPlayback) s,
     ];
-    final legacy = [
-      for (final h in await _isar.playbackHistorys.getAllByEpisodeId(
-        episodes.map((e) => e.id).toList(),
-      ))
-        ?h,
-    ];
-    final resolved = await _access.resolve(states: states, legacy: legacy);
+    final resolved = await _access.resolve(states);
     return {for (final h in resolved) h.episodeId: h};
-  }
-
-  static int _byLastPlayedDesc(PlaybackHistory a, PlaybackHistory b) {
-    final at = a.lastPlayedAt;
-    final bt = b.lastPlayedAt;
-    if (at == null) return bt == null ? 0 : 1;
-    if (bt == null) return -1;
-    return bt.compareTo(at);
-  }
-}
-
-/// Reads one query page by page, keeping every row read so far.
-class _Pager<T> {
-  _Pager(this._pageSize, this._fetch, this._sortValue);
-
-  final int _pageSize;
-  final Future<List<T>> Function(int offset) _fetch;
-  final DateTime? Function(T row) _sortValue;
-  final rows = <T>[];
-  var isDone = false;
-
-  /// The sort value of the last row read, the newest any unread row can be.
-  DateTime? get lastSortValue => rows.isEmpty ? null : _sortValue(rows.last);
-
-  Future<void> next() async {
-    if (isDone) return;
-    final page = await _fetch(rows.length);
-    rows.addAll(page);
-    if (page.length < _pageSize) isDone = true;
   }
 }

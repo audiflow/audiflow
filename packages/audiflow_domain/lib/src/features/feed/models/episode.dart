@@ -51,6 +51,9 @@ class Episode {
   /// absent tag (null `PodcastItem.isExplicit`) — map to `false`.
   bool itunesExplicit = false;
 
+  /// Pre-sync favorite storage. Nothing writes it any more; only the copy
+  /// into `EpisodeUserState` (`EpisodeUserStateAccess.copyLegacy`) reads
+  /// it, for installs that update from before 2.4. Removed in #838.
   bool isFavorited = false;
   DateTime? favoritedAt;
 

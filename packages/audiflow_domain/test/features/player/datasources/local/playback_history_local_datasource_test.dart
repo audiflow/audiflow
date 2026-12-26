@@ -41,6 +41,7 @@ void main() {
         await isar.episodes.put(ep);
       }
     });
+    await keyCatalogForTest(isar);
   });
 
   tearDown(() async {
@@ -548,13 +549,11 @@ void main() {
       DateTime? completedAt,
       bool isReplaying = false,
     }) async {
-      await isar.writeTxn(
-        () => isar.playbackHistorys.put(
-          PlaybackHistory()
-            ..episodeId = episodeId
-            ..completedAt = completedAt
-            ..isReplaying = isReplaying,
-        ),
+      await datasource.upsert(
+        PlaybackHistory()
+          ..episodeId = episodeId
+          ..completedAt = completedAt
+          ..isReplaying = isReplaying,
       );
     }
 

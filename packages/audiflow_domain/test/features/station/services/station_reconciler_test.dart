@@ -88,9 +88,9 @@ void main() {
       ..title = 'Episode $guid'
       ..audioUrl = 'https://example.com/$guid.mp3'
       ..durationMs = durationMs
-      ..publishedAt = publishedAt
-      ..isFavorited = isFavorited;
+      ..publishedAt = publishedAt;
     await isar.writeTxn(() => isar.episodes.put(episode));
+    if (isFavorited) await setFavoriteForTest(isar, episode.id);
     return episode.id;
   }
 
@@ -99,13 +99,12 @@ void main() {
     int positionMs = 0,
     DateTime? completedAt,
   }) async {
-    await isar.writeTxn(
-      () => isar.playbackHistorys.put(
-        PlaybackHistory()
-          ..episodeId = episodeId
-          ..positionMs = positionMs
-          ..completedAt = completedAt,
-      ),
+    await putPlaybackForTest(
+      isar,
+      PlaybackHistory()
+        ..episodeId = episodeId
+        ..positionMs = positionMs
+        ..completedAt = completedAt,
     );
   }
 
@@ -245,17 +244,7 @@ void main() {
       check(await stationEpisodeIds(stationId)).isEmpty();
 
       // Toggle favorited
-      final episode = (await isar.episodes.get(epId))!;
-      await isar.writeTxn(() {
-        final updated = Episode()
-          ..id = episode.id
-          ..podcastId = episode.podcastId
-          ..guid = episode.guid
-          ..title = episode.title
-          ..audioUrl = episode.audioUrl
-          ..isFavorited = true;
-        return isar.episodes.put(updated);
-      });
+      await setFavoriteForTest(isar, epId);
 
       await reconciler.reconcileEpisode(epId);
 
