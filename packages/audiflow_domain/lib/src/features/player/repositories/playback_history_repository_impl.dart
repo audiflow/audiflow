@@ -118,4 +118,9 @@ class PlaybackHistoryRepositoryImpl implements PlaybackHistoryRepository {
   Future<Map<int, PlaybackHistory>> getByPodcastId(int podcastId) {
     return _datasource.getByPodcastId(podcastId);
   }
+
+  @override
+  Future<Map<int, PlaybackHistory>> getByEpisodeIds(List<int> episodeIds) {
+    return _datasource.getByEpisodeIds(episodeIds);
+  }
 }

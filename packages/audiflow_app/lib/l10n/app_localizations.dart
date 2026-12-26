@@ -4910,11 +4910,41 @@ abstract class AppLocalizations {
   /// **'Join Instead'**
   String get syncTurnOnJoinInstead;
 
-  /// Footer of the device list: how to remove a device
+  /// Footer of the device list when it has other devices: how to rename this one and remove another
   ///
   /// In en, this message translates to:
-  /// **'Tap another device to remove it from sync, for example one you lost or sold.'**
+  /// **'Tap this device to rename it. Tap another device to remove it from sync, for example one you lost or sold.'**
   String get syncDevicesFooter;
+
+  /// Footer of the device list when this device is the only one
+  ///
+  /// In en, this message translates to:
+  /// **'Tap this device to rename it.'**
+  String get syncDevicesFooterAlone;
+
+  /// Title of the dialog that renames this device in the sync device list
+  ///
+  /// In en, this message translates to:
+  /// **'Name of This Device'**
+  String get syncRenameTitle;
+
+  /// Label of the device name field
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get syncRenameLabel;
+
+  /// Confirms the new device name
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get syncRenameAction;
+
+  /// Snackbar when renaming this device fails
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t rename the device. Try again.'**
+  String get syncRenameFailed;
 
   /// Title of the remove device confirmation
   ///

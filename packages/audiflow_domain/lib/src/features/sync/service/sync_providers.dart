@@ -12,6 +12,7 @@ import '../storage/sync_key_backup.dart';
 import '../storage/sync_key_store.dart';
 import '../transport/web_socket_transport.dart';
 import 'sync_controller.dart';
+import 'sync_device_names.dart';
 
 part 'sync_providers.g.dart';
 
@@ -49,7 +50,8 @@ SyncController syncController(Ref ref) {
     store: ref.watch(syncKeyStoreProvider),
     relayUrl: ref.watch(syncRelayUrlProvider),
     deviceId: ref.watch(deviceIdRepositoryProvider).getOrCreate,
-    // A generic name until the device list lets the user rename it.
+    // All the relay learns: the name shown is a synced setting, sealed
+    // like the rest of the user's state ([SyncDeviceNames]).
     deviceName: Platform.isIOS ? 'iOS device' : 'Android device',
     platform: Platform.isIOS ? 'ios' : 'android',
     // Read per connection: package info is an app-start override.
@@ -61,6 +63,21 @@ SyncController syncController(Ref ref) {
     logger: ref.watch(namedLoggerProvider('Sync')),
     openTransport: WebSocketTransport.connect,
   );
+  final logger = ref.watch(namedLoggerProvider('Sync'));
+  final naming = ref
+      .watch(syncDeviceNamesProvider)
+      .nameOnConnect(
+        statusChanges: controller.statusChanges,
+        deviceId: () => controller.deviceId,
+        fallback: ref.watch(deviceModelNameProvider),
+        onError: (e, stack) =>
+            logger.w('Could not name this device', error: e, stackTrace: stack),
+      );
+  ref.onDispose(naming.cancel);
   ref.onDispose(controller.dispose);
   return controller;
 }
+
+@Riverpod(keepAlive: true)
+SyncDeviceNames syncDeviceNames(Ref ref) =>
+    SyncDeviceNames(ref.watch(isarProvider));

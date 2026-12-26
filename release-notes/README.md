@@ -21,6 +21,10 @@ release-notes/<version>/android/ja-JP.txt
 - The two platforms share most lines; keep platform-only changes (for example
   iOS background downloads, Android notification icons) in that platform's
   files only.
+- Never name other platforms (Android, Google Play) in the iOS notes, even when
+  describing a cross-platform feature such as sync; say "other devices"
+  instead. App Review rejects such text under Guideline 2.3.10 (version 2.4.0
+  was rejected for this).
 
 ## Writing a new entry
 

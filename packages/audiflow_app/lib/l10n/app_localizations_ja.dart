@@ -2647,7 +2647,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncDevicesFooter =>
-      'ほかの端末をタップすると、その端末を同期から外せます。なくした端末や譲った端末に使います。';
+      'この端末をタップすると名前を変えられます。ほかの端末をタップすると、その端末を同期から外せます。なくした端末や譲った端末に使います。';
+
+  @override
+  String get syncDevicesFooterAlone => 'この端末をタップすると名前を変えられます。';
+
+  @override
+  String get syncRenameTitle => 'この端末の名前';
+
+  @override
+  String get syncRenameLabel => '名前';
+
+  @override
+  String get syncRenameAction => '保存';
+
+  @override
+  String get syncRenameFailed => '名前を変更できませんでした。もう一度お試しください。';
 
   @override
   String syncRemoveTitle(String name) {

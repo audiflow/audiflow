@@ -125,3 +125,55 @@ abstract class _$SyncDevicesNotifier extends $Notifier<List<SyncDevice>> {
     element.handleCreate(ref, build);
   }
 }
+
+/// The names the account's devices go by, by device id, as they change
+/// here or on another device. A device missing from it shows the name it
+/// enrolled with.
+
+@ProviderFor(syncDeviceNameMap)
+final syncDeviceNameMapProvider = SyncDeviceNameMapProvider._();
+
+/// The names the account's devices go by, by device id, as they change
+/// here or on another device. A device missing from it shows the name it
+/// enrolled with.
+
+final class SyncDeviceNameMapProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, String>>,
+          Map<String, String>,
+          Stream<Map<String, String>>
+        >
+    with
+        $FutureModifier<Map<String, String>>,
+        $StreamProvider<Map<String, String>> {
+  /// The names the account's devices go by, by device id, as they change
+  /// here or on another device. A device missing from it shows the name it
+  /// enrolled with.
+  SyncDeviceNameMapProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncDeviceNameMapProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncDeviceNameMapHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, String>> create(Ref ref) {
+    return syncDeviceNameMap(ref);
+  }
+}
+
+String _$syncDeviceNameMapHash() => r'4326e1a83f7ab3076747bf826511aa1f464c2723';

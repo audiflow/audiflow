@@ -118,10 +118,27 @@ class _ListQueueService extends FakeQueueService {
   }
 }
 
-/// Knows no episodes, so play() skips history and download lookups.
+/// Knows no episodes, so play() by URL alone skips history and download
+/// lookups. A queued episode is passed to play() and still goes through them.
 class _EmptyEpisodeRepository implements EpisodeRepository {
   @override
   Future<Episode?> getByAudioUrl(String audioUrl) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _NoDownloadService implements DownloadService {
+  @override
+  Future<String?> getLocalPath(int episodeId) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _EmptyHistoryRepository implements PlaybackHistoryRepository {
+  @override
+  Future<PlaybackHistory?> getByEpisodeId(int episodeId) async => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -138,6 +155,9 @@ class _EmptySubscriptionRepository implements SubscriptionRepository {
 class _QuietHistoryService implements PlaybackHistoryService {
   @override
   void onPlaybackResumed() {}
+
+  @override
+  Future<void> onPlaybackStarted(int episodeId, int positionMs) async {}
 
   @override
   Future<void> onListenerResumed(
@@ -178,6 +198,10 @@ void main() {
           _EmptySubscriptionRepository(),
         ),
         queueServiceProvider.overrideWithValue(queue),
+        downloadServiceProvider.overrideWithValue(_NoDownloadService()),
+        playbackHistoryRepositoryProvider.overrideWithValue(
+          _EmptyHistoryRepository(),
+        ),
         playbackHistoryServiceProvider.overrideWithValue(
           _QuietHistoryService(),
         ),

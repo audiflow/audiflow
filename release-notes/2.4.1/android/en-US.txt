@@ -1,0 +1,3 @@
+• Sync: each device in Settings > Sync Across Devices now shows its own name instead of every phone looking the same. Tap this device in the list to rename it
+• Stations: fixed an episode you finished sometimes staying in a station that hides played episodes
+• Smart playlists of a podcast with a very large number of episodes open much faster. With sync on they could keep loading without finishing

@@ -649,16 +649,23 @@ class AudioPlayerController extends _$AudioPlayerController
         _lifecycleEvents.add(const EpisodeSwitchedLifecycle());
       }
 
-      // Save progress of previous episode before switching
-      if (_currentEpisodeId != null && _currentUrl != url) {
+      // Two episode rows can share one audio URL (the same show subscribed
+      // twice), so the URL alone may name the other row. Trust the episode
+      // the caller chose; look up by URL only when it names none for [url].
+      final given = metadata?.episode;
+      final episode = given != null && given.audioUrl == url
+          ? given
+          : await ref.read(episodeRepositoryProvider).getByAudioUrl(url);
+      _log.d('[Play] Episode: ${episode?.id ?? "not found"}');
+
+      // Save progress of previous episode before switching. The other row
+      // of a shared URL is a different episode with its own history.
+      final leavesEpisode =
+          _currentUrl != url || _currentEpisodeId != episode?.id;
+      if (_currentEpisodeId != null && leavesEpisode) {
         _log.d('[Play] Saving progress of previous episode $_currentEpisodeId');
         await _saveProgressOnStop();
       }
-
-      // Look up episode ID from URL
-      final episodeRepo = ref.read(episodeRepositoryProvider);
-      final episode = await episodeRepo.getByAudioUrl(url);
-      _log.d('[Play] Episode lookup: ${episode?.id ?? "not found"}');
 
       // Guard progress listener (and pause/stop save paths) before mutating
       // current-episode state. Without this, awaited work below can yield to
@@ -679,11 +686,11 @@ class AudioPlayerController extends _$AudioPlayerController
 
         // Update now playing controller if metadata is provided
         if (metadata != null) {
-          // Ensure the episode object is attached so the player screen
-          // can access episodeId for the transcript tab.
-          final enriched = episode != null && metadata.episode == null
-              ? metadata.copyWith(episode: episode)
-              : metadata;
+          // Attach the episode history is recorded under, so the player
+          // screen (transcript tab, played state) reads the same row.
+          final enriched = identical(metadata.episode, episode)
+              ? metadata
+              : metadata.copyWith(episode: episode);
           ref
               .read(nowPlayingControllerProvider.notifier)
               .setNowPlaying(enriched);
@@ -748,11 +755,9 @@ class AudioPlayerController extends _$AudioPlayerController
       }
 
       // Apply the episode's podcast override, or the global settings.
-      // Resolve the podcast the way NowPlayingInfo exposes it, so this
-      // agrees with effectiveAudioSettingsApplier and the Audio button.
-      final settings = await _resolveSettings(
-        metadata?.episode?.podcastId ?? episode?.podcastId,
-      );
+      // NowPlayingInfo carries this same episode, so this agrees with
+      // effectiveAudioSettingsApplier and the Audio button.
+      final settings = await _resolveSettings(episode?.podcastId);
       final speed = settings.speed;
       // A newer play() may have started while the override loaded; its
       // own resolution owns the settings now.
@@ -1245,8 +1250,14 @@ class AudioPlayerController extends _$AudioPlayerController
   }
 
   /// Returns true if the specified URL is currently loaded (playing or paused).
-  bool isLoaded(String url) {
-    return _currentUrl == url;
+  ///
+  /// Pass [episodeId] to ask about one episode row: two rows can share an
+  /// audio URL, and resuming the loaded one would record the listen under
+  /// the other row.
+  bool isLoaded(String url, {int? episodeId}) {
+    if (_currentUrl != url) return false;
+    final loadedId = _currentEpisodeId;
+    return episodeId == null || loadedId == null || loadedId == episodeId;
   }
 
   /// Seeks the now-playing episode to [position].

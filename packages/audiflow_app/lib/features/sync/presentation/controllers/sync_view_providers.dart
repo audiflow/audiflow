@@ -28,3 +28,10 @@ class SyncDevicesNotifier extends _$SyncDevicesNotifier {
     return controller.devices;
   }
 }
+
+/// The names the account's devices go by, by device id, as they change
+/// here or on another device. A device missing from it shows the name it
+/// enrolled with.
+@Riverpod(keepAlive: true)
+Stream<Map<String, String>> syncDeviceNameMap(Ref ref) =>
+    ref.watch(syncDeviceNamesProvider).watch();

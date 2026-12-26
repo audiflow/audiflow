@@ -355,6 +355,7 @@ Future<ParsedFeed> podcastDetail(Ref ref, String feedUrl) async {
 void refreshPlayedStateViews(Ref ref) {
   ref
     ..invalidate(episodeProgressProvider)
+    ..invalidate(episodeProgressByIdProvider)
     ..invalidate(podcastEpisodeProgressProvider)
     ..invalidate(filteredSortedEpisodesProvider)
     ..invalidate(smartPlaylistEpisodesProvider);
@@ -387,6 +388,23 @@ Future<EpisodeWithProgress?> episodeProgress(Ref ref, String audioUrl) async {
   if (episode == null) return null;
 
   final history = await historyRepo.getByEpisodeId(episode.id);
+  return EpisodeWithProgress(episode: episode, history: history);
+}
+
+/// Fetches progress for the stored episode [episodeId].
+///
+/// For callers holding the episode row: two rows can share one audio URL
+/// (the same show subscribed twice), so [episodeProgress] may read the
+/// other row's history.
+@riverpod
+Future<EpisodeWithProgress?> episodeProgressById(Ref ref, int episodeId) async {
+  final episodeRepo = ref.watch(episodeRepositoryProvider);
+  final historyRepo = ref.watch(playbackHistoryRepositoryProvider);
+
+  final episode = await episodeRepo.getById(episodeId);
+  if (episode == null) return null;
+
+  final history = await historyRepo.getByEpisodeId(episodeId);
   return EpisodeWithProgress(episode: episode, history: history);
 }
 
