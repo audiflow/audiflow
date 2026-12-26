@@ -11,10 +11,16 @@ import 'user_state_store.dart';
 
 /// The settings storage the settings repository reads and writes.
 ///
-/// Keys in [syncedKeys] live in [SyncedSetting] (Isar) and are also written
-/// to SharedPreferences for one release, so a rollback finds them. A synced
-/// key with no row yet, or a store without Isar, reads SharedPreferences.
-/// Every other key is device-scoped and stays in SharedPreferences only.
+/// Keys in [syncedKeys] live in [SyncedSetting] (Isar) only. Every other
+/// key is device-scoped and stays in SharedPreferences. A store without
+/// Isar (tests that stub only SharedPreferences) keeps every key there.
+///
+/// A synced key with no row yet still reads its pre-sync value from
+/// SharedPreferences: on the first launch after updating from before 2.4,
+/// the audio handler and other early readers run before
+/// [copyFromPreferences] has moved the values. Nothing writes synced keys
+/// to SharedPreferences any more, so that value is the one the copy
+/// stores. The fallback, the copy, and the keys go in #838.
 class SyncedSettingsStore {
   SyncedSettingsStore(this._prefs, {this._isar});
 
@@ -56,33 +62,36 @@ class SyncedSettingsStore {
   bool? getBool(String key) => _read(key, _prefs.getBool, _asBool);
 
   Future<void> setString(String key, String value) async {
+    if (_inIsar(key)) return _write(key, value);
     await _prefs.setString(key, value);
-    await _write(key, value);
   }
 
   Future<void> setInt(String key, int value) async {
+    if (_inIsar(key)) return _write(key, value);
     await _prefs.setInt(key, value);
-    await _write(key, value);
   }
 
   Future<void> setDouble(String key, double value) async {
+    if (_inIsar(key)) return _write(key, value);
     await _prefs.setDouble(key, value);
-    await _write(key, value);
   }
 
   Future<void> setBool(String key, bool value) async {
+    if (_inIsar(key)) return _write(key, value);
     await _prefs.setBool(key, value);
-    await _write(key, value);
   }
 
   Future<void> remove(String key) async {
+    if (_inIsar(key)) return _write(key, null, present: false);
     await _prefs.remove(key);
-    await _write(key, null, present: false);
   }
+
+  bool _inIsar(String key) => _isar != null && syncedKeys.contains(key);
 
   /// Copies the synced keys SharedPreferences holds into Isar, skipping
   /// keys that already have a row. Idempotent; the foreground launch runs
-  /// it, since migration steps cannot reach SharedPreferences.
+  /// it, since migration steps cannot reach SharedPreferences. Kept for
+  /// installs that update from before 2.4 (#838 removes it).
   Future<void> copyFromPreferences(Set<String> storedKeys) async {
     final store = _store;
     final isar = _isar;
@@ -109,6 +118,7 @@ class SyncedSettingsStore {
     final isar = _isar;
     if (isar == null || !syncedKeys.contains(key)) return legacy(key);
     final row = isar.syncedSettings.getByKeySync(key);
+    // Only before the launch copy; see the class comment.
     if (row == null) return legacy(key);
     if (!row.present) return null;
     return as(_decode(row.value));
@@ -117,7 +127,7 @@ class SyncedSettingsStore {
   Future<void> _write(String key, Object? value, {bool present = true}) async {
     final store = _store;
     final isar = _isar;
-    if (store == null || isar == null || !syncedKeys.contains(key)) return;
+    if (store == null || isar == null) return;
     final encoded = jsonEncode(value);
     await store.write((txn) async {
       final row =

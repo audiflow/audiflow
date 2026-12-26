@@ -58,6 +58,8 @@ void main() {
       PodcastParentalFlagsSchema,
     ]);
     repo = _buildRepo(isar);
+    // Preferences are kept only for podcasts with a stable key.
+    await putKeyedPodcastsForTest(isar, [99]);
   });
 
   tearDown(() async {

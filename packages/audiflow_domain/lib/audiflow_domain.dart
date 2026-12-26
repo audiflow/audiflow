@@ -317,7 +317,6 @@ export 'src/features/parental_control/providers/parental_control_providers.dart'
 export 'src/features/user_state/models/episode_user_state.dart';
 export 'src/features/user_state/models/hlc.dart';
 export 'src/features/user_state/models/podcast_user_state.dart';
-export 'src/features/user_state/models/queue_entry.dart';
 export 'src/features/user_state/models/station_state.dart';
 export 'src/features/user_state/models/outbox_op.dart';
 export 'src/features/user_state/models/sync_key_alias.dart';
@@ -331,8 +330,6 @@ export 'src/features/user_state/services/episode_user_state_backfill.dart';
 export 'src/features/user_state/services/key_reconciler.dart';
 export 'src/features/user_state/services/podcast_user_state_access.dart';
 export 'src/features/user_state/services/podcast_user_state_backfill.dart';
-export 'src/features/user_state/services/queue_entry_access.dart';
-export 'src/features/user_state/services/queue_entry_backfill.dart';
 export 'src/features/user_state/services/station_state_access.dart';
 export 'src/features/user_state/services/station_state_backfill.dart';
 export 'src/features/user_state/services/synced_settings_store.dart';

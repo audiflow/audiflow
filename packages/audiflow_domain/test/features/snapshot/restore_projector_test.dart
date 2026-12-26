@@ -85,7 +85,7 @@ void main() {
         'link ${l.id} ${l.stationId} ${l.podcastId} ${l.addedAt} '
             '${l.episodeLimit} ${l.sortOrder}',
       for (final q in items)
-        'queue ${q.id} ${q.episodeId} ${q.position} ${q.entryId} '
+        'queue ${q.id} ${q.episodeId} ${q.position} '
             '${q.isAdhoc} ${q.sourceContext} ${q.addedAt}',
     ];
   }
@@ -506,203 +506,6 @@ void main() {
     });
   });
 
-  group('projectQueue', () {
-    late int podcastId;
-
-    Future<void> seedQueue() => put(() async {
-      final sub = subscription('1', 'https://a.example/feed', podcastKey: 'pk');
-      await isar.subscriptions.put(sub);
-      podcastId = sub.id;
-      await isar.episodes.putAll([
-        episode(podcastId, 'e1', 'ek1'),
-        episode(podcastId, 'e2', 'ek2'),
-        episode(podcastId, 'e3', 'ek3'),
-      ]);
-      await isar.queueEntrys.putAll([
-        QueueEntry()
-          ..entryId = 'q-b'
-          ..episodeKey = 'ek2'
-          ..rank = rankForPosition(1)
-          ..isAdhoc = true
-          ..sourceContext = 'playlist:x'
-          ..addedAt = DateTime.utc(2026, 2),
-        QueueEntry()
-          ..entryId = 'q-a'
-          ..episodeKey = 'ek1'
-          ..rank = rankForPosition(0)
-          ..addedAt = DateTime.utc(2026),
-        QueueEntry()
-          ..entryId = 'q-late'
-          ..episodeKey = 'ek-not-fetched'
-          ..rank = rankForPosition(2)
-          ..addedAt = DateTime.utc(2026, 3),
-        QueueEntry()
-          ..entryId = 'q-gone'
-          ..episodeKey = 'ek3'
-          ..rank = rankForPosition(3)
-          ..deleted = true,
-      ]);
-    });
-
-    Future<int> episodeId(String key) async =>
-        (await isar.episodes.filter().episodeKeyEqualTo(key).findFirst())!.id;
-
-    test('orders by rank, drops tombstones, keeps local leftovers', () async {
-      await seedQueue();
-      final e3 = await episodeId('ek3');
-      await put(
-        () => isar.queueItems.putAll([
-          QueueItem()
-            ..episodeId = e3
-            ..position = 0
-            ..entryId = 'q-gone'
-            ..addedAt = DateTime.utc(2025),
-          // Not tied to an entry; stays after the projected ones.
-          QueueItem()
-            ..episodeId = e3
-            ..position = 1
-            ..addedAt = DateTime.utc(2025),
-        ]),
-      );
-
-      await projector().projectQueue();
-
-      final items = await isar.queueItems.where().sortByPosition().findAll();
-      check(items.map((i) => i.entryId)).deepEquals(['q-a', 'q-b', null]);
-      check(items.map((i) => i.position)).deepEquals([0, 1, 2]);
-      check(items[0].episodeId).equals(await episodeId('ek1'));
-      check(items[1])
-        ..has((i) => i.episodeId, 'episodeId').equals(await episodeId('ek2'))
-        ..has((i) => i.isAdhoc, 'isAdhoc').isTrue()
-        ..has((i) => i.sourceContext, 'sourceContext').equals('playlist:x')
-        ..has(
-          (i) => i.addedAt.isAtSameMomentAs(DateTime.utc(2026, 2)),
-          'addedAt',
-        ).isTrue();
-      check(items[2].episodeId).equals(e3);
-    });
-
-    test('picks up an entry once its episode arrives', () async {
-      await seedQueue();
-      await projector().projectQueue();
-      check(await isar.queueItems.count()).equals(2);
-
-      await put(
-        () => isar.episodes.put(episode(podcastId, 'late', 'ek-not-fetched')),
-      );
-      await projector().projectQueue();
-
-      final items = await isar.queueItems.where().sortByPosition().findAll();
-      check(items.map((i) => i.entryId)).deepEquals(['q-a', 'q-b', 'q-late']);
-      check(items.map((i) => i.position)).deepEquals([0, 1, 2]);
-    });
-
-    test('leaves a retry for entries it skipped', () async {
-      await seedQueue();
-      await put(() => isar.syncMetas.put(SyncMeta()..historyId = 'h'));
-
-      check(await projector().projectQueue()).equals(1);
-      check(
-        (await isar.syncMetas.get(
-          SyncMeta.singletonId,
-        ))!.queueProjectionPending,
-      ).isTrue();
-
-      await put(
-        () => isar.episodes.put(episode(podcastId, 'late', 'ek-not-fetched')),
-      );
-      await projector().projectQueueIfPending();
-
-      check(await isar.queueItems.count()).equals(3);
-      check(
-        (await isar.syncMetas.get(
-          SyncMeta.singletonId,
-        ))!.queueProjectionPending,
-      ).isFalse();
-    });
-
-    test('a library projection leaves the queue step pending', () async {
-      // A queue step that throws or never runs (app killed during the
-      // feed refetch) is then retried by the next feed sync.
-      await seedQueue();
-      await put(() => isar.syncMetas.put(SyncMeta()..historyId = 'h'));
-
-      await projector().projectLibrary(podcastInfo: const {});
-      check(
-        (await isar.syncMetas.get(
-          SyncMeta.singletonId,
-        ))!.queueProjectionPending,
-      ).isTrue();
-
-      await projector().projectQueueIfPending();
-      check(await isar.queueItems.count()).equals(2);
-    });
-
-    test('does nothing more when no retry is pending', () async {
-      await seedQueue();
-      await put(() => isar.syncMetas.put(SyncMeta()..historyId = 'h'));
-
-      await projector().projectQueueIfPending();
-
-      check(await isar.queueItems.count()).equals(0);
-    });
-
-    test('keeps positions in the ranks\' number space', () async {
-      await put(() async {
-        // The projection resolves episodes by key alone.
-        await isar.episodes.putAll([
-          episode(1, 'x', 'ekx'),
-          episode(1, 'y', 'eky'),
-        ]);
-        await isar.queueEntrys.putAll([
-          QueueEntry()
-            ..entryId = 'q-x'
-            ..episodeKey = 'ekx'
-            ..rank = rankForPosition(10)
-            ..addedAt = DateTime.utc(2026),
-          QueueEntry()
-            ..entryId = 'q-y'
-            ..episodeKey = 'eky'
-            ..rank = rankForPosition(20)
-            ..addedAt = DateTime.utc(2026),
-        ]);
-      });
-
-      await projector().projectQueue();
-
-      final items = await isar.queueItems.where().sortByPosition().findAll();
-      check(items.map((i) => i.position)).deepEquals([10, 20]);
-    });
-
-    test('breaks equal ranks by entry id', () async {
-      await seedQueue();
-      await put(
-        () => isar.queueEntrys.put(
-          (QueueEntry()
-            ..entryId = 'q-0'
-            ..episodeKey = 'ek3'
-            ..rank = rankForPosition(1)
-            ..addedAt = DateTime.utc(2026)),
-        ),
-      );
-
-      await projector().projectQueue();
-
-      final items = await isar.queueItems.where().sortByPosition().findAll();
-      check(items.map((i) => i.entryId)).deepEquals(['q-a', 'q-0', 'q-b']);
-    });
-
-    test('a second run changes nothing', () async {
-      await seedQueue();
-
-      await projector().projectQueue();
-      final first = await describeAll();
-      await projector().projectQueue();
-
-      check(await describeAll()).deepEquals(first);
-    });
-  });
-
   test('restores a backup end to end', () async {
     final source = await openTestIsar(isarSchemas);
     addTearDown(() => source.close(deleteFromDisk: true));
@@ -742,22 +545,6 @@ void main() {
           ..episodeLimitHlc = hlc
           ..addedAt = DateTime.utc(2026, 2),
       );
-      await source.queueEntrys.putAll([
-        QueueEntry()
-          ..entryId = 'q2'
-          ..episodeKey = 'ek2'
-          ..rank = rankForPosition(1)
-          ..rankHlc = hlc
-          ..addedAt = DateTime.utc(2026, 4),
-        QueueEntry()
-          ..entryId = 'q1'
-          ..episodeKey = 'ek1'
-          ..rank = rankForPosition(0)
-          ..rankHlc = hlc
-          ..isAdhoc = true
-          ..isAdhocHlc = hlc
-          ..addedAt = DateTime.utc(2026, 3),
-      ]);
     });
 
     final backup = await buildBackupFile(
@@ -785,7 +572,6 @@ void main() {
         episode(sub.id, 'g2', 'ek2'),
       ]),
     );
-    await projector().projectQueue();
 
     check(sub)
       ..has((s) => s.podcastKey, 'podcastKey').equals('guid:abc')
@@ -815,7 +601,6 @@ void main() {
       nowMillis: () => now.millisecondsSinceEpoch,
     ).merge(readSnapshotFile(backup.bytes));
     await projector().projectLibrary(podcastInfo: merge.podcastInfo, now: now);
-    await projector().projectQueue();
     check(await describeAll()).deepEquals(before);
   });
 }

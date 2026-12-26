@@ -7,11 +7,9 @@ import '../../subscription/models/subscriptions.dart';
 import '../models/episode_user_state.dart';
 import '../models/outbox_op.dart';
 import '../models/podcast_user_state.dart';
-import '../models/queue_entry.dart';
 import '../models/station_state.dart';
 import '../models/stable_keys.dart';
 import '../models/sync_key_alias.dart';
-import '../models/sync_meta.dart';
 import '../sync/user_state_codec.dart';
 import '../sync/user_state_fields.dart';
 
@@ -20,7 +18,6 @@ class KeyReconcileResult {
   const KeyReconcileResult({
     this.episodeKeys = const {},
     this.podcastsJoined = false,
-    this.queueChanged = false,
   });
 
   /// Local keys of episodes whose state took in another key's rows.
@@ -30,10 +27,7 @@ class KeyReconcileResult {
   /// stations then need projecting again.
   final bool podcastsJoined;
 
-  /// Whether a queue entry now points at another episode key.
-  final bool queueChanged;
-
-  bool get isEmpty => episodeKeys.isEmpty && !podcastsJoined && !queueChanged;
+  bool get isEmpty => episodeKeys.isEmpty && !podcastsJoined;
 }
 
 /// Joins user state that arrived under another device's key for a podcast
@@ -274,12 +268,10 @@ class _Run {
 
   final _episodeKeys = <String>{};
   final _joinedPodcastKeys = <String>{};
-  var _queueChanged = false;
 
   KeyReconcileResult get result => KeyReconcileResult(
     episodeKeys: _episodeKeys,
     podcastsJoined: _joinedPodcastKeys.isNotEmpty,
-    queueChanged: _queueChanged,
   );
 
   Future<Set<String>> podcastKeysOf(Set<String> episodeKeys) async {
@@ -291,19 +283,15 @@ class _Run {
   }
 
   /// Rewrites foreign keys that arrived inside field values: the podcast
-  /// of a new episode row, the episode of a new queue entry.
+  /// of a new episode row.
   Future<void> applyAliases() async {
     final aliases = await _isar.syncKeyAlias.where().findAll();
     final podcasts = {
       for (final a in aliases)
         if (a.kind == SyncKeyAlias.podcast) a.foreignKey: a.localKey,
     };
-    final episodes = {
-      for (final a in aliases)
-        if (a.kind == SyncKeyAlias.episode) a.foreignKey: a.localKey,
-    };
-    // One query per kind: this runs on every received frame, and almost
-    // always finds nothing.
+    // One query: this runs on every received frame, and almost always
+    // finds nothing.
     final stray = podcasts.isEmpty
         ? const <String>{}
         : {
@@ -316,19 +304,6 @@ class _Run {
           };
     for (final key in stray) {
       await _movePodcastOfEpisodes(key, podcasts[key]!);
-    }
-    final queued = episodes.isEmpty
-        ? const <String>{}
-        : {
-            for (final e
-                in await _isar.queueEntrys
-                    .where()
-                    .anyOf(episodes.keys, (q, k) => q.episodeKeyEqualTo(k))
-                    .findAll())
-              e.episodeKey,
-          };
-    for (final key in queued) {
-      await _moveQueueEntries(key, episodes[key]!);
     }
   }
 
@@ -510,28 +485,7 @@ class _Run {
       await _isar.episodeUserStates.put(into);
     }
     await _moveOpaque(UserStateEntities.episode.name, fromKey, toKey);
-    await _moveQueueEntries(fromKey, toKey);
     _episodeKeys.add(toKey);
-  }
-
-  Future<void> _moveQueueEntries(String fromKey, String toKey) async {
-    final entries = await _isar.queueEntrys
-        .where()
-        .episodeKeyEqualTo(fromKey)
-        .findAll();
-    if (entries.isEmpty) return;
-    _write();
-    for (final entry in entries) {
-      entry.episodeKey = toKey;
-    }
-    await _isar.queueEntrys.putAll(entries);
-    _queueChanged = true;
-    // Kept until a projection completes, so one that fails after this
-    // commit is retried even though the next pass finds nothing to join.
-    final meta = await _isar.syncMetas.get(SyncMeta.singletonId);
-    if (meta != null && !meta.queueProjectionPending) {
-      await _isar.syncMetas.put(meta..queueProjectionPending = true);
-    }
   }
 
   // -- Shared --

@@ -82,13 +82,12 @@ void main() {
     await isar.writeTxn(() => isar.episodes.putAll(episodes));
 
     // Mark 'older-played' as completed (it won't be in the limit anyway)
-    await isar.writeTxn(
-      () => isar.playbackHistorys.put(
-        PlaybackHistory()
-          ..episodeId = episodes[1].id
-          ..completedAt = now
-          ..positionMs = 10000,
-      ),
+    await putPlaybackForTest(
+      isar,
+      PlaybackHistory()
+        ..episodeId = episodes[1].id
+        ..completedAt = now
+        ..positionMs = 10000,
     );
 
     // 4. Run reconcileFull
@@ -108,13 +107,12 @@ void main() {
     check(episodeIds).contains(episodes[3].id); // new-unplayed-2
 
     // 6. Simulate: mark one episode as completed
-    await isar.writeTxn(
-      () => isar.playbackHistorys.put(
-        PlaybackHistory()
-          ..episodeId = episodes[0].id
-          ..completedAt = now
-          ..positionMs = 5000,
-      ),
+    await putPlaybackForTest(
+      isar,
+      PlaybackHistory()
+        ..episodeId = episodes[0].id
+        ..completedAt = now
+        ..positionMs = 5000,
     );
 
     // 7. Run reconcileEpisode

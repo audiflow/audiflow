@@ -371,6 +371,8 @@ void _keepAppState(Episode incoming, Episode existing) {
     ..id = existing.id
     // Never recomputed: other devices know the episode by it.
     ..episodeKey = existing.episodeKey
+    // Pre-sync favorites, kept for the copy into keyed state that runs
+    // when the episode is keyed (#838 removes them).
     ..isFavorited = existing.isFavorited
     ..favoritedAt = existing.favoritedAt
     ..autoDownloadEnqueued = existing.autoDownloadEnqueued;

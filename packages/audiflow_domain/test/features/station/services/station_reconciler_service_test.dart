@@ -96,9 +96,9 @@ void main() {
       ..podcastId = podcastId
       ..guid = guid
       ..title = 'Episode $guid'
-      ..audioUrl = 'https://example.com/$guid.mp3'
-      ..isFavorited = isFavorited;
+      ..audioUrl = 'https://example.com/$guid.mp3';
     await isar.writeTxn(() => isar.episodes.put(episode));
+    if (isFavorited) await setFavoriteForTest(isar, episode.id);
     return episode.id;
   }
 
@@ -169,17 +169,7 @@ void main() {
       check(await stationEpisodeIds(stationId)).isEmpty();
 
       // Favorite the episode and re-evaluate.
-      final episode = (await isar.episodes.get(epId))!;
-      await isar.writeTxn(() {
-        final updated = Episode()
-          ..id = episode.id
-          ..podcastId = episode.podcastId
-          ..guid = episode.guid
-          ..title = episode.title
-          ..audioUrl = episode.audioUrl
-          ..isFavorited = true;
-        return isar.episodes.put(updated);
-      });
+      await setFavoriteForTest(isar, epId);
 
       await service.onEpisodeChanged(epId);
 

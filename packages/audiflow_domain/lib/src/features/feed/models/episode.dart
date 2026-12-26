@@ -51,6 +51,9 @@ class Episode {
   /// absent tag (null `PodcastItem.isExplicit`) — map to `false`.
   bool itunesExplicit = false;
 
+  /// Pre-sync favorite storage, still read and written only while the
+  /// episode has no stable key; keying copies it into `EpisodeUserState`
+  /// (`EpisodeUserStateAccess.copyLegacy`). Removed in #838.
   bool isFavorited = false;
   DateTime? favoritedAt;
 
