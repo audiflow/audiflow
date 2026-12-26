@@ -90,28 +90,31 @@ void main() {
         return tester.getRect(find.byKey(actionKey));
       }
 
-      void useWidth(double width) {
-        TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!
+      void useWidth(WidgetTester tester, double width) {
+        tester.view
           ..physicalSize = Size(width, 800)
           ..devicePixelRatio = 1;
+        // The test view outlives the test; without a reset the next test
+        // inherits this surface and its result depends on the run order.
+        addTearDown(tester.view.reset);
       }
 
       testWidgets('stay put whatever the pill says', (tester) async {
-        useWidth(375);
+        useWidth(tester, 375);
         final short = await actionRect(tester, pillLabel: '8m');
         final long = await actionRect(tester, pillLabel: '1h 58m left');
         check(long.left).isCloseTo(short.left, 0.5);
       });
 
       testWidgets('stay put with or without a date', (tester) async {
-        useWidth(375);
+        useWidth(tester, 375);
         final withDate = await actionRect(tester, date: 'Dec 28, 2025');
         final without = await actionRect(tester, numberLabel: null);
         check(without.left).isCloseTo(withDate.left, 0.5);
       });
 
       testWidgets('end at the right edge on a phone', (tester) async {
-        useWidth(375);
+        useWidth(tester, 375);
         final rect = await actionRect(tester);
         check(375 - rect.right).isLessThan(Spacing.xl);
       });
@@ -119,14 +122,14 @@ void main() {
       testWidgets('stop short of the far edge on a wide screen', (
         tester,
       ) async {
-        useWidth(1024);
+        useWidth(tester, 1024);
         final rect = await actionRect(tester);
         check(rect.right).isLessThan(1024 / 2 + Spacing.xl);
       });
 
       testWidgets('a short pill leaves the date all the room up to the '
           'buttons', (tester) async {
-        useWidth(375);
+        useWidth(tester, 375);
         await tester.pumpWidget(
           buildSubject(
             numberLabel: '#1',
@@ -146,7 +149,7 @@ void main() {
       testWidgets('a long pill gives way to the buttons on a wide screen', (
         tester,
       ) async {
-        useWidth(1024);
+        useWidth(tester, 1024);
         await tester.pumpWidget(
           buildSubject(
             numberLabel: '#1',
@@ -162,15 +165,8 @@ void main() {
       });
 
       testWidgets('do not overflow on a narrow phone', (tester) async {
-        TestWidgetsFlutterBinding
-            .instance
-            .platformDispatcher
-            .implicitView!
-            // iPhone SE, the narrowest iOS 16 screen.
-            .physicalSize = const Size(
-          375,
-          800,
-        );
+        // iPhone SE, the narrowest iOS 16 screen, in logical pixels.
+        useWidth(tester, 375);
         await tester.pumpWidget(
           buildSubject(
             numberLabel: '#1',
