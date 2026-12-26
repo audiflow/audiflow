@@ -997,7 +997,7 @@ class _FakeAudioPlayerController extends AudioPlayerController {
   Future<void> stop() async {}
 
   @override
-  bool isLoaded(String url) => false;
+  bool isLoaded(String url, {int? episodeId}) => false;
 }
 
 class _RecordingStationRepository extends Fake implements StationRepository {
@@ -1024,7 +1024,7 @@ class _LoadedAudioPlayerController extends _FakeAudioPlayerController {
   static final calls = <String>[];
 
   @override
-  bool isLoaded(String url) => true;
+  bool isLoaded(String url, {int? episodeId}) => true;
 
   @override
   Future<void> seek(Duration position) async =>

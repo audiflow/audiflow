@@ -514,7 +514,7 @@ class EpisodeListTile extends ConsumerWidget {
       return;
     }
 
-    if (controller.isLoaded(url)) {
+    if (controller.isLoaded(url, episodeId: progress?.episode.id)) {
       controller.resume();
       return;
     }

@@ -501,7 +501,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
     if (ref.read(isEpisodePlayingProvider(url))) return;
     final controller = ref.read(audioPlayerControllerProvider.notifier);
 
-    if (controller.isLoaded(url)) {
+    if (controller.isLoaded(url, episodeId: episode.id)) {
       // Resuming from a station is a play from it too.
       _recordStationPlayIfAny(ref);
       controller.resume();

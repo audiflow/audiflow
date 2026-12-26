@@ -69,10 +69,20 @@ class _EmptyHistoryRepository implements PlaybackHistoryRepository {
 /// Records which episode each started listen is recorded under.
 class _RecordingHistoryService implements PlaybackHistoryService {
   final List<int> started = [];
+  final List<int> stopped = [];
 
   @override
   Future<void> onPlaybackStarted(int episodeId, int positionMs) async {
     started.add(episodeId);
+  }
+
+  @override
+  Future<void> onPlaybackStopped(
+    int episodeId,
+    PlaybackProgress progress, {
+    double speed = 1.0,
+  }) async {
+    stopped.add(episodeId);
   }
 
   @override
@@ -98,6 +108,13 @@ void main() {
           _EmptyHistoryRepository(),
         ),
         playbackHistoryServiceProvider.overrideWithValue(historyService),
+        playbackProgressProvider.overrideWithValue(
+          const PlaybackProgress(
+            position: Duration(minutes: 3),
+            duration: Duration(minutes: 10),
+            bufferedPosition: Duration(minutes: 4),
+          ),
+        ),
         audioPlayerProvider.overrideWith((ref) {
           ref.onDispose(player.dispose);
           return player;
@@ -143,5 +160,29 @@ void main() {
 
     check(historyService.started).deepEquals([_lookedUpId]);
     check(nowPlaying()?.episode?.id).equals(_lookedUpId);
+  });
+
+  test('saves the first row before switching to its twin', () async {
+    await play(episode: _episode(_tappedId));
+    await play(episode: _episode(_lookedUpId));
+
+    check(historyService.stopped).deepEquals([_tappedId]);
+    check(historyService.started).deepEquals([_tappedId, _lookedUpId]);
+  });
+
+  test('playing the same row again saves nothing first', () async {
+    await play(episode: _episode(_tappedId));
+    await play(episode: _episode(_tappedId));
+
+    check(historyService.stopped).isEmpty();
+  });
+
+  test('a loaded row is not its twin', () async {
+    await play(episode: _episode(_tappedId));
+    final controller = container.read(audioPlayerControllerProvider.notifier);
+
+    check(controller.isLoaded(_url)).isTrue();
+    check(controller.isLoaded(_url, episodeId: _tappedId)).isTrue();
+    check(controller.isLoaded(_url, episodeId: _lookedUpId)).isFalse();
   });
 }

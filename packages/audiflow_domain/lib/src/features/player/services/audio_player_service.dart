@@ -649,12 +649,6 @@ class AudioPlayerController extends _$AudioPlayerController
         _lifecycleEvents.add(const EpisodeSwitchedLifecycle());
       }
 
-      // Save progress of previous episode before switching
-      if (_currentEpisodeId != null && _currentUrl != url) {
-        _log.d('[Play] Saving progress of previous episode $_currentEpisodeId');
-        await _saveProgressOnStop();
-      }
-
       // Two episode rows can share one audio URL (the same show subscribed
       // twice), so the URL alone may name the other row. Trust the episode
       // the caller chose; look up by URL only when it names none for [url].
@@ -663,6 +657,15 @@ class AudioPlayerController extends _$AudioPlayerController
           ? given
           : await ref.read(episodeRepositoryProvider).getByAudioUrl(url);
       _log.d('[Play] Episode: ${episode?.id ?? "not found"}');
+
+      // Save progress of previous episode before switching. The other row
+      // of a shared URL is a different episode with its own history.
+      final leavesEpisode =
+          _currentUrl != url || _currentEpisodeId != episode?.id;
+      if (_currentEpisodeId != null && leavesEpisode) {
+        _log.d('[Play] Saving progress of previous episode $_currentEpisodeId');
+        await _saveProgressOnStop();
+      }
 
       // Guard progress listener (and pause/stop save paths) before mutating
       // current-episode state. Without this, awaited work below can yield to
@@ -1247,8 +1250,14 @@ class AudioPlayerController extends _$AudioPlayerController
   }
 
   /// Returns true if the specified URL is currently loaded (playing or paused).
-  bool isLoaded(String url) {
-    return _currentUrl == url;
+  ///
+  /// Pass [episodeId] to ask about one episode row: two rows can share an
+  /// audio URL, and resuming the loaded one would record the listen under
+  /// the other row.
+  bool isLoaded(String url, {int? episodeId}) {
+    if (_currentUrl != url) return false;
+    final loadedId = _currentEpisodeId;
+    return episodeId == null || loadedId == null || loadedId == episodeId;
   }
 
   /// Seeks the now-playing episode to [position].

@@ -565,7 +565,7 @@ class _LoadedAudioPlayerController extends AudioPlayerController {
   PlaybackState build() => const PlaybackState.paused(episodeUrl: _audioUrl);
 
   @override
-  bool isLoaded(String url) => url == _audioUrl;
+  bool isLoaded(String url, {int? episodeId}) => url == _audioUrl;
 
   @override
   Future<void> resume() async => resumed = true;
