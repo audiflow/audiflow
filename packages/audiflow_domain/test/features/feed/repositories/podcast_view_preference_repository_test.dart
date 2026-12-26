@@ -28,9 +28,10 @@ void main() {
 
   group('getPreference', () {
     test('returns defaults for non-existent podcast', () async {
-      final pref = await repository.getPreference(1);
+      // Not among the podcasts seeded in setUp.
+      final pref = await repository.getPreference(999);
 
-      expect(pref.podcastId, 1);
+      expect(pref.podcastId, 999);
       expect(pref.viewMode, PodcastViewMode.episodes);
       expect(pref.episodeFilter, EpisodeFilter.all);
       expect(pref.episodeSortOrder, SortOrder.descending);
