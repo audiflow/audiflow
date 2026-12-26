@@ -21,7 +21,6 @@ Future<Isar> openTestIsar(List<CollectionSchema<dynamic>> schemas) async {
       SubscriptionSchema,
       PlaybackHistorySchema,
       PodcastUserStateSchema,
-      QueueEntrySchema,
       StationStateSchema,
       StationMemberSchema,
       SyncedSettingSchema,

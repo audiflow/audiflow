@@ -111,18 +111,6 @@ void main() {
             ..listenedMs = 5000,
         ],
     );
-    await target.queueEntrys.putAll([
-      QueueEntry()
-        ..entryId = 'q1'
-        ..episodeKey = 'ek'
-        ..rank = 'a'
-        ..rankHlc = hlc(105),
-      QueueEntry()
-        ..entryId = 'q2'
-        ..episodeKey = 'ek'
-        ..deleted = true
-        ..deletedHlc = hlc(106),
-    ]);
     await target.stationStates.put(
       StationState()
         ..stationId = 's1'
@@ -165,8 +153,6 @@ void main() {
     check(episode.positionMs).equals(1200);
     check(episode.favoritedAt!.toUtc()).equals(DateTime.utc(2026, 1, 2));
     check(episode.counters.single.playCount).equals(3);
-    // The queue stays on the device it was made on.
-    check(await isar.queueEntrys.count()).equals(0);
     check(
       (await isar.stationStates.getByStationId('s1'))!.name,
     ).equals('Morning');
@@ -210,8 +196,10 @@ void main() {
     check(episode.positionMs).equals(61000);
     check(episode.counters.single.deviceId).equals('device-a');
     check(episode.counters.single.listenedMs).equals(120000);
-    // The file holds a queue, which now stays on the device that wrote it.
-    check(await isar.queueEntrys.count()).equals(0);
+    // The file holds a queue, which now stays on the device that wrote it:
+    // it is dropped, not kept as fields this version does not know.
+    check(await isar.opaqueFields.count()).equals(0);
+    check(await isar.queueItems.count()).equals(0);
     check(
       (await isar.stationStates.getByStationId('s1'))!.name,
     ).equals('Morning');
@@ -646,7 +634,8 @@ void main() {
 
     await merger().merge(file);
 
-    check(await isar.queueEntrys.count()).equals(0);
+    check(await isar.opaqueFields.count()).equals(0);
+    check(await isar.queueItems.count()).equals(0);
   });
 
   test('a new row missing a required field is damaged', () async {

@@ -196,16 +196,6 @@ void main() {
                 ..playCount = 2,
             ],
         );
-        await isar.queueEntrys.putAll([
-          QueueEntry()
-            ..entryId = 'q1'
-            ..episodeKey = 'ek',
-          QueueEntry()
-            ..entryId = 'q2'
-            ..episodeKey = 'ek'
-            ..deleted = true
-            ..deletedHlc = 10,
-        ]);
         await isar.stationStates.put(StationState()..stationId = 's1');
         await isar.stationMembers.put(
           StationMember()

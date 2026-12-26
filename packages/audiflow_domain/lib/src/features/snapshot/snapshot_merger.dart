@@ -6,7 +6,6 @@ import '../user_state/models/episode_user_state.dart';
 import '../user_state/models/hlc.dart';
 import '../user_state/models/outbox_op.dart';
 import '../user_state/models/podcast_user_state.dart';
-import '../user_state/models/queue_entry.dart';
 import '../user_state/models/station_state.dart';
 import '../user_state/models/sync_meta.dart';
 import '../user_state/models/synced_setting.dart';
@@ -195,16 +194,6 @@ class _MergeRun {
         );
       case 'episodeCounter':
         await _mergeCounter(key, decoded);
-      case 'queueEntry':
-        await _merge(
-          UserStateEntities.queueEntry,
-          key,
-          decoded,
-          find: _isar.queueEntrys.getByEntryId,
-          create: () => QueueEntry()..entryId = key,
-          put: _isar.queueEntrys.put,
-          isSet: true,
-        );
       case 'station':
         await _merge(
           UserStateEntities.station,

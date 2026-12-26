@@ -28,7 +28,6 @@ import '../../features/transcript/models/episode_transcript.dart';
 import '../../features/transcript/models/transcript_segment_table.dart';
 import '../../features/user_state/models/episode_user_state.dart';
 import '../../features/user_state/models/podcast_user_state.dart';
-import '../../features/user_state/models/queue_entry.dart';
 import '../../features/user_state/models/station_state.dart';
 import '../../features/user_state/models/outbox_op.dart';
 import '../../features/user_state/models/sync_key_alias.dart';
@@ -64,7 +63,6 @@ const List<CollectionSchema<dynamic>> isarSchemas = [
   SyncMetaSchema,
   EpisodeUserStateSchema,
   PodcastUserStateSchema,
-  QueueEntrySchema,
   StationStateSchema,
   StationMemberSchema,
   SyncedSettingSchema,

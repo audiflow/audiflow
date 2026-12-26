@@ -1,7 +1,5 @@
 import 'package:isar_community/isar.dart';
 
-import '../feed/models/episode.dart';
-import '../queue/models/queue_item.dart';
 import '../station/models/station.dart';
 import '../station/models/station_duration_filter.dart';
 import '../station/models/station_episode.dart';
@@ -9,10 +7,7 @@ import '../station/models/station_podcast.dart';
 import '../subscription/models/subscriptions.dart';
 import '../subscription/services/feed_placeholder_id.dart';
 import '../user_state/models/podcast_user_state.dart';
-import '../user_state/models/queue_entry.dart';
 import '../user_state/models/station_state.dart';
-import '../user_state/models/sync_meta.dart';
-import '../user_state/services/queue_entry_access.dart' show positionForRank;
 import 'snapshot_merger.dart';
 
 /// What [RestoreProjector.projectLibrary] leaves for the caller to finish.
@@ -28,7 +23,8 @@ class RestoreProjection {
 }
 
 /// Projects merged user state back onto the rows the app reads:
-/// `Subscription`, `Station`, `StationPodcast`, and `QueueItem`.
+/// `Subscription`, `Station`, and `StationPodcast`. The queue stays on the
+/// device, so a restore leaves it as it is.
 ///
 /// After [SnapshotMerger.merge] only the keyed state holds the backup. The
 /// rows are written directly instead of through the datasources, because
@@ -54,104 +50,8 @@ class RestoreProjector {
     return _isar.writeTxn(() async {
       final feedUrls = await _projectSubscriptions(podcastInfo, at);
       final stationIds = await _projectStations(at);
-      // Set with the library, cleared by a queue projection that leaves
-      // nothing out: a queue step that fails or never runs (app killed
-      // during the feed refetch) is then retried by the next feed sync.
-      final meta = await _isar.syncMetas.get(SyncMeta.singletonId);
-      if (meta != null && !meta.queueProjectionPending) {
-        await _isar.syncMetas.put(meta..queueProjectionPending = true);
-      }
       return RestoreProjection(feedUrls: feedUrls, stationIds: stationIds);
     });
-  }
-
-  /// Projects the queue in its own write transaction, and returns how many
-  /// entries it left out.
-  ///
-  /// Run after the feeds are fetched: an entry names its episode by key,
-  /// which an episode gets only from a feed parse. Entries whose episode
-  /// is not here yet are left out, and [SyncMeta.queueProjectionPending]
-  /// asks the next feed sync to run [projectQueueIfPending].
-  Future<int> projectQueue() => _isar.writeTxn(() async {
-    var skipped = 0;
-    final entries = await _isar.queueEntrys.where().findAll();
-    final removed = {
-      for (final e in entries)
-        if (e.deleted) e.entryId,
-    };
-    final live = entries.where((e) => !e.deleted).toList()..sort(_byRank);
-    final items = await _isar.queueItems.where().sortByPosition().findAll();
-    final byEntry = {
-      for (final item in items)
-        if (item.entryId != null) item.entryId!: item,
-    };
-    final before = {for (final item in items) item.id: _describeItem(item)};
-
-    final projected = <QueueItem>[];
-    final ranks = <String>[];
-    for (final entry in live) {
-      final episode = await _isar.episodes
-          .where()
-          .episodeKeyEqualTo(entry.episodeKey)
-          .findFirst();
-      if (episode == null) {
-        skipped++;
-        continue;
-      }
-      final existing = byEntry[entry.entryId];
-      final item = existing ?? (QueueItem()..entryId = entry.entryId);
-      item
-        ..episodeId = episode.id
-        ..isAdhoc = entry.isAdhoc
-        ..sourceContext = entry.sourceContext
-        ..addedAt = entry.addedAt ?? existing?.addedAt ?? DateTime.now();
-      projected.add(item);
-      ranks.add(entry.rank);
-    }
-    final kept = projected.toSet();
-    final leftovers = [
-      for (final item in items)
-        if (!kept.contains(item) && !removed.contains(item.entryId)) item,
-    ];
-    // Positions come from the ranks, not a fresh count: a later queue edit
-    // saves the edited item's rank from its position, so the two must stay
-    // in one number space or the next projection would undo the edit. Ties
-    // (equal ranks from two devices) and ranks of another form take the
-    // next free position.
-    var last = -1;
-    for (var i = 0; i < projected.length; i++) {
-      var position = positionForRank(ranks[i]) ?? last + 1;
-      if (position <= last) position = last + 1;
-      projected[i].position = position;
-      last = position;
-    }
-    for (final item in leftovers) {
-      item.position = ++last;
-    }
-    final ordered = [...projected, ...leftovers];
-
-    await _isar.queueItems.deleteAll([
-      for (final item in items)
-        if (removed.contains(item.entryId)) item.id,
-    ]);
-    await _isar.queueItems.putAll([
-      for (final item in ordered)
-        if (before[item.id] != _describeItem(item)) item,
-    ]);
-    final meta = await _isar.syncMetas.get(SyncMeta.singletonId);
-    final pending = 0 < skipped;
-    if (meta != null && meta.queueProjectionPending != pending) {
-      await _isar.syncMetas.put(meta..queueProjectionPending = pending);
-    }
-    return skipped;
-  });
-
-  /// Runs [projectQueue] again when a restore left entries out, so they
-  /// appear once a later feed sync brings their episodes.
-  Future<void> projectQueueIfPending() async {
-    final meta = await _isar.syncMetas.get(SyncMeta.singletonId);
-    if (meta == null || !meta.queueProjectionPending) return;
-    await projectQueue();
   }
 
   Future<List<String>> _projectSubscriptions(
@@ -389,11 +289,6 @@ class RestoreProjector {
       ..lastPlayedAt = state.lastPlayedAt;
   }
 
-  static int _byRank(QueueEntry a, QueueEntry b) {
-    final byRank = a.rank.compareTo(b.rank);
-    return byRank != 0 ? byRank : a.entryId.compareTo(b.entryId);
-  }
-
   // Each describes the fields this class writes, so a row is put only when
   // one of them changed. Times compare as instants: Isar reads them back
   // in local time.
@@ -411,10 +306,6 @@ class RestoreProjector {
 
   static String _describeLink(StationPodcast l) =>
       '${l.episodeLimit}|${l.sortOrder}';
-
-  static String _describeItem(QueueItem q) =>
-      '${q.episodeId}|${q.position}|${q.entryId}|${q.isAdhoc}|'
-      '${q.sourceContext}|${_micros(q.addedAt)}';
 
   static int? _micros(DateTime? t) => t?.microsecondsSinceEpoch;
 }

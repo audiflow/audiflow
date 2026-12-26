@@ -169,58 +169,6 @@ void main() {
       }).deepEquals({'d1': 500, 'd2': 700});
     });
 
-    test('moves queue entries and records the alias', () async {
-      await put(_state('foreign')..positionMs = 1);
-      await isar.writeTxn(
-        () => isar.queueEntrys.put(
-          QueueEntry()
-            ..entryId = 'q1'
-            ..episodeKey = 'foreign'
-            ..rank = 'a'
-            ..addedAt = DateTime.utc(2026),
-        ),
-      );
-
-      final result = await reconciler.reconcile();
-
-      check(result.queueChanged).isTrue();
-      // Kept until the queue is projected again, in case that fails.
-      check(
-        (await isar.syncMetas.get(
-          SyncMeta.singletonId,
-        ))?.queueProjectionPending,
-      ).equals(true);
-      check(
-        (await isar.queueEntrys.getByEntryId('q1'))?.episodeKey,
-      ).equals('local');
-      check(
-        (await isar.syncKeyAlias.getByKindForeignKey(
-          SyncKeyAlias.episode,
-          'foreign',
-        ))?.localKey,
-      ).equals('local');
-    });
-
-    test('a later queue entry under the old key is moved too', () async {
-      await put(_state('foreign'));
-      await reconciler.reconcile();
-      await isar.writeTxn(
-        () => isar.queueEntrys.put(
-          QueueEntry()
-            ..entryId = 'q2'
-            ..episodeKey = 'foreign'
-            ..rank = 'b'
-            ..addedAt = DateTime.utc(2026),
-        ),
-      );
-
-      await reconciler.reconcile(episodeKeys: {});
-
-      check(
-        (await isar.queueEntrys.getByEntryId('q2'))?.episodeKey,
-      ).equals('local');
-    });
-
     test('leaves a row whose episode is not in the catalog', () async {
       await put(_state('unknown', guid: 'g9', audioUrl: 'https://x/9.mp3'));
 

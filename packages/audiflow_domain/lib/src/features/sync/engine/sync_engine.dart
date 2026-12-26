@@ -117,7 +117,6 @@ class SyncEngine {
       UserStateEntities.playOrder,
       UserStateEntities.episode,
       UserStateEntities.episodeCounter,
-      UserStateEntities.queueEntry,
       UserStateEntities.station,
       UserStateEntities.stationMember,
       UserStateEntities.setting,
@@ -860,11 +859,6 @@ class SyncEngine {
       if (projection.feedUrls.isNotEmpty) {
         unawaited(_fetchFeeds(projection.feedUrls));
       }
-    }
-    if (library ||
-        joined.queueChanged ||
-        sections.containsKey(UserStateEntities.queueEntry.name)) {
-      await projector.projectQueue();
     }
     // A joined episode's favorite or completion now counts for its local
     // row, which station filters read.

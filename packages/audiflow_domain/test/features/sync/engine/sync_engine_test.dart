@@ -113,19 +113,15 @@ class _Device {
   Future<bool?> subscribed(String key) async =>
       (await isar.podcastUserStates.getByPodcastKey(key))?.subscribed;
 
-  Future<void> enqueue(String entryId, String episodeKey) =>
-      _store.write((txn) async {
-        final entry = QueueEntry()
-          ..entryId = entryId
-          ..episodeKey = episodeKey
-          ..rank = 'a0'
-          ..rankHlc = txn.stamp.packed;
-        await isar.queueEntrys.put(entry);
-        txn.touch(UserStateEntities.queueEntry, entry);
-      });
+  Future<void> enqueue(int episodeId) => QueueLocalDatasource(isar).insert(
+    QueueItem()
+      ..episodeId = episodeId
+      ..position = 0
+      ..addedAt = DateTime.utc(2026),
+  );
 
-  Future<List<String>> queueEntryIds() async => [
-    for (final e in await isar.queueEntrys.where().findAll()) e.entryId,
+  Future<List<int>> queuedEpisodeIds() async => [
+    for (final q in await isar.queueItems.where().findAll()) q.episodeId,
   ];
 
   Future<int> outbox() => isar.outboxOps.count();
@@ -218,28 +214,28 @@ void main() {
     test(
       'a queue entry made before pairing does not reach the account',
       () async {
-        await a.enqueue('entry-a', 'ek1');
-        await b.enqueue('entry-b', 'ek2');
+        await a.enqueue(1);
+        await b.enqueue(2);
 
         await pair();
 
-        check(await b.queueEntryIds()).deepEquals(['entry-b']);
-        check(await a.queueEntryIds()).deepEquals(['entry-a']);
+        check(await b.queuedEpisodeIds()).deepEquals([2]);
+        check(await a.queuedEpisodeIds()).deepEquals([1]);
       },
     );
 
     test('a queue change while connected goes nowhere', () async {
       await pair();
 
-      await a.enqueue('entry-a', 'ek1');
+      await a.enqueue(1);
       await settle();
 
-      check(await b.queueEntryIds()).isEmpty();
+      check(await b.queuedEpisodeIds()).isEmpty();
       check(await a.outbox()).equals(0);
     });
 
     test('the snapshot a later device joins from holds no queue', () async {
-      await a.enqueue('entry-a', 'ek1');
+      await a.enqueue(1);
       await pair();
       await b.goOffline();
       final c = _Device('C', await openTestIsar(isarSchemas));
@@ -253,31 +249,21 @@ void main() {
       await settle();
       await c.engine?.settle();
 
-      check(await c.queueEntryIds()).isEmpty();
+      check(await c.queuedEpisodeIds()).isEmpty();
     });
 
     test('a queue entry from an older app is not merged', () async {
       await pair();
-      // An older app still sends its queue: a row the way its exporter
-      // wrote one, every field with its clock.
-      final entry = QueueEntry()
-        ..entryId = 'entry-old'
-        ..episodeKey = 'ek1'
-        ..rank = 'a0'
-        ..rankHlc = 1;
-      final spec = UserStateEntities.queueEntry;
-      final w = ProtoWriter();
-      for (final field in spec.fields) {
-        w.writeBytes(
-          field.id,
-          encodeValue(field.value(entry), hlc: field.hlc?.call(entry)),
-        );
-      }
+      // A 2.4 app still sends its queue: a row the way its exporter wrote
+      // one (field 1 the episode key, field 2 the rank with its clock).
+      final w = ProtoWriter()
+        ..writeBytes(1, encodeValue('ek1'))
+        ..writeBytes(2, encodeValue('a0', hlc: 1));
       final rows = [SnapshotRow('entry-old', w.takeBytes())];
       final frame = SyncFrame(
         historyId: (await b.meta()).historyId,
         deviceId: 'device-old',
-        sections: {UserStateEntities.queueEntry.name: rows},
+        sections: {'queueEntry': rows},
       );
       final dataKey = b.session.dataKey!;
       final blob = await SyncCipher(credentials.accountId).seal(
@@ -290,7 +276,9 @@ void main() {
       relay.inject(credentials.accountIdText, 'device-old', blob);
       await settle();
 
-      check(await b.queueEntryIds()).isEmpty();
+      check(await b.queuedEpisodeIds()).isEmpty();
+      // Dropped, not kept as fields of an entity this version does not know.
+      check(await b.isar.opaqueFields.count()).equals(0);
     });
   });
 

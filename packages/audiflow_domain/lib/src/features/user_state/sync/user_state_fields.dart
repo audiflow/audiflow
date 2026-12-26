@@ -1,7 +1,6 @@
 import '../../subscription/models/subscriptions.dart';
 import '../models/episode_user_state.dart';
 import '../models/podcast_user_state.dart';
-import '../models/queue_entry.dart';
 import '../models/station_state.dart';
 import '../models/synced_setting.dart';
 
@@ -114,11 +113,14 @@ typedef PlayOrderRow = ({String podcastKey, PlayOrderEntry entry});
 /// change or reuse an existing one.
 abstract final class UserStateEntities {
   /// Entities that stay on the device: never sent to other devices, never
-  /// in a backup or continuity snapshot, and ignored when one arrives
-  /// (older apps still carry them). Each device's queue is its own: two
-  /// devices editing one queue at once cannot merge into anything the
-  /// listener meant (decided 2026-12-02).
-  static final Set<String> deviceLocal = {queueEntry.name};
+  /// in a backup or continuity snapshot, and ignored when one arrives.
+  /// Each device's queue is its own: two devices editing one queue at once
+  /// cannot merge into anything the listener meant (decided 2026-12-02).
+  ///
+  /// The queue's entity is gone (M7), but its name stays here: 2.4 apps and
+  /// their backups still carry `queueEntry` sections and ops, which would
+  /// otherwise be kept as unknown fields and sent on.
+  static const Set<String> deviceLocal = {'queueEntry'};
 
   static final podcast =
       EntitySpec<PodcastUserState>('podcast', (r) => r.podcastKey, [
@@ -440,54 +442,6 @@ abstract final class UserStateEntities {
     ],
   );
 
-  static final queueEntry =
-      EntitySpec<QueueEntry>('queueEntry', (r) => r.entryId, [
-        FieldSpec(
-          1,
-          'episodeKey',
-          (r) => r.episodeKey,
-          set: (r, v) => r.episodeKey = _as(v),
-        ),
-        FieldSpec(
-          2,
-          'rank',
-          (r) => r.rank,
-          set: (r, v) => r.rank = _as(v),
-          hlc: (r) => r.rankHlc,
-          setHlc: (r, h) => r.rankHlc = h,
-        ),
-        FieldSpec(
-          3,
-          'isAdhoc',
-          (r) => r.isAdhoc,
-          set: (r, v) => r.isAdhoc = _as(v),
-          hlc: (r) => r.isAdhocHlc,
-          setHlc: (r, h) => r.isAdhocHlc = h,
-        ),
-        FieldSpec(
-          4,
-          'sourceContext',
-          (r) => r.sourceContext,
-          set: (r, v) => r.sourceContext = _as(v),
-          hlc: (r) => r.sourceContextHlc,
-          setHlc: (r, h) => r.sourceContextHlc = h,
-        ),
-        FieldSpec(
-          5,
-          'addedAt',
-          (r) => r.addedAt,
-          set: (r, v) => r.addedAt = _as(v),
-        ),
-        FieldSpec(
-          6,
-          'deleted',
-          (r) => r.deleted,
-          set: (r, v) => r.deleted = _as(v),
-          hlc: (r) => r.deletedHlc,
-          setHlc: (r, h) => r.deletedHlc = h,
-        ),
-      ]);
-
   static final station =
       EntitySpec<StationState>('station', (r) => r.stationId, [
         FieldSpec(
@@ -692,7 +646,6 @@ abstract final class UserStateEntities {
     _ids(playOrder),
     _ids(episode),
     _ids(episodeCounter),
-    _ids(queueEntry),
     _ids(station),
     _ids(stationMember),
     _ids(setting),
@@ -706,7 +659,6 @@ abstract final class UserStateEntities {
     _declared(playOrder),
     _declared(episode),
     _declared(episodeCounter),
-    _declared(queueEntry),
     _declared(station),
     _declared(stationMember),
     _declared(setting),
