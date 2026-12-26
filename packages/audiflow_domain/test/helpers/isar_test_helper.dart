@@ -106,6 +106,24 @@ Future<void> _keyEpisodeForTest(Isar isar, int episodeId) async {
   await keyCatalogForTest(isar);
 }
 
+/// Puts a keyed podcast under each of [podcastIds], for tests that address
+/// per-podcast preferences by podcast id alone.
+Future<void> putKeyedPodcastsForTest(Isar isar, List<int> podcastIds) async {
+  await isar.writeTxn(
+    () => isar.subscriptions.putAll([
+      for (final id in podcastIds)
+        Subscription()
+          ..id = id
+          ..itunesId = 'podcast-$id'
+          ..feedUrl = 'https://example.com/podcast-$id.xml'
+          ..title = 'Podcast $id'
+          ..artistName = 'Artist'
+          ..subscribedAt = DateTime(2026),
+    ]),
+  );
+  await keyCatalogForTest(isar);
+}
+
 /// Puts one keyed podcast with a keyed episode under each of [episodeIds],
 /// for tests that address playback state by episode id alone.
 Future<void> putKeyedEpisodesForTest(Isar isar, List<int> episodeIds) async {

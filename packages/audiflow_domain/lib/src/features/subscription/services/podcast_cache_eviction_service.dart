@@ -3,7 +3,6 @@ import 'package:logger/logger.dart';
 
 import '../../download/models/download_task.dart';
 import '../../feed/models/episode.dart';
-import '../../feed/models/podcast_view_preference.dart';
 import '../../feed/models/smart_playlist_groups.dart';
 import '../../feed/models/smart_playlists.dart';
 import '../../player/models/playback_history.dart';
@@ -17,7 +16,7 @@ import '../../user_state/services/user_state_store.dart';
 /// Cached subscriptions are created when users visit non-subscribed
 /// podcasts, and when they unsubscribe. This service removes entries that
 /// haven't been accessed recently and hold no playback history, cascading
-/// deletes to episodes, smart playlists, groups, and view preferences.
+/// deletes to episodes, smart playlists, and groups.
 class PodcastCacheEvictionService {
   PodcastCacheEvictionService({
     required SubscriptionRepository subscriptionRepository,
@@ -155,12 +154,6 @@ class PodcastCacheEvictionService {
 
       // Delete episodes
       await _isar.episodes.filter().podcastIdEqualTo(id).deleteAll();
-
-      // Delete view preferences
-      await _isar.podcastViewPreferences
-          .filter()
-          .podcastIdEqualTo(id)
-          .deleteAll();
 
       // Delete smart playlist groups
       await _isar.smartPlaylistGroupEntitys

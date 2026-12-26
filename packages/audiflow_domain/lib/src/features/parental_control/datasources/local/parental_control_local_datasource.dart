@@ -89,10 +89,6 @@ class ParentalControlLocalDataSource {
   Stream<bool> watchHideExplicit(int itunesId) {
     return watchQuery<bool>(
       triggers: [
-        _isar.podcastParentalFlags
-            .filter()
-            .itunesIdEqualTo(itunesId)
-            .watchLazy(),
         _isar.podcastUserStates.watchLazy(),
         _isar.subscriptions.where().idEqualTo(itunesId).watchLazy(),
       ],

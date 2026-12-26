@@ -17,6 +17,8 @@ void main() {
   setUp(() async {
     isar = await openTestIsar([PodcastViewPreferenceSchema]);
     datasource = PodcastViewPreferenceLocalDatasource(isar);
+    // Preferences are kept only for podcasts with a stable key.
+    await putKeyedPodcastsForTest(isar, [1, 2, 42]);
     repository = PodcastViewPreferenceRepositoryImpl(datasource);
   });
 

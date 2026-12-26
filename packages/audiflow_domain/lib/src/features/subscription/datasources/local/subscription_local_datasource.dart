@@ -240,11 +240,7 @@ class SubscriptionLocalDatasource {
   }
 
   /// Returns a subscription by its database ID, or null if not found.
-  Future<Subscription?> getById(int id) async {
-    final sub = await _isar.subscriptions.get(id);
-    if (sub != null) await _podcastState.compareSubscription(sub);
-    return sub;
-  }
+  Future<Subscription?> getById(int id) => _isar.subscriptions.get(id);
 
   /// Returns subscriptions by their database IDs.
   ///
