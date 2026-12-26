@@ -161,21 +161,20 @@ class EpisodeUserStateAccess {
     return result;
   }
 
-  /// The rows of [legacy] whose episode is in the catalog without a stable
-  /// key: the pre-sync state such an episode still reads (#838). Rows of
-  /// keyed episodes were copied into their state rows when keyed.
-  Future<List<PlaybackHistory>> unkeyedLegacy(
-    List<PlaybackHistory> legacy,
-  ) async {
-    if (legacy.isEmpty) return const [];
-    final episodes = await _isar.episodes.getAll([
-      for (final h in legacy) h.episodeId,
-    ]);
-    return [
-      for (var i = 0; i < legacy.length; i++)
-        if (episodes[i] case final episode? when episode.episodeKey == null)
-          legacy[i],
-    ];
+  /// The pre-sync rows of catalog episodes without a stable key: the
+  /// state such an episode still reads (#838).
+  ///
+  /// Starts from the unkeyed episodes rather than the rows: rows of keyed
+  /// episodes stay until #838 but were copied into state rows when keyed,
+  /// and once every podcast is keyed this is one empty index lookup.
+  Future<List<PlaybackHistory>> unkeyedLegacy() async {
+    final ids = await _isar.episodes
+        .where()
+        .episodeKeyIsNull()
+        .idProperty()
+        .findAll();
+    if (ids.isEmpty) return const [];
+    return [...(await _isar.playbackHistorys.getAllByEpisodeId(ids)).nonNulls];
   }
 
   Future<Map<String, Episode>> _episodesByKey(Iterable<String> keys) async {

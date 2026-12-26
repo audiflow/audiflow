@@ -267,18 +267,13 @@ class PlaybackHistoryLocalDatasource {
         .findAll();
     // Episodes not keyed yet still keep their state in pre-sync rows
     // (#838).
-    final legacy = await _isar.playbackHistorys
-        .filter()
-        .completedAtIsNotNull()
-        .and()
-        .completedAtLessThan(time, include: true)
-        .and()
-        .isReplayingEqualTo(false)
-        .findAll();
-    return [
-      ...await _access.resolve(states),
-      ...await _access.unkeyedLegacy(legacy),
+    final legacy = [
+      for (final h in await _access.unkeyedLegacy())
+        if (h.completedAt case final at?
+            when h.isListenFinished && !time.isBefore(at))
+          h,
     ];
+    return [...await _access.resolve(states), ...legacy];
   }
 
   /// Returns episodes that are in progress: started, and their current
@@ -294,17 +289,11 @@ class PlaybackHistoryLocalDatasource {
 
   Future<List<PlaybackHistory>> _inProgress(int limit) async {
     // Episodes not keyed yet still keep their state in pre-sync rows
-    // (#838). Only rows left from before 2.4 or written before the first
-    // feed parse match, so they are read whole.
-    final legacy = await _access.unkeyedLegacy(
-      await _isar.playbackHistorys
-          .filter()
-          .positionMsGreaterThan(0)
-          .and()
-          .group((q) => q.completedAtIsNull().or().isReplayingEqualTo(true))
-          .sortByLastPlayedAtDesc()
-          .findAll(),
-    );
+    // (#838); there are none once every podcast is keyed.
+    final legacy = [
+      for (final h in await _access.unkeyedLegacy())
+        if (h.isInProgress) h,
+    ]..sort(_byLastPlayedDesc);
     // Mirrors [PlaybackHistoryStatus.isInProgress]. Read newest first in
     // pages, since rows whose episode is missing are dropped only after
     // resolving; reading stops once [limit] visible rows are known.
@@ -331,6 +320,13 @@ class PlaybackHistoryLocalDatasource {
         return resolved.take(limit).toList();
       }
     }
+  }
+
+  /// Newest first, null last; ties by episode id so the order is stable.
+  static int _byLastPlayedDesc(PlaybackHistory a, PlaybackHistory b) {
+    if (_isNewer(a.lastPlayedAt, b.lastPlayedAt)) return -1;
+    if (_isNewer(b.lastPlayedAt, a.lastPlayedAt)) return 1;
+    return a.episodeId.compareTo(b.episodeId);
   }
 
   /// Merges two lists sorted by lastPlayedAt descending (null last),

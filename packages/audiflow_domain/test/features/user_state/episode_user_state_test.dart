@@ -285,6 +285,54 @@ void main() {
       ).deepEquals([plain.id, keyed.id]);
     });
 
+    test('limit to the newest row across both sources', () async {
+      final keyedSub = await putPodcast();
+      final keyed = await putEpisode(keyedSub, 'k');
+      final plainSub = await putPodcast(podcastKey: null);
+      final plain = await putEpisode(plainSub, 'p', keyed: false);
+      final older = await putEpisode(plainSub, 'o', keyed: false);
+      await history.updateProgress(episodeId: keyed.id, positionMs: 1000);
+      await putLegacy(plain.id, lastPlayedAt: DateTime(2030));
+      await putLegacy(older.id, lastPlayedAt: DateTime(2020));
+      // Copied when keyed, so not read even though it is the newest.
+      await putLegacy(keyed.id, lastPlayedAt: DateTime(2040));
+
+      check((await history.getLastPlayed())?.episodeId).equals(plain.id);
+      check([
+        for (final h in await history.getInProgress(limit: 2)) h.episodeId,
+      ]).deepEquals([plain.id, keyed.id]);
+    });
+
+    test('finished before a time include unkeyed pre-sync rows', () async {
+      final keyedSub = await putPodcast();
+      final keyed = await putEpisode(keyedSub, 'k');
+      final plainSub = await putPodcast(podcastKey: null);
+      final done = await putEpisode(plainSub, 'd', keyed: false);
+      final later = await putEpisode(plainSub, 'l', keyed: false);
+      final replaying = await putEpisode(plainSub, 'r', keyed: false);
+      await isar.writeTxn(
+        () => isar.playbackHistorys.putAll([
+          PlaybackHistory()
+            ..episodeId = done.id
+            ..completedAt = DateTime(2026, 1),
+          PlaybackHistory()
+            ..episodeId = later.id
+            ..completedAt = DateTime(2026, 6),
+          PlaybackHistory()
+            ..episodeId = replaying.id
+            ..completedAt = DateTime(2026, 1)
+            ..isReplaying = true,
+          PlaybackHistory()
+            ..episodeId = keyed.id
+            ..completedAt = DateTime(2026, 1),
+        ]),
+      );
+
+      final finished = await history.getFinishedBefore(DateTime(2026, 3));
+
+      check([for (final h in finished) h.episodeId]).deepEquals([done.id]);
+    });
+
     test('order pre-sync rows among keyed state', () async {
       final keyedSub = await putPodcast();
       final plainSub = await putPodcast(podcastKey: null);
