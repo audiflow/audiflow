@@ -105,14 +105,42 @@ void main() {
     return (sub: sub, played: played, liked: liked);
   }
 
-  /// What a launch of this version does with the database it finds.
-  Future<void> launch(Subscription sub) async {
+  /// The launch steps that run before the first feed parse.
+  Future<void> migrate() async {
     await DataMigrationRunner(isar, steps: dataMigrationSteps).run();
     await SyncedSettingsStore(
       SharedPreferencesDataSource(prefs),
       isar: isar,
     ).copyFromPreferences(prefs.getKeys());
+  }
+
+  /// What a launch of this version does with the database it finds.
+  Future<void> launch(Subscription sub) async {
+    await migrate();
     await SubscriptionLocalDatasource(isar).assignStableKeys(sub.id);
+  }
+
+  /// The user changes [changeAll] makes, through the app's own write paths.
+  Future<void> changeAll({
+    required Subscription sub,
+    required Episode played,
+    required Episode liked,
+  }) async {
+    final playback = PlaybackHistoryLocalDatasource(isar);
+    await playback.updateProgress(episodeId: played.id, positionMs: 42000);
+    await playback.markCompleted(liked.id);
+    final favorites = EpisodeFavoriteRepositoryImpl(
+      isar: isar,
+      reconcilerService: StationReconcilerService(isar: isar),
+    );
+    await favorites.toggleFavorite(played.id);
+    await favorites.toggleFavorite(liked.id);
+    final playOrders = PlayOrderPreferenceLocalDatasource(isar);
+    await playOrders.setPodcastPlayOrder(sub.id, 'newestFirst');
+    await playOrders.setPlaylistPlayOrder(sub.id, 'pl', 'oldestFirst');
+    await PodcastAudioPreferenceLocalDatasource(
+      isar,
+    ).upsert(sub.id, speed: 1.75, skipSilence: true, voiceBoost: false);
   }
 
   AppSettingsRepositoryImpl settings() =>
@@ -193,6 +221,94 @@ void main() {
     check(
       (await isar.syncMetas.get(SyncMeta.singletonId))?.schemaVersion,
     ).equals(dataMigrationSteps.last.version);
+  });
+
+  test('changes made before the first feed parse are kept', () async {
+    final (:sub, :played, :liked) = await seed23();
+    await migrate();
+    final playback = PlaybackHistoryLocalDatasource(isar);
+    final podcasts = PodcastUserStateAccess(isar);
+    // Until a feed parse keys the podcast, the app shows what 2.3 recorded.
+    check((await playback.getByEpisodeId(played.id))?.positionMs).equals(9000);
+    check([
+      for (final h in await playback.getInProgress()) h.episodeId,
+    ]).deepEquals([played.id]);
+    check((await podcasts.view(sub.id))?.viewMode).equals('seasons');
+
+    await changeAll(sub: sub, played: played, liked: liked);
+
+    // The changes show before keying, as on 2.4.
+    final episodes = EpisodeUserStateAccess(isar);
+    check((await playback.getByEpisodeId(played.id))?.positionMs).equals(42000);
+    check(
+      (await playback.getByEpisodeIds([liked.id]))[liked.id]?.completedAt,
+    ).isNotNull();
+    check(
+      await episodes.isFavorited((await isar.episodes.get(played.id))!),
+    ).isTrue();
+    check(
+      await episodes.isFavorited((await isar.episodes.get(liked.id))!),
+    ).isFalse();
+    check((await podcasts.view(sub.id))?.autoPlayOrder).equals('newestFirst');
+    check((await podcasts.audio(sub.id))?.speed).equals(1.75);
+    check(await podcasts.playOrder(sub.id, 'pl')).equals('oldestFirst');
+
+    await SubscriptionLocalDatasource(isar).assignStableKeys(sub.id);
+
+    // Keying copies them into the user state, which sync sends.
+    Future<EpisodeUserState> stateOf(Episode e) async {
+      final key = (await isar.episodes.get(e.id))!.episodeKey!;
+      return (await isar.episodeUserStates.getByEpisodeKey(key))!;
+    }
+
+    final playedState = await stateOf(played);
+    check(playedState.positionMs).equals(42000);
+    check(playedState.favoritedAt).isNotNull();
+    final likedState = await stateOf(liked);
+    check(likedState.completedAt).isNotNull();
+    check(likedState.favoritedAt).isNull();
+    final podcastKey = (await isar.subscriptions.get(sub.id))!.podcastKey!;
+    final podcastState = (await isar.podcastUserStates.getByPodcastKey(
+      podcastKey,
+    ))!;
+    check(podcastState.viewMode).equals('seasons');
+    check(podcastState.autoPlayOrder).equals('newestFirst');
+    check(podcastState.speed).equals(1.75);
+    check([
+      for (final e in podcastState.playOrders)
+        if (e.playlistId == 'pl' && e.groupId == null) e.order,
+    ]).deepEquals(['oldestFirst']);
+  });
+
+  test('changes to keyed items leave the pre-sync storage alone', () async {
+    final (:sub, :played, :liked) = await seed23();
+    await launch(sub);
+
+    await changeAll(sub: sub, played: played, liked: liked);
+
+    check(
+      (await isar.playbackHistorys.getByEpisodeId(played.id))?.positionMs,
+    ).equals(9000);
+    check(await isar.playbackHistorys.getByEpisodeId(liked.id)).isNull();
+    check((await isar.episodes.get(played.id))?.isFavorited).equals(false);
+    check((await isar.episodes.get(liked.id))?.isFavorited).equals(true);
+    final view = await isar.podcastViewPreferences.getByPodcastId(sub.id);
+    check(view?.autoPlayOrder).equals('oldestFirst');
+    check(
+      (await isar.podcastAudioPreferences.getByPodcastId(sub.id))?.speed,
+    ).equals(1.25);
+    check(
+      (await isar.smartPlaylistUserPreferences.getByPodcastIdPlaylistId(
+        sub.id,
+        'pl',
+      ))?.autoPlayOrder,
+    ).equals('newestFirst');
+    // The changes themselves are in the user state.
+    check(
+      (await PlaybackHistoryLocalDatasource(
+        isar,
+      ).getByEpisodeId(played.id))?.positionMs,
+    ).equals(42000);
   });
 
   test('a device that stopped before the queue step moves past it', () async {

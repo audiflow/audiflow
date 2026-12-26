@@ -102,6 +102,13 @@ void main() {
     });
   }
 
+  Future<void> createViewPreference(int podcastId) async {
+    final pref = PodcastViewPreference()..podcastId = podcastId;
+    await isar.writeTxn(() async {
+      await isar.podcastViewPreferences.put(pref);
+    });
+  }
+
   group('evict', () {
     test('returns 0 when no cached subscriptions exist', () async {
       service = PodcastCacheEvictionService(
@@ -340,6 +347,26 @@ void main() {
           .findAll();
       expect(playlists, isEmpty);
       expect(groups, isEmpty);
+    });
+
+    test('cascades deletes to view preferences', () async {
+      final staleDate = DateTime.now().subtract(const Duration(days: 10));
+      final sub = await createCached('stale', lastAccessedAt: staleDate);
+      await createViewPreference(sub.id);
+
+      service = PodcastCacheEvictionService(
+        subscriptionRepository: subscriptionRepo,
+        isar: isar,
+        logger: logger,
+      );
+
+      await service.evict();
+
+      final prefs = await isar.podcastViewPreferences
+          .filter()
+          .podcastIdEqualTo(sub.id)
+          .findAll();
+      expect(prefs, isEmpty);
     });
 
     test('does not evict real subscriptions', () async {

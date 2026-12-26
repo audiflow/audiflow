@@ -42,8 +42,7 @@ class EpisodeFavoriteRepositoryImpl implements EpisodeFavoriteRepository {
       if (episode == null) return false;
       final access = EpisodeUserStateAccess(_isar);
       final favorited = !await access.isFavorited(episode);
-      // An episode without a stable key has nowhere to keep the favorite
-      // until a feed parse keys it.
+      // False only when the episode's podcast row is gone underneath.
       return access.saveFavorite(
         episode,
         favorited ? DateTime.now() : null,

@@ -178,15 +178,14 @@ void main() {
 
     test('assigning the key switches to keyed state already stored', () async {
       final sub = await putPodcast(podcastKey: null);
-      // A pre-sync row, not read before keying and beaten by the keyed
-      // state then.
-      await isar.writeTxn(
-        () => isar.podcastViewPreferences.put(
-          PodcastViewPreference()
-            ..podcastId = sub.id
-            ..viewMode = 'seasons',
-        ),
+      // Pre-sync rows, read until keying and beaten by the keyed state
+      // then.
+      await views.upsertPreference(
+        PodcastViewPreference()
+          ..podcastId = sub.id
+          ..viewMode = 'seasons',
       );
+      await parental.setHideExplicit(itunesId: sub.id, hide: false);
       // Keyed state that is already there, for example from another device.
       await isar.writeTxn(
         () => isar.podcastUserStates.put(
@@ -209,7 +208,9 @@ void main() {
       await view.waitFor(2);
       await hide.waitFor(2);
 
-      check(view.values.map((p) => p?.viewMode)).deepEquals([null, 'grid']);
+      check(
+        view.values.map((p) => p?.viewMode),
+      ).deepEquals(['seasons', 'grid']);
       check(hide.values).deepEquals([false, true]);
     });
   });
@@ -464,7 +465,7 @@ void main() {
     });
   });
 
-  test('a podcast without a key keeps no preferences until keyed', () async {
+  test('a podcast without a key stays on the pre-sync rows', () async {
     final sub = await putPodcast(podcastKey: null);
 
     await views.upsertPreference(
@@ -475,11 +476,33 @@ void main() {
     await audio.upsert(sub.id, speed: 2, skipSilence: false, voiceBoost: true);
     await playOrders.setPlaylistPlayOrder(sub.id, 'pl', 'newestFirst');
 
+    await parental.setHideExplicit(itunesId: sub.id, hide: true);
+
+    // Kept there for the copy when a feed parse keys the podcast.
     check(await isar.podcastUserStates.count()).equals(0);
-    check(await isar.podcastViewPreferences.count()).equals(0);
-    check(await isar.podcastAudioPreferences.count()).equals(0);
-    check(await isar.smartPlaylistUserPreferences.count()).equals(0);
-    check(await views.getPreference(sub.id)).isNull();
+    check(
+      (await isar.podcastViewPreferences.getByPodcastId(sub.id))?.viewMode,
+    ).equals('seasons');
+    check(
+      (await isar.podcastAudioPreferences.getByPodcastId(sub.id))?.speed,
+    ).equals(2);
+    check(
+      (await isar.smartPlaylistUserPreferences.getByPodcastIdPlaylistId(
+        sub.id,
+        'pl',
+      ))?.autoPlayOrder,
+    ).equals('newestFirst');
+    check((await views.getPreference(sub.id))?.viewMode).equals('seasons');
+    check((await audio.get(sub.id))?.speed).equals(2);
+    check(
+      await playOrders.getPlaylistPlayOrder(sub.id, 'pl'),
+    ).equals('newestFirst');
+    check((await parental.getFlags(sub.id))?.hideExplicitEpisodes).equals(true);
+
+    await audio.delete(sub.id);
+    await playOrders.setPlaylistPlayOrder(sub.id, 'pl', null);
+    await parental.setHideExplicit(itunesId: sub.id, hide: false);
+
     check(await audio.get(sub.id)).isNull();
     check(await playOrders.getPlaylistPlayOrder(sub.id, 'pl')).isNull();
   });
@@ -526,14 +549,16 @@ void main() {
     check(s.playOrders).length.equals(2);
   }
 
-  test('pre-sync rows of an unkeyed podcast are not read', () async {
+  test('pre-sync rows of an unkeyed podcast are read until keyed', () async {
     final sub = await putPodcast(podcastKey: null);
     await putLegacyPrefs(sub);
 
-    check(await views.getPreference(sub.id)).isNull();
-    check(await audio.get(sub.id)).isNull();
-    check(await parental.getFlags(sub.id)).isNull();
-    check(await playOrders.getPlaylistPlayOrder(sub.id, 'pl')).isNull();
+    check((await views.getPreference(sub.id))?.viewMode).equals('seasons');
+    check((await audio.get(sub.id))?.speed).equals(1.25);
+    check((await parental.getFlags(sub.id))?.hideExplicitEpisodes).equals(true);
+    check(
+      await playOrders.getGroupPlayOrder(sub.id, 'pl', 'g1'),
+    ).equals('oldestFirst');
   });
 
   test('keying a podcast carries its old preferences over', () async {

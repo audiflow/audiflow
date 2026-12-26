@@ -119,10 +119,7 @@ void main() {
   }
 
   for (final keyed in [true, false]) {
-    // An unkeyed episode keeps no playback state until a feed parse keys
-    // it, so its listen is not recorded and it stays.
-    test('finished listen leaves the station only when keyed '
-        '(keyed: $keyed)', () async {
+    test('finished listen leaves the station (keyed: $keyed)', () async {
       final podcastId = await putPodcast('news', keyed: keyed);
       final played = await putEpisode(
         podcastId,
@@ -140,9 +137,7 @@ void main() {
 
       await playToEnd(played);
 
-      check(
-        await stationEpisodeIds(stationId),
-      ).deepEquals(keyed ? [other] : [played, other]);
+      check(await stationEpisodeIds(stationId)).deepEquals([other]);
     });
   }
 }

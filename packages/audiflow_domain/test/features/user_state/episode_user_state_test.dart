@@ -181,16 +181,22 @@ void main() {
       check(other.completedCount).equals(2);
     });
 
-    test('drop a write to an episode of an unkeyed podcast', () async {
+    test('go to the pre-sync row of an episode not keyed yet', () async {
       final sub = await putPodcast(podcastKey: null);
       final episode = await putEpisode(sub, 'g1', keyed: false);
 
       await history.updateProgress(episodeId: episode.id, positionMs: 1000);
+      await history.updateProgress(episodeId: episode.id, positionMs: 2000);
 
-      // Nowhere to keep it until a feed parse keys the episode.
+      // Kept there for the copy when a feed parse keys the episode.
       check(await isar.episodeUserStates.count()).equals(0);
-      check(await isar.playbackHistorys.count()).equals(0);
-      check(await history.getByEpisodeId(episode.id)).isNull();
+      check(await isar.playbackHistorys.count()).equals(1);
+      check(
+        (await isar.playbackHistorys.getByEpisodeId(episode.id))?.positionMs,
+      ).equals(2000);
+      check(
+        (await history.getByEpisodeId(episode.id))?.positionMs,
+      ).equals(2000);
     });
   });
 
@@ -229,7 +235,7 @@ void main() {
       check(await stateOf('ek-elsewhere')).isNotNull();
     });
 
-    test('by episode ids read keyed state only', () async {
+    test('by episode ids read pre-sync rows of unkeyed episodes', () async {
       final keyedSub = await putPodcast();
       final keyed = await putEpisode(keyedSub, 'k');
       final unplayed = await putEpisode(keyedSub, 'u');
@@ -250,26 +256,61 @@ void main() {
         plain.id,
       ]);
 
-      // The pre-sync row waits for the episode's key to be copied.
-      check(byId.keys.toSet()).deepEquals({keyed.id});
+      check(byId.keys.toSet()).deepEquals({keyed.id, plain.id});
       check(byId[keyed.id]?.positionMs).equals(7777);
+      check(byId[plain.id]?.positionMs).equals(2000);
     });
 
     test('by episode ids answer an empty request without reading', () async {
       check(await history.getByEpisodeIds(const [])).isEmpty();
     });
 
-    test('leave out pre-sync rows of unkeyed episodes', () async {
+    test('merge in pre-sync rows of unkeyed episodes only', () async {
       final keyedSub = await putPodcast();
       final keyed = await putEpisode(keyedSub, 'k');
       final plainSub = await putPodcast(podcastKey: null);
       final plain = await putEpisode(plainSub, 'p', keyed: false);
       await putLegacy(plain.id, lastPlayedAt: DateTime(2030));
+      // Copied into the keyed state already, so not read again.
+      await putLegacy(keyed.id, lastPlayedAt: DateTime(2031));
+      // Its episode is gone, so readers could not show it anyway.
+      await putLegacy(999, lastPlayedAt: DateTime(2032));
       await history.updateProgress(episodeId: keyed.id, positionMs: 1000);
 
       final inProgress = await history.getInProgress();
 
-      check(inProgress.map((h) => h.episodeId)).deepEquals([keyed.id]);
+      // Newest first: the pre-sync row was played in 2030.
+      check(
+        inProgress.map((h) => h.episodeId),
+      ).deepEquals([plain.id, keyed.id]);
+    });
+
+    test('order pre-sync rows among keyed state', () async {
+      final keyedSub = await putPodcast();
+      final plainSub = await putPodcast(podcastKey: null);
+      final plain = await putEpisode(plainSub, 'p', keyed: false);
+      await putLegacy(plain.id, lastPlayedAt: DateTime(2000, 6));
+      final keyed = [
+        for (var i = 0; i < 25; i++) await putEpisode(keyedSub, 'k$i'),
+      ];
+      for (var i = 0; i < keyed.length; i++) {
+        await history.updateProgress(episodeId: keyed[i].id, positionMs: 1);
+        final state = await stateOf('ek-k$i');
+        await isar.writeTxn(
+          () => isar.episodeUserStates.put(
+            state!..lastPlayedAt = DateTime(2000 + i),
+          ),
+        );
+      }
+
+      // The pre-sync row is newer than every keyed row past the first page.
+      final inProgress = await history.getInProgress(limit: 26);
+
+      check(inProgress.map((h) => h.episodeId)).deepEquals([
+        for (var i = 24; 0 < i; i--) keyed[i].id,
+        plain.id,
+        keyed[0].id,
+      ]);
     });
   });
 
@@ -388,7 +429,7 @@ void main() {
       ).isFalse();
     });
 
-    test('toggle of an unkeyed episode writes nothing', () async {
+    test('toggle of an unkeyed episode writes its pre-sync fields', () async {
       final sub = await putPodcast(podcastKey: null);
       final episode = await putEpisode(sub, 'g1', keyed: false);
       final repo = EpisodeFavoriteRepositoryImpl(
@@ -398,8 +439,18 @@ void main() {
 
       await repo.toggleFavorite(episode.id);
 
+      // Kept there for the copy when a feed parse keys the episode.
       check(await isar.episodeUserStates.count()).equals(0);
-      check((await isar.episodes.get(episode.id))!.isFavorited).isFalse();
+      final stored = (await isar.episodes.get(episode.id))!;
+      check(stored.isFavorited).isTrue();
+      check(stored.favoritedAt).isNotNull();
+      check(await EpisodeUserStateAccess(isar).isFavorited(stored)).isTrue();
+
+      await repo.toggleFavorite(episode.id);
+
+      final cleared = (await isar.episodes.get(episode.id))!;
+      check(cleared.isFavorited).isFalse();
+      check(cleared.favoritedAt).isNull();
     });
   });
 
@@ -478,8 +529,8 @@ void main() {
       await const EpisodeUserStateBackfill().run(isar);
 
       check(await isar.episodeUserStates.count()).equals(0);
-      // Copied once a feed parse keys the episode, not read before.
-      check(await history.getByEpisodeId(plain.id)).isNull();
+      // Copied once a feed parse keys the episode; read from there until.
+      check(await history.getByEpisodeId(plain.id)).isNotNull();
     });
   });
 }

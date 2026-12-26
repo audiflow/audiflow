@@ -10,7 +10,8 @@ import '../../models/podcast_view_preference.dart';
 /// Local datasource for podcast view preferences.
 ///
 /// The preference lives in [PodcastUserState], keyed by the podcast's
-/// stable key; see [PodcastUserStateAccess].
+/// stable key; a podcast not keyed yet still uses its pre-sync row (#838).
+/// See [PodcastUserStateAccess].
 class PodcastViewPreferenceLocalDatasource {
   PodcastViewPreferenceLocalDatasource(this._isar);
 
@@ -29,6 +30,11 @@ class PodcastViewPreferenceLocalDatasource {
   Stream<PodcastViewPreference?> watchPreference(int podcastId) {
     return watchQuery<PodcastViewPreference?>(
       triggers: [
+        // A podcast not keyed yet still writes its pre-sync row (#838).
+        _isar.podcastViewPreferences
+            .filter()
+            .podcastIdEqualTo(podcastId)
+            .watchLazy(),
         _isar.podcastUserStates.watchLazy(),
         // Keying the podcast switches it to its keyed state.
         _isar.subscriptions.where().idEqualTo(podcastId).watchLazy(),

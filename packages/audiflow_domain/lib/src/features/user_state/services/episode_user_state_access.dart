@@ -10,11 +10,13 @@ import 'user_state_store.dart';
 /// Reads and writes [EpisodeUserState] in the shape of the models callers
 /// already use (`PlaybackHistory` by local episode id, favorites).
 ///
-/// The keyed row is the only place playback state and favorites are kept.
-/// An episode without a stable key (its podcast not parsed since keys were
-/// introduced) has no state: reads find none and writes are dropped until
-/// a feed parse keys it, which copies what the pre-sync storage recorded
-/// ([copyLegacy]).
+/// A keyed episode keeps playback state and favorites only in its row. An
+/// episode without a stable key (its podcast not parsed since keys were
+/// introduced, as right after updating straight from 2.3) has no row yet,
+/// so it still reads and writes the pre-sync storage (`PlaybackHistory`,
+/// `Episode.isFavorited`) as 2.4 did; the feed parse that keys it copies
+/// that storage into its row ([copyLegacy]), so nothing done before then
+/// is lost. #838 removes this path with the storage.
 class EpisodeUserStateAccess {
   EpisodeUserStateAccess(this._isar);
 
@@ -29,7 +31,8 @@ class EpisodeUserStateAccess {
   /// Whether [episode] is a favorite.
   Future<bool> isFavorited(Episode episode) async {
     final key = episode.episodeKey;
-    if (key == null) return false;
+    // Pre-sync storage until the episode is keyed (#838).
+    if (key == null) return episode.isFavorited;
     final state = await _isar.episodeUserStates.getByEpisodeKey(key);
     return state?.favoritedAt != null;
   }
@@ -38,21 +41,31 @@ class EpisodeUserStateAccess {
   Future<PlaybackSlot> loadSlot(int episodeId) async {
     final episode = await _isar.episodes.get(episodeId);
     final key = episode?.episodeKey;
-    final state = key == null
-        ? null
-        : await _isar.episodeUserStates.getByEpisodeKey(key);
+    if (key == null) {
+      // Pre-sync storage until the episode is keyed (#838).
+      final legacy = await _isar.playbackHistorys.getByEpisodeId(episodeId);
+      return PlaybackSlot._(
+        episodeId: episodeId,
+        episode: episode,
+        state: null,
+        legacyId: legacy?.id,
+        history: legacy,
+      );
+    }
+    final state = await _isar.episodeUserStates.getByEpisodeKey(key);
     return PlaybackSlot._(
       episodeId: episodeId,
       episode: episode,
       state: state,
+      legacyId: null,
       history: state != null && state.hasPlayback
           ? historyFromState(state, episodeId)
           : null,
     );
   }
 
-  /// Writes [history] as the playback state of [slot]'s episode. Does
-  /// nothing for an episode without a stable key.
+  /// Writes [history] as the playback state of [slot]'s episode: to its
+  /// row, or to the pre-sync storage while it has no stable key.
   ///
   /// Must run inside [UserStateStore.write].
   Future<void> saveHistory(
@@ -61,6 +74,13 @@ class EpisodeUserStateAccess {
     UserStateTxn txn,
   ) async {
     history.episodeId = slot.episodeId;
+    if (slot.episode?.episodeKey == null) {
+      // Kept for the copy at keying time, so a change made before the
+      // first feed parse is not lost (#838).
+      history.id = slot.legacyId ?? Isar.autoIncrement;
+      await _isar.playbackHistorys.put(history);
+      return;
+    }
     final state = slot.state ?? await _newState(slot.episode);
     if (state == null) return;
     applyHistory(state, history, txn);
@@ -68,8 +88,9 @@ class EpisodeUserStateAccess {
   }
 
   /// Writes the favorite of [episode]: [favoritedAt] is when it was
-  /// favorited, or null when it is not. Returns false, writing nothing,
-  /// for an episode without a stable key. Must run inside
+  /// favorited, or null when it is not. Writes the pre-sync fields of
+  /// [episode] while it has no stable key. Returns false, writing nothing,
+  /// only when a keyed episode's podcast row is gone. Must run inside
   /// [UserStateStore.write].
   Future<bool> saveFavorite(
     Episode episode,
@@ -77,7 +98,15 @@ class EpisodeUserStateAccess {
     UserStateTxn txn,
   ) async {
     final key = episode.episodeKey;
-    if (key == null) return false;
+    if (key == null) {
+      // Kept for the copy at keying time, so a change made before the
+      // first feed parse is not lost (#838).
+      episode
+        ..isFavorited = favoritedAt != null
+        ..favoritedAt = favoritedAt;
+      await _isar.episodes.put(episode);
+      return true;
+    }
     final state =
         await _isar.episodeUserStates.getByEpisodeKey(key) ??
         await _newState(episode);
@@ -93,8 +122,8 @@ class EpisodeUserStateAccess {
   ///
   /// Runs for existing data at launch (the backfill migration) and for an
   /// episode the moment it gets its key, so an install that skipped 2.4
-  /// keeps its history. The only reader of that storage; it goes with the
-  /// storage in #838.
+  /// keeps its history, including changes made before that first feed
+  /// parse. Goes with the storage in #838.
   Future<void> copyLegacy(Episode episode, UserStateTxn txn) async {
     final key = episode.episodeKey;
     if (key == null) return;
@@ -130,6 +159,23 @@ class EpisodeUserStateAccess {
       result.add(historyFromState(state, episode.id));
     }
     return result;
+  }
+
+  /// The rows of [legacy] whose episode is in the catalog without a stable
+  /// key: the pre-sync state such an episode still reads (#838). Rows of
+  /// keyed episodes were copied into their state rows when keyed.
+  Future<List<PlaybackHistory>> unkeyedLegacy(
+    List<PlaybackHistory> legacy,
+  ) async {
+    if (legacy.isEmpty) return const [];
+    final episodes = await _isar.episodes.getAll([
+      for (final h in legacy) h.episodeId,
+    ]);
+    return [
+      for (var i = 0; i < legacy.length; i++)
+        if (episodes[i] case final episode? when episode.episodeKey == null)
+          legacy[i],
+    ];
   }
 
   Future<Map<String, Episode>> _episodesByKey(Iterable<String> keys) async {
@@ -192,12 +238,17 @@ class PlaybackSlot {
     required this.episodeId,
     required this.episode,
     required this.state,
+    required this.legacyId,
     required this.history,
   });
 
   final int episodeId;
   final Episode? episode;
   final EpisodeUserState? state;
+
+  /// The pre-sync row of an episode without a stable key, rewritten in
+  /// place (#838).
+  final int? legacyId;
 
   /// The current playback history, or null before the first play.
   final PlaybackHistory? history;
