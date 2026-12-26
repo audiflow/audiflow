@@ -86,6 +86,16 @@ void main() {
     ).equals(SyncDeviceNames.maxLength);
   });
 
+  test('the cut keeps an accent and an emoji whole', () async {
+    final head = 'x' * (SyncDeviceNames.maxLength - 2);
+    const accented = 'e\u0301';
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+
+    await names.rename('phone-a', '$head$accented$family!');
+
+    check((await names.load())['phone-a']).equals('$head$accented$family');
+  });
+
   test('each device keeps its own name', () async {
     await names.ensure('phone-a', 'Pixel 8');
     await names.ensure('phone-b', 'iPhone 15 Pro');
@@ -161,6 +171,17 @@ void main() {
 
       await emit(SyncPhase.connected);
       check(await names.load()).deepEquals({'phone-a': 'Pixel 8'});
+    });
+
+    test('writes nothing when sync went off during the lookup', () async {
+      listen(() async {
+        deviceId = null;
+        return 'Pixel 8';
+      });
+
+      await emit(SyncPhase.connected);
+
+      check(await names.load()).isEmpty();
     });
 
     test('keeps a name that arrived while catching up', () async {

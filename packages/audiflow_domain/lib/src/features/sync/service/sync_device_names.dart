@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:characters/characters.dart';
 import 'package:isar_community/isar.dart';
 
 import '../../user_state/models/synced_setting.dart';
@@ -24,7 +25,7 @@ class SyncDeviceNames {
 
   static const _keyPrefix = 'sync.deviceName.';
 
-  /// Longest name kept, in code points; a longer one is cut.
+  /// Longest name kept, in user-visible characters; a longer one is cut.
   static const maxLength = 64;
 
   /// The settings key holding the name of [deviceId].
@@ -71,7 +72,10 @@ class SyncDeviceNames {
     if (status.phase != SyncPhase.connected || id == null) return;
     try {
       final name = await fallback();
-      if (name != null) await ensure(id, name);
+      // Sync may have been turned off, or the data reset, during the
+      // lookup; a write then would bring the old device's name back.
+      if (name == null || deviceId() != id) return;
+      await ensure(id, name);
     } on Object catch (e, stack) {
       onError(e, stack);
     }
@@ -124,9 +128,11 @@ class SyncDeviceNames {
   static String? _clean(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
-    final runes = trimmed.runes;
-    if (runes.length <= maxLength) return trimmed;
-    return String.fromCharCodes(runes.take(maxLength)).trimRight();
+    // Counted as the rename field counts: in characters the user sees, so
+    // a cut never splits an emoji or drops a combining accent.
+    final characters = trimmed.characters;
+    if (characters.length <= maxLength) return trimmed;
+    return characters.take(maxLength).toString().trimRight();
   }
 
   static bool _sameNames(Map<String, String> a, Map<String, String> b) {
