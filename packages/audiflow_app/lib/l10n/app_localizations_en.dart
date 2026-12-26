@@ -2830,7 +2830,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDevicesFooter =>
-      'Tap another device to remove it from sync, for example one you lost or sold.';
+      'Tap this device to rename it. Tap another device to remove it from sync, for example one you lost or sold.';
+
+  @override
+  String get syncDevicesFooterAlone => 'Tap this device to rename it.';
+
+  @override
+  String get syncRenameTitle => 'Name of This Device';
+
+  @override
+  String get syncRenameLabel => 'Name';
+
+  @override
+  String get syncRenameAction => 'Save';
+
+  @override
+  String get syncRenameFailed => 'Couldn\'t rename the device. Try again.';
 
   @override
   String syncRemoveTitle(String name) {

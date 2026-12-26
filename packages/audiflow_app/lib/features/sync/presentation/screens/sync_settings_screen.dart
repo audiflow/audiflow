@@ -12,8 +12,8 @@ import '../controllers/sync_view_providers.dart';
 import '../widgets/sync_labels.dart';
 
 /// Device sync settings (plan M6d): turn sync on or join another device
-/// while off; status, adding a device, the device list (tap another device
-/// to remove it, M6g), and turning off while on.
+/// while off; status, adding a device, the device list (tap this device to
+/// rename it, another to remove it, M6g), and turning off while on.
 class SyncSettingsScreen extends ConsumerWidget {
   const SyncSettingsScreen({super.key});
 
@@ -78,6 +78,9 @@ class SyncSettingsScreen extends ConsumerWidget {
     final controller = ref.watch(syncControllerProvider);
     final devices = ref.watch(syncDevicesProvider);
     final ownId = controller.deviceId;
+    final names = ref.watch(syncDeviceNameMapProvider).value ?? const {};
+    // A device no name has reached yet shows the one it enrolled with.
+    String nameOf(SyncDevice device) => names[device.deviceId] ?? device.name;
     final failure = status.phase == SyncPhase.failed
         ? syncFailureText(l10n, status.failure)
         : null;
@@ -106,7 +109,9 @@ class SyncSettingsScreen extends ConsumerWidget {
         header: l10n.syncDevicesHeader,
         footer: devices.isEmpty
             ? l10n.syncDevicesEmpty
-            : (1 < devices.length ? l10n.syncDevicesFooter : null),
+            : (1 < devices.length
+                  ? l10n.syncDevicesFooter
+                  : l10n.syncDevicesFooterAlone),
         separatorIndent: SettingsRow.separatorIndentWithIcon,
         children: [
           for (final device in devices)
@@ -114,11 +119,11 @@ class SyncSettingsScreen extends ConsumerWidget {
               icon: device.platform == 'ios'
                   ? Symbols.phone_iphone
                   : Symbols.phone_android,
-              title: device.name,
+              title: nameOf(device),
               subtitle: device.deviceId == ownId ? l10n.syncThisDevice : null,
               onTap: device.deviceId == ownId
-                  ? null
-                  : () => _remove(context, ref, device),
+                  ? () => _rename(context, ref, device.deviceId, nameOf(device))
+                  : () => _remove(context, ref, device, nameOf(device)),
             ),
         ],
       ),
@@ -234,10 +239,34 @@ class SyncSettingsScreen extends ConsumerWidget {
     await runSyncAction(context, ref, (c) => c.turnOff());
   }
 
+  Future<void> _rename(
+    BuildContext context,
+    WidgetRef ref,
+    String deviceId,
+    String current,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    // Read up front: the screen, and with it ref, may be gone by the time
+    // the dialog closes.
+    final names = ref.read(syncDeviceNamesProvider);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameDialog(current: current),
+    );
+    if (name == null || !context.mounted) return;
+    await runSyncAction(
+      context,
+      ref,
+      (_) => names.rename(deviceId, name),
+      failure: l10n.syncRenameFailed,
+    );
+  }
+
   Future<void> _remove(
     BuildContext context,
     WidgetRef ref,
     SyncDevice device,
+    String name,
   ) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -251,7 +280,7 @@ class SyncSettingsScreen extends ConsumerWidget {
     }
     final confirmed = await _confirm(
       context,
-      title: l10n.syncRemoveTitle(device.name),
+      title: l10n.syncRemoveTitle(name),
       content: l10n.syncRemoveContent,
       action: l10n.syncRemoveAction,
       destructive: true,
@@ -264,9 +293,7 @@ class SyncSettingsScreen extends ConsumerWidget {
       failure: l10n.syncRemoveFailed,
     );
     if (!removed) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.syncRemoved(device.name))),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.syncRemoved(name))));
   }
 
   Future<bool> _confirm(
@@ -307,3 +334,66 @@ class SyncSettingsScreen extends ConsumerWidget {
 }
 
 enum _TurnOnChoice { join, startNew }
+
+/// Asks for this device's name; pops the trimmed name, or null when
+/// cancelled.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.current});
+
+  final String current;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.current)
+    // Selected whole: most renames replace the model name outright.
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.current.length,
+    );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _controller.text.trim();
+    if (name.isEmpty) return;
+    Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.syncRenameTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: SyncDeviceNames.maxLength,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.done,
+        decoration: InputDecoration(labelText: l10n.syncRenameLabel),
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
+        ListenableBuilder(
+          listenable: _controller,
+          builder: (_, _) => FilledButton(
+            // A blank name would leave the row with nothing to show.
+            onPressed: _controller.text.trim().isEmpty ? null : _save,
+            child: Text(l10n.syncRenameAction),
+          ),
+        ),
+      ],
+    );
+  }
+}

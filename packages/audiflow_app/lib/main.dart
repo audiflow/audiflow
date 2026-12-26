@@ -40,6 +40,7 @@ import 'features/monitoring/services/firebase_analytics_service.dart';
 import 'features/monitoring/services/throttled_analytics_service.dart';
 import 'features/carplay/services/carplay_providers.dart';
 import 'features/onboarding/presentation/widgets/sync_intro_launcher.dart';
+import 'features/sync/data/device_model_name.dart';
 import 'features/player/services/audio_handler_provider.dart';
 import 'features/review_prompt/presentation/review_prompt_gate.dart';
 import 'features/settings/presentation/controllers/last_tab_controller.dart';
@@ -340,6 +341,7 @@ Future<ProviderContainer> bootstrapAppContainer({
       cacheDirProvider.overrideWithValue(cacheDir.path),
       sharedPreferencesProvider.overrideWithValue(prefs),
       packageInfoProvider.overrideWithValue(packageInfo),
+      deviceModelNameProvider.overrideWithValue(lookUpDeviceModelName),
       analyticsServiceProvider.overrideWithValue(
         firebaseAnalytics == null
             ? FakeAnalyticsService()

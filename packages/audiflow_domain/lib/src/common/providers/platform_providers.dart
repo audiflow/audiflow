@@ -37,3 +37,14 @@ final presetConfigBaseUrlProvider = Provider<String>((ref) {
     'overridden at startup',
   );
 });
+
+/// Looks up what to call this device before the user names it: its model,
+/// or the name the user gave it in the system settings where the platform
+/// shares that. Null when unknown.
+///
+/// Overridden at startup; a lookup rather than a value, so launch does not
+/// wait for the platform to answer.
+final deviceModelNameProvider = Provider<Future<String?> Function()>(
+  (ref) =>
+      () async => null,
+);

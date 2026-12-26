@@ -621,6 +621,31 @@ void main() {
     );
   });
 
+  test('a device name reaches the other device and never the relay', () async {
+    await pair();
+
+    // The names write through their own store: its clock is the wall
+    // clock, later than these devices' fixed one.
+    await SyncDeviceNames(a.isar).rename('device-A', 'Kitchen: Pixel 8');
+    await settle();
+
+    check(
+      await SyncDeviceNames(b.isar).load(),
+    ).deepEquals({'device-A': 'Kitchen: Pixel 8'});
+    final seen = relay.received.join('\n');
+    check(seen).not((it) => it.contains('Kitchen: Pixel 8'));
+    check(seen).not((it) => it.contains('sync.deviceName'));
+  });
+
+  test('a device joining later learns the names from the snapshot', () async {
+    await SyncDeviceNames(a.isar).rename('device-A', 'Kitchen: Pixel 8');
+    await pair();
+
+    check(
+      await SyncDeviceNames(b.isar).load(),
+    ).deepEquals({'device-A': 'Kitchen: Pixel 8'});
+  });
+
   test('a wrong sync key cannot join', () async {
     await pair();
     final forged = SyncCredentials(
