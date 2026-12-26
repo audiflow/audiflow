@@ -6,7 +6,7 @@
 
 ## Responsibilities
 
-- Define and persist all Isar collections (Episode, Subscription, Station, QueueItem, DownloadTask, SmartPlaylistGroups, EpisodeChapter, EpisodeTranscript, TranscriptSegmentTable, and the user state collections EpisodeUserState, PodcastUserState, StationState, StationMember, SyncedSetting). The pre-sync collections (PlaybackHistory, PodcastViewPreference, PodcastAudioPreference, smart playlist preferences, PodcastParentalFlags) are no longer written; only the copy into user state reads them, until #838 removes them
+- Define and persist all Isar collections (Episode, Subscription, Station, QueueItem, DownloadTask, SmartPlaylistGroups, EpisodeChapter, EpisodeTranscript, TranscriptSegmentTable, and the user state collections EpisodeUserState, PodcastUserState, StationState, StationMember, SyncedSetting). The pre-sync collections (PlaybackHistory, PodcastViewPreference, PodcastAudioPreference, smart playlist preferences, PodcastParentalFlags) are read and written only for episodes and podcasts without a stable key, and copied into user state when they are keyed, until #838 removes them
 - Provide repository interfaces (abstract classes) and their implementations for every feature
 - Manage local data sources (Isar queries) and remote data sources (Dio HTTP)
 - Implement business services: feed sync, playback control, download queue, voice command orchestration, station reconciliation, background refresh
