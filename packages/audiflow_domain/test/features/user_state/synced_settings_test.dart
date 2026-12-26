@@ -36,7 +36,7 @@ void main() {
 
   Future<SyncedSetting?> row(String key) => isar.syncedSettings.getByKey(key);
 
-  test('synced settings are written to Isar and preferences', () async {
+  test('synced settings are written to Isar only', () async {
     await start();
 
     await repository.setPlaybackSpeed(1.5);
@@ -48,7 +48,7 @@ void main() {
     check(
       (await row(SettingsKeys.skipForwardSeconds))!.hlc,
     ).not((it) => it.equals(0));
-    check(prefs.getDouble(SettingsKeys.playbackSpeed)).equals(1.5);
+    check(prefs.containsKey(SettingsKeys.playbackSpeed)).isFalse();
     check(repository.getSkipForwardSeconds()).equals(45);
     check(repository.getContinuousPlayback()).isFalse();
     check(repository.getAutoPlayOrder()).equals(AutoPlayOrder.asDisplayed);
@@ -131,6 +131,30 @@ void main() {
     await repository.setVoiceBoost(true);
 
     check((await row(SettingsKeys.voiceBoost))!.hlc).equals(first);
+  });
+
+  test('a key without a row reads its pre-sync value', () async {
+    // As an app before 2.4 left it, read before the launch copy runs.
+    await start({SettingsKeys.skipForwardSeconds: 45});
+
+    check(repository.getSkipForwardSeconds()).equals(45);
+
+    await repository.setSkipForwardSeconds(60);
+
+    check(repository.getSkipForwardSeconds()).equals(60);
+    // The pre-sync value is left for #838 to remove, never rewritten.
+    check(prefs.getInt(SettingsKeys.skipForwardSeconds)).equals(45);
+  });
+
+  test('without Isar every setting stays in preferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    final plain = AppSettingsRepositoryImpl(SharedPreferencesDataSource(prefs));
+
+    await plain.setPlaybackSpeed(1.5);
+
+    check(prefs.getDouble(SettingsKeys.playbackSpeed)).equals(1.5);
+    check(plain.getPlaybackSpeed()).equals(1.5);
   });
 
   test('the launch copy moves stored values once', () async {
