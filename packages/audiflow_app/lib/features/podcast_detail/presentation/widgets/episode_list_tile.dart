@@ -141,13 +141,7 @@ class EpisodeListTile extends ConsumerWidget {
           ? () => _onPlayPausePressed(context, ref, enclosureUrl, isPlaying)
           : null,
       onLongPress: enclosureUrl != null
-          ? () => _showContextMenu(
-              context,
-              ref,
-              enclosureUrl,
-              progress,
-              downloadTask,
-            )
+          ? () => _showContextMenu(context, ref, progress, downloadTask)
           : null,
       actionButtons: [
         if (episodeId != null)
@@ -173,7 +167,7 @@ class EpisodeListTile extends ConsumerWidget {
           ),
         if (episodeId != null)
           _buildDownloadButton(context, ref, episodeId, downloadTask),
-        _buildMoreButton(context, ref, enclosureUrl, progress, downloadTask),
+        _buildMoreButton(context, ref, progress, downloadTask),
       ],
     );
   }
@@ -248,7 +242,6 @@ class EpisodeListTile extends ConsumerWidget {
   Future<void> _showContextMenu(
     BuildContext context,
     WidgetRef ref,
-    String? audioUrl,
     EpisodeWithProgress? progress,
     DownloadTask? downloadTask,
   ) async {
@@ -319,7 +312,7 @@ class EpisodeListTile extends ConsumerWidget {
                         siblingEpisodeIds: siblingEpisodeIds,
                         effectiveOrder: effectiveOrder,
                       ),
-                    if (audioUrl != null)
+                    if (episodeId != null)
                       ListTile(
                         leading: Icon(
                           isCompleted
@@ -339,7 +332,7 @@ class EpisodeListTile extends ConsumerWidget {
                           unawaited(
                             togglePlayedStatus(
                               container,
-                              audioUrl: audioUrl,
+                              episodeId: episodeId,
                               isCurrentlyCompleted: isCompleted,
                             ),
                           );
@@ -462,12 +455,10 @@ class EpisodeListTile extends ConsumerWidget {
   Widget _buildMoreButton(
     BuildContext context,
     WidgetRef ref,
-    String? enclosureUrl,
     EpisodeWithProgress? progress,
     DownloadTask? downloadTask,
   ) {
-    void open() =>
-        _showContextMenu(context, ref, enclosureUrl, progress, downloadTask);
+    void open() => _showContextMenu(context, ref, progress, downloadTask);
     return Tooltip(
       message: MaterialLocalizations.of(context).moreButtonTooltip,
       child: InkWell(
@@ -523,7 +514,7 @@ class EpisodeListTile extends ConsumerWidget {
       return;
     }
 
-    if (controller.isLoaded(url)) {
+    if (controller.isLoaded(url, episodeId: progress?.episode.id)) {
       controller.resume();
       return;
     }
@@ -557,6 +548,7 @@ class EpisodeListTile extends ConsumerWidget {
           podcastTitle: podcastTitle,
           artworkUrl: artworkUrl ?? episode.primaryImage?.url,
           totalDuration: episode.duration,
+          episode: progress?.episode,
           itunesId: itunesId,
           episodeGuid: episode.guid,
           feedUrl: episode.sourceUrl,

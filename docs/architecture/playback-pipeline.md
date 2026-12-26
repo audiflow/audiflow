@@ -97,8 +97,14 @@ URL is published as a fallback, which is the pre-#453 behavior.
 ## Playback flow
 
 1. User taps play on an episode
-2. `AudioPlayerController.play(episode)` is called
-3. Controller sets `NowPlayingInfo` with episode metadata
+2. `AudioPlayerController.play(url, metadata:)` is called
+3. Controller resolves the episode that history is recorded under: the
+   `NowPlayingInfo.episode` the caller passed when its audio URL matches,
+   otherwise the stored episode with that URL. Two episode rows can share one
+   audio URL (the same show subscribed twice), so callers holding the row pass
+   it, and views holding the row read progress and toggle played state by
+   episode id (`episodeProgressByIdProvider`, `togglePlayedStatus`).
+   Controller sets `NowPlayingInfo` with episode metadata and that episode
 4. Controller sets audio source (remote URL or local downloaded file path)
 5. `AudioPlayer` begins loading -> `PlaybackState.loading`
 6. Audio starts -> `PlaybackState.playing`

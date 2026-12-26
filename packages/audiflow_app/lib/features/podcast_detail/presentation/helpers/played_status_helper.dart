@@ -8,20 +8,20 @@ import '../controllers/podcast_detail_controller.dart';
 /// Takes a [ProviderContainer] instead of a [WidgetRef] because marking an
 /// episode played can rebuild the calling list and unmount the tile before
 /// the awaits finish; a [WidgetRef] from an unmounted widget throws on use.
+///
+/// Takes the episode id rather than its audio URL: two rows can share one
+/// URL (the same show subscribed twice), and a URL lookup may mark the
+/// other row.
 Future<void> togglePlayedStatus(
   ProviderContainer container, {
-  required String audioUrl,
+  required int episodeId,
   required bool isCurrentlyCompleted,
 }) async {
-  final episodeRepo = container.read(episodeRepositoryProvider);
-  final episode = await episodeRepo.getByAudioUrl(audioUrl);
-  if (episode == null) return;
-
   final historyService = container.read(playbackHistoryServiceProvider);
   if (isCurrentlyCompleted) {
-    await historyService.markIncomplete(episode.id);
+    await historyService.markIncomplete(episodeId);
   } else {
-    await historyService.markCompleted(episode.id);
+    await historyService.markCompleted(episodeId);
   }
 
   _refreshPlayedState(container);
@@ -50,13 +50,14 @@ Future<int> setEpisodesPlayedStatus(
 }
 
 /// Family-level invalidate covers every keyed instance any open screen
-/// might watch (episode by audio URL, podcast batch by feed URL, smart
+/// might watch (episode by audio URL or id, podcast batch by feed URL, smart
 /// playlist by episode-id list), and the filtered episode list, which
 /// reads history once and would keep showing episodes an Unplayed or
 /// In progress filter should now drop.
 void _refreshPlayedState(ProviderContainer container) {
   container
     ..invalidate(episodeProgressProvider)
+    ..invalidate(episodeProgressByIdProvider)
     ..invalidate(podcastEpisodeProgressProvider)
     ..invalidate(filteredSortedEpisodesProvider)
     ..invalidate(smartPlaylistEpisodesProvider);
