@@ -1,4 +1,5 @@
 import 'package:audiflow_domain/audiflow_domain.dart';
+import 'package:audiflow_domain/src/features/feed/datasources/local/podcast_view_preference_local_datasource.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
@@ -20,6 +21,8 @@ void main() {
       SmartPlaylistGroupUserPreferenceSchema,
     ]);
     datasource = PlayOrderPreferenceLocalDatasource(isar);
+    // Preferences are kept only for podcasts with a stable key.
+    await putKeyedPodcastsForTest(isar, [1, 2]);
   });
 
   tearDown(() async {
@@ -54,18 +57,17 @@ void main() {
 
     test('preserves other PodcastViewPreference fields when setting', () async {
       // Pre-populate with other fields.
-      await isar.writeTxn(() async {
-        await isar.podcastViewPreferences.put(
-          PodcastViewPreference()
-            ..podcastId = 1
-            ..viewMode = 'seasons'
-            ..episodeFilter = 'unplayed',
-        );
-      });
+      final views = PodcastViewPreferenceLocalDatasource(isar);
+      await views.upsertPreference(
+        PodcastViewPreference()
+          ..podcastId = 1
+          ..viewMode = 'seasons'
+          ..episodeFilter = 'unplayed',
+      );
 
       await datasource.setPodcastPlayOrder(1, 'oldestFirst');
 
-      final pref = await isar.podcastViewPreferences.getByPodcastId(1);
+      final pref = await views.getPreference(1);
       check(pref).isNotNull();
       check(pref!.viewMode).equals('seasons');
       check(pref.episodeFilter).equals('unplayed');

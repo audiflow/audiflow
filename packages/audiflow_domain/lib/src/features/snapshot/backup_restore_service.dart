@@ -173,16 +173,6 @@ class BackupRestoreService {
         _logger.w('Key join after restore failed', error: e, stackTrace: stack);
       }
     }
-    // Queue entries name episodes by key, which only fetched feeds carry.
-    try {
-      await projector.projectQueue();
-    } on Object catch (e, stack) {
-      _logger.e(
-        'Queue projection after restore failed',
-        error: e,
-        stackTrace: stack,
-      );
-    }
     for (final id in projection.stationIds) {
       try {
         await _onStationChanged(id);

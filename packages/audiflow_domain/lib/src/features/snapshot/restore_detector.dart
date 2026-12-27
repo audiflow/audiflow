@@ -167,11 +167,10 @@ class RestoreDetector {
     await _isar.syncMetas.put(meta..continuityRestorePending = pending);
   });
 
-  /// A snapshot written before any podcast, episode, queue, or station
-  /// existed has nothing worth telling the user about.
+  /// A snapshot without podcasts, episodes, or stations has nothing worth
+  /// telling the user about. The queue does not count: it stays on each
+  /// device, and a restore drops any queue an older app wrote, so a
+  /// snapshot holding only a queue would restore nothing on every launch.
   bool _carriesNothing(SnapshotCounts counts) =>
-      counts.podcasts == 0 &&
-      counts.episodes == 0 &&
-      counts.queue == 0 &&
-      counts.stations == 0;
+      counts.podcasts == 0 && counts.episodes == 0 && counts.stations == 0;
 }

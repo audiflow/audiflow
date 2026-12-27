@@ -6,7 +6,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../subscription/models/subscriptions.dart';
 import '../user_state/models/episode_user_state.dart';
 import '../user_state/models/podcast_user_state.dart';
-import '../user_state/models/queue_entry.dart';
 import '../user_state/models/station_state.dart';
 import 'backup_file.dart';
 
@@ -46,7 +45,6 @@ ContinuitySnapshotPathResolver continuitySnapshotPath(Ref ref) =>
 Future<bool> hasNoUserState(Isar isar) async =>
     await isar.podcastUserStates.count() == 0 &&
     await isar.episodeUserStates.count() == 0 &&
-    await isar.queueEntrys.count() == 0 &&
     await isar.stationStates.count() == 0;
 
 /// Whether the database holds no user data at all: no user state, and no

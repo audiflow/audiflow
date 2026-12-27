@@ -253,14 +253,6 @@ void main() {
           3: 'listenedMs',
           4: 'realtimeMs',
         },
-        'queueEntry': {
-          1: 'episodeKey',
-          2: 'rank',
-          3: 'isAdhoc',
-          4: 'sourceContext',
-          5: 'addedAt',
-          6: 'deleted',
-        },
         'station': {
           1: 'name',
           2: 'sortOrder',

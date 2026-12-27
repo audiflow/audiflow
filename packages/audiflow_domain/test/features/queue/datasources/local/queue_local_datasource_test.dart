@@ -35,6 +35,25 @@ void main() {
       ..addedAt = DateTime.now();
   }
 
+  group('device-local queue', () {
+    test('equal positions keep insertion order', () async {
+      await datasource.insert(makeItem(episodeId: 2, position: 0));
+      await datasource.insert(makeItem(episodeId: 1, position: 0));
+
+      final items = await datasource.getAll();
+
+      expect(items.map((i) => i.episodeId), [2, 1]);
+    });
+
+    test('queue writes record nothing to sync', () async {
+      final id = await datasource.insert(makeItem(episodeId: 1, position: 0));
+      await datasource.updatePosition(id, 5);
+      await datasource.deleteAll();
+
+      expect(await isar.outboxOps.count(), 0);
+    });
+  });
+
   group('insert', () {
     test('inserts queue item and returns id', () async {
       final id = await datasource.insert(makeItem(episodeId: 1, position: 0));

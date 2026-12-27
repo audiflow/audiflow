@@ -21,6 +21,8 @@ void main() {
       PodcastParentalFlagsSchema,
     ]);
     ds = ParentalControlLocalDataSource(isar: isar);
+    // Preferences are kept only for podcasts with a stable key.
+    await putKeyedPodcastsForTest(isar, [42]);
   });
 
   tearDown(() async {

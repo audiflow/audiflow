@@ -16,6 +16,8 @@ void main() {
   setUp(() async {
     isar = await openTestIsar([PodcastAudioPreferenceSchema]);
     datasource = PodcastAudioPreferenceLocalDatasource(isar);
+    // Preferences are kept only for podcasts with a stable key.
+    await putKeyedPodcastsForTest(isar, [1, 2]);
   });
 
   tearDown(() async {
@@ -44,7 +46,8 @@ void main() {
     check(row.speed).equals(2.0);
     check(row.skipSilence).equals(true);
     check(row.voiceBoost).equals(false);
-    check(await isar.podcastAudioPreferences.count()).equals(1);
+    // Kept in keyed state only; the pre-sync collection stays empty.
+    check(await isar.podcastAudioPreferences.count()).equals(0);
   });
 
   test('delete removes only the given podcast', () async {

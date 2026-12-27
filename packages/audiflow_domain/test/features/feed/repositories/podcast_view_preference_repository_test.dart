@@ -17,6 +17,8 @@ void main() {
   setUp(() async {
     isar = await openTestIsar([PodcastViewPreferenceSchema]);
     datasource = PodcastViewPreferenceLocalDatasource(isar);
+    // Preferences are kept only for podcasts with a stable key.
+    await putKeyedPodcastsForTest(isar, [1, 2, 42]);
     repository = PodcastViewPreferenceRepositoryImpl(datasource);
   });
 
@@ -26,9 +28,10 @@ void main() {
 
   group('getPreference', () {
     test('returns defaults for non-existent podcast', () async {
-      final pref = await repository.getPreference(1);
+      // Not among the podcasts seeded in setUp.
+      final pref = await repository.getPreference(999);
 
-      expect(pref.podcastId, 1);
+      expect(pref.podcastId, 999);
       expect(pref.viewMode, PodcastViewMode.episodes);
       expect(pref.episodeFilter, EpisodeFilter.all);
       expect(pref.episodeSortOrder, SortOrder.descending);

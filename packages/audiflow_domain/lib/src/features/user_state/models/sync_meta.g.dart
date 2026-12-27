@@ -48,23 +48,18 @@ const SyncMetaSchema = CollectionSchema(
       name: r'lastSnapshotHlc',
       type: IsarType.long,
     ),
-    r'queueProjectionPending': PropertySchema(
-      id: 7,
-      name: r'queueProjectionPending',
-      type: IsarType.bool,
-    ),
     r'schemaVersion': PropertySchema(
-      id: 8,
+      id: 7,
       name: r'schemaVersion',
       type: IsarType.long,
     ),
     r'serverCursor': PropertySchema(
-      id: 9,
+      id: 8,
       name: r'serverCursor',
       type: IsarType.long,
     ),
     r'tombstoneHorizon': PropertySchema(
-      id: 10,
+      id: 9,
       name: r'tombstoneHorizon',
       type: IsarType.long,
     ),
@@ -114,10 +109,9 @@ void _syncMetaSerialize(
   writer.writeString(offsets[4], object.historyId);
   writer.writeLong(offsets[5], object.hlc);
   writer.writeLong(offsets[6], object.storedLastSnapshotHlc);
-  writer.writeBool(offsets[7], object.queueProjectionPending);
-  writer.writeLong(offsets[8], object.schemaVersion);
-  writer.writeLong(offsets[9], object.storedServerCursor);
-  writer.writeLong(offsets[10], object.tombstoneHorizon);
+  writer.writeLong(offsets[7], object.schemaVersion);
+  writer.writeLong(offsets[8], object.storedServerCursor);
+  writer.writeLong(offsets[9], object.tombstoneHorizon);
 }
 
 SyncMeta _syncMetaDeserialize(
@@ -135,10 +129,9 @@ SyncMeta _syncMetaDeserialize(
   object.hlc = reader.readLong(offsets[5]);
   object.id = id;
   object.storedLastSnapshotHlc = reader.readLongOrNull(offsets[6]);
-  object.queueProjectionPending = reader.readBool(offsets[7]);
-  object.schemaVersion = reader.readLong(offsets[8]);
-  object.storedServerCursor = reader.readLongOrNull(offsets[9]);
-  object.tombstoneHorizon = reader.readLong(offsets[10]);
+  object.schemaVersion = reader.readLong(offsets[7]);
+  object.storedServerCursor = reader.readLongOrNull(offsets[8]);
+  object.tombstoneHorizon = reader.readLong(offsets[9]);
   return object;
 }
 
@@ -164,12 +157,10 @@ P _syncMetaDeserializeProp<P>(
     case 6:
       return (reader.readLongOrNull(offset)) as P;
     case 7:
-      return (reader.readBool(offset)) as P;
-    case 8:
       return (reader.readLong(offset)) as P;
-    case 9:
+    case 8:
       return (reader.readLongOrNull(offset)) as P;
-    case 10:
+    case 9:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -924,18 +915,6 @@ extension SyncMetaQueryFilter
     });
   }
 
-  QueryBuilder<SyncMeta, SyncMeta, QAfterFilterCondition>
-  queueProjectionPendingEqualTo(bool value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'queueProjectionPending',
-          value: value,
-        ),
-      );
-    });
-  }
-
   QueryBuilder<SyncMeta, SyncMeta, QAfterFilterCondition> schemaVersionEqualTo(
     int value,
   ) {
@@ -1219,20 +1198,6 @@ extension SyncMetaQuerySortBy on QueryBuilder<SyncMeta, SyncMeta, QSortBy> {
     });
   }
 
-  QueryBuilder<SyncMeta, SyncMeta, QAfterSortBy>
-  sortByQueueProjectionPending() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'queueProjectionPending', Sort.asc);
-    });
-  }
-
-  QueryBuilder<SyncMeta, SyncMeta, QAfterSortBy>
-  sortByQueueProjectionPendingDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'queueProjectionPending', Sort.desc);
-    });
-  }
-
   QueryBuilder<SyncMeta, SyncMeta, QAfterSortBy> sortBySchemaVersion() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'schemaVersion', Sort.asc);
@@ -1375,20 +1340,6 @@ extension SyncMetaQuerySortThenBy
     });
   }
 
-  QueryBuilder<SyncMeta, SyncMeta, QAfterSortBy>
-  thenByQueueProjectionPending() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'queueProjectionPending', Sort.asc);
-    });
-  }
-
-  QueryBuilder<SyncMeta, SyncMeta, QAfterSortBy>
-  thenByQueueProjectionPendingDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'queueProjectionPending', Sort.desc);
-    });
-  }
-
   QueryBuilder<SyncMeta, SyncMeta, QAfterSortBy> thenBySchemaVersion() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'schemaVersion', Sort.asc);
@@ -1478,13 +1429,6 @@ extension SyncMetaQueryWhereDistinct
     });
   }
 
-  QueryBuilder<SyncMeta, SyncMeta, QDistinct>
-  distinctByQueueProjectionPending() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'queueProjectionPending');
-    });
-  }
-
   QueryBuilder<SyncMeta, SyncMeta, QDistinct> distinctBySchemaVersion() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'schemaVersion');
@@ -1554,13 +1498,6 @@ extension SyncMetaQueryProperty
   storedLastSnapshotHlcProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'lastSnapshotHlc');
-    });
-  }
-
-  QueryBuilder<SyncMeta, bool, QQueryOperations>
-  queueProjectionPendingProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'queueProjectionPending');
     });
   }
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:audiflow_domain/audiflow_domain.dart';
 import 'package:checks/checks.dart';
@@ -295,6 +296,36 @@ void main() {
 
     check(await detector().restoreIfEmpty()).isFalse();
     check(log).isEmpty();
+  });
+
+  test('skips a snapshot that holds only a queue', () async {
+    // Apps from before the queue stayed on the device wrote it into
+    // snapshots; a restore drops it, so it is nothing to carry over.
+    await seedLaunchState();
+    await snapshot().writeAsBytes(
+      encodeSnapshotFile(
+        body: SnapshotBody({
+          'queueEntry': [SnapshotRow('entry-1', Uint8List(0))],
+        }),
+        createdAt: now,
+        historyId: 'old-device',
+        appVersion: '2.4.0',
+        platform: 'ios',
+        counts: const SnapshotCounts(
+          podcasts: 0,
+          episodes: 0,
+          queue: 1,
+          stations: 0,
+        ),
+      ),
+    );
+
+    check(await detector().restoreIfEmpty()).isFalse();
+    check(await detector().restoreIfEmpty()).isFalse();
+    check(log).isEmpty();
+    final meta = await isar.syncMetas.get(SyncMeta.singletonId);
+    check(meta!.historyId).equals('new-device');
+    check(meta.continuityRestorePending).isFalse();
   });
 
   test('never throws when the path cannot be resolved', () async {

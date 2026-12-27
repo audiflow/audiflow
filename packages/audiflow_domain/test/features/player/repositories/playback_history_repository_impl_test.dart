@@ -46,6 +46,7 @@ void main() {
           ..audioUrl = 'https://example.com/ep2.mp3',
       );
     });
+    await keyCatalogForTest(isar);
   });
 
   tearDown(() async {

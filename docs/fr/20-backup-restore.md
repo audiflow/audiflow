@@ -34,7 +34,7 @@ Subscriptions, listening progress, stations, and listening settings are built up
 
 - One snapshot format for manual backup, the automatic continuity snapshot, and the first sync download: a JSON header line (format, version, creation time, history id, source app and platform, counts, checksum) followed by a gzipped protobuf body in which every field carries its clock.
 - Validation without writes: format, version, checksum, size limits, and value types are checked before the confirmation screen.
-- Restore stops playback, cancels background tasks, and suspends the download queue and feed sync for the merge, as a data reset does, then projects the merged state into the subscription, station, and queue rows the app reads.
+- Restore stops playback, cancels background tasks, and suspends the download queue and feed sync for the merge, as a data reset does, then projects the merged state into the subscription and station rows the app reads.
 - Fields the running app version does not know are kept and exported again, so a backup from a newer version loses nothing when it passes through an older one.
 
 ## Boundaries

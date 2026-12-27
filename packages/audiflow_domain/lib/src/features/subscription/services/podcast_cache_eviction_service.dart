@@ -17,7 +17,8 @@ import '../../user_state/services/user_state_store.dart';
 /// Cached subscriptions are created when users visit non-subscribed
 /// podcasts, and when they unsubscribe. This service removes entries that
 /// haven't been accessed recently and hold no playback history, cascading
-/// deletes to episodes, smart playlists, groups, and view preferences.
+/// deletes to episodes, smart playlists, groups, and the pre-sync view
+/// preferences.
 class PodcastCacheEvictionService {
   PodcastCacheEvictionService({
     required SubscriptionRepository subscriptionRepository,
@@ -125,6 +126,9 @@ class PodcastCacheEvictionService {
       if (0 < states) return true;
     }
     if (episodeIds.isEmpty) return false;
+    // Pre-sync history of a podcast not keyed yet is still to be copied
+    // into keyed state when a feed parse keys it, so it holds the podcast
+    // too. Goes with that storage in #838.
     final histories = await _isar.playbackHistorys.getAllByEpisodeId(
       episodeIds,
     );
@@ -153,7 +157,8 @@ class PodcastCacheEvictionService {
       // Delete episodes
       await _isar.episodes.filter().podcastIdEqualTo(id).deleteAll();
 
-      // Delete view preferences
+      // A podcast not keyed yet still writes its pre-sync view preference
+      // (#838).
       await _isar.podcastViewPreferences
           .filter()
           .podcastIdEqualTo(id)

@@ -1,8 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
-import 'package:logger/logger.dart';
 
-import '../../../common/providers/logger_provider.dart';
 import '../../feed/models/podcast_view_preference.dart';
 import '../../feed/models/smart_playlist_group_user_preference.dart';
 import '../../feed/models/smart_playlist_user_preference.dart';
@@ -16,18 +13,17 @@ import 'user_state_store.dart';
 /// Reads and writes [PodcastUserState] in the shape of the per-podcast
 /// preference rows callers already use, addressed by local podcast id.
 ///
-/// As with `EpisodeUserStateAccess`, the old rows keep being written for
-/// one release. Each section of the new row is read once it has been
-/// written (its `has*Hlc` is set); before that, and for a podcast without
-/// a stable key, the old row is read.
+/// A keyed podcast keeps these preferences only in its row. A section
+/// reads as unset until it has been written (its `has*Hlc` is set). A
+/// podcast without a stable key (not parsed since keys were introduced, as
+/// right after updating straight from 2.3) has no row yet, so it still
+/// reads and writes the pre-sync rows as 2.4 did; the feed parse that keys
+/// it copies them into its row ([copyLegacy]), so nothing set before then
+/// is lost. #838 removes this path with the rows.
 class PodcastUserStateAccess {
-  PodcastUserStateAccess(this._isar, {Logger? logger})
-    : _logger = logger ?? _compareLogger;
+  PodcastUserStateAccess(this._isar);
 
   final Isar _isar;
-  final Logger _logger;
-
-  static final _compareLogger = NamedLogger('UserStateCompare');
 
   /// The state row of [podcastId]'s podcast, or null when it has no key or
   /// no row yet.
@@ -36,6 +32,12 @@ class PodcastUserStateAccess {
     if (key == null) return null;
     return _isar.podcastUserStates.getByPodcastKey(key);
   }
+
+  /// Whether [podcastId]'s podcast has no stable key yet, so it still uses
+  /// the pre-sync rows (#838). A podcast id with no row counts too, as on
+  /// 2.4, which wrote those rows whatever the id.
+  Future<bool> _isUnkeyed(int podcastId) async =>
+      (await _isar.subscriptions.get(podcastId))?.podcastKey == null;
 
   /// Like [stateOf], creating the row when the podcast has a key. Null for
   /// a podcast without one.
@@ -92,53 +94,41 @@ class PodcastUserStateAccess {
     await _putState(state, txn);
   }
 
-  /// Logs, in debug builds, when [sub]'s user fields differ from its state
-  /// row.
-  Future<void> compareSubscription(Subscription sub) async {
-    if (!kDebugMode) return;
-    final key = sub.podcastKey;
-    if (key == null) return;
-    final state = await _isar.podcastUserStates.getByPodcastKey(key);
-    if (state == null || state.subscribedHlc == 0) return;
-    // Compared in full; logged without the feed URL's credentials.
-    if (describeSubscription(sub) == describeSubscriptionState(state)) return;
-    // The redacted strings can be equal, so they are not compared again.
-    _report(
-      'subscription',
-      sub.id,
-      describeSubscription(sub, redact: true),
-      describeSubscriptionState(state, redact: true),
-    );
-  }
-
   // -- View --
 
   /// The view preference of [podcastId], or null when none is set.
   Future<PodcastViewPreference?> view(int podcastId) async {
-    final legacy = await _isar.podcastViewPreferences.getByPodcastId(podcastId);
+    if (await _isUnkeyed(podcastId)) {
+      return _isar.podcastViewPreferences.getByPodcastId(podcastId);
+    }
     final state = await stateOf(podcastId);
-    if (state == null || state.hasViewHlc == 0) return legacy;
-    final current = viewFromState(state, podcastId);
-    _compare('view', podcastId, describeView(legacy), describeView(current));
-    return current;
+    if (state == null || state.hasViewHlc == 0) return null;
+    return viewFromState(state, podcastId);
   }
 
-  /// Writes [pref] (null: deleted) as the view preference of [podcastId]:
-  /// the old row, then the keyed state. Must run inside
-  /// [UserStateStore.write].
+  /// Writes [pref] (null: deleted) as the view preference of [podcastId].
+  /// Must run inside [UserStateStore.write].
   Future<void> saveView(
     int podcastId,
     PodcastViewPreference? pref,
     UserStateTxn txn,
   ) async {
-    final legacy = await _isar.podcastViewPreferences.getByPodcastId(podcastId);
-    if (pref == null) {
-      if (legacy != null) await _isar.podcastViewPreferences.delete(legacy.id);
-    } else {
-      pref
-        ..id = legacy?.id ?? Isar.autoIncrement
-        ..podcastId = podcastId;
-      await _isar.podcastViewPreferences.put(pref);
+    pref?.podcastId = podcastId;
+    if (await _isUnkeyed(podcastId)) {
+      // Kept for the copy at keying time (#838).
+      final legacy = await _isar.podcastViewPreferences.getByPodcastId(
+        podcastId,
+      );
+      if (pref == null) {
+        if (legacy != null) {
+          await _isar.podcastViewPreferences.delete(legacy.id);
+        }
+        return;
+      }
+      await _isar.podcastViewPreferences.put(
+        pref..id = legacy?.id ?? Isar.autoIncrement,
+      );
+      return;
     }
     final state = await _stateForWrite(podcastId);
     if (state == null) return;
@@ -150,14 +140,12 @@ class PodcastUserStateAccess {
 
   /// The audio override of [podcastId], or null when none is set.
   Future<PodcastAudioPreference?> audio(int podcastId) async {
-    final legacy = await _isar.podcastAudioPreferences.getByPodcastId(
-      podcastId,
-    );
+    if (await _isUnkeyed(podcastId)) {
+      return _isar.podcastAudioPreferences.getByPodcastId(podcastId);
+    }
     final state = await stateOf(podcastId);
-    if (state == null || state.hasAudioHlc == 0) return legacy;
-    final current = audioFromState(state, podcastId);
-    _compare('audio', podcastId, describeAudio(legacy), describeAudio(current));
-    return current;
+    if (state == null || state.hasAudioHlc == 0) return null;
+    return audioFromState(state, podcastId);
   }
 
   /// Writes [pref] (null: removed) as the audio override of [podcastId].
@@ -167,16 +155,22 @@ class PodcastUserStateAccess {
     PodcastAudioPreference? pref,
     UserStateTxn txn,
   ) async {
-    final legacy = await _isar.podcastAudioPreferences.getByPodcastId(
-      podcastId,
-    );
-    if (pref == null) {
-      if (legacy != null) await _isar.podcastAudioPreferences.delete(legacy.id);
-    } else {
-      pref
-        ..id = legacy?.id ?? Isar.autoIncrement
-        ..podcastId = podcastId;
-      await _isar.podcastAudioPreferences.put(pref);
+    pref?.podcastId = podcastId;
+    if (await _isUnkeyed(podcastId)) {
+      // Kept for the copy at keying time (#838).
+      final legacy = await _isar.podcastAudioPreferences.getByPodcastId(
+        podcastId,
+      );
+      if (pref == null) {
+        if (legacy != null) {
+          await _isar.podcastAudioPreferences.delete(legacy.id);
+        }
+        return;
+      }
+      await _isar.podcastAudioPreferences.put(
+        pref..id = legacy?.id ?? Isar.autoIncrement,
+      );
+      return;
     }
     final state = await _stateForWrite(podcastId);
     if (state == null) return;
@@ -188,17 +182,10 @@ class PodcastUserStateAccess {
 
   /// The parental flags of [podcastId], or null when none are set.
   Future<PodcastParentalFlags?> parental(int podcastId) async {
-    final legacy = await _legacyParental(podcastId);
+    if (await _isUnkeyed(podcastId)) return _legacyParental(podcastId);
     final state = await stateOf(podcastId);
-    if (state == null || state.hasParentalHlc == 0) return legacy;
-    final current = parentalFromState(state, podcastId);
-    _compare(
-      'parental',
-      podcastId,
-      describeParental(legacy),
-      describeParental(current),
-    );
-    return current;
+    if (state == null || state.hasParentalHlc == 0) return null;
+    return parentalFromState(state, podcastId);
   }
 
   /// Writes [flags] (null: removed) as the parental flags of [podcastId].
@@ -208,17 +195,21 @@ class PodcastUserStateAccess {
     PodcastParentalFlags? flags,
     UserStateTxn txn,
   ) async {
-    final legacy = await _legacyParental(podcastId);
-    if (flags == null) {
-      await _isar.podcastParentalFlags
-          .filter()
-          .itunesIdEqualTo(podcastId)
-          .deleteAll();
-    } else {
-      flags
-        ..id = legacy?.id ?? Isar.autoIncrement
-        ..itunesId = podcastId;
-      await _isar.podcastParentalFlags.put(flags);
+    flags?.itunesId = podcastId;
+    if (await _isUnkeyed(podcastId)) {
+      // Kept for the copy at keying time (#838).
+      if (flags == null) {
+        await _isar.podcastParentalFlags
+            .filter()
+            .itunesIdEqualTo(podcastId)
+            .deleteAll();
+        return;
+      }
+      final legacy = await _legacyParental(podcastId);
+      await _isar.podcastParentalFlags.put(
+        flags..id = legacy?.id ?? Isar.autoIncrement,
+      );
+      return;
     }
     final state = await _stateForWrite(podcastId);
     if (state == null) return;
@@ -226,7 +217,8 @@ class PodcastUserStateAccess {
     await _putState(state, txn);
   }
 
-  // The column is named itunesId, but every caller stores Subscription.id.
+  // Pre-sync rows (#838). The column is named itunesId, but every caller
+  // stores Subscription.id.
   Future<PodcastParentalFlags?> _legacyParental(int podcastId) => _isar
       .podcastParentalFlags
       .filter()
@@ -242,17 +234,12 @@ class PodcastUserStateAccess {
     String playlistId, {
     String? groupId,
   }) async {
-    final legacy = await _legacyPlayOrder(podcastId, playlistId, groupId);
+    if (await _isUnkeyed(podcastId)) {
+      return _legacyPlayOrder(podcastId, playlistId, groupId);
+    }
     final state = await stateOf(podcastId);
-    final entry = state == null ? null : _entryOf(state, playlistId, groupId);
-    if (entry == null) return legacy;
-    _compare(
-      'play order $playlistId/${groupId ?? '-'}',
-      podcastId,
-      '$legacy',
-      '${entry.order}',
-    );
-    return entry.order;
+    if (state == null) return null;
+    return _entryOf(state, playlistId, groupId)?.order;
   }
 
   /// Writes [order] (null: cleared) as the play order of [playlistId] (or
@@ -264,13 +251,18 @@ class PodcastUserStateAccess {
     String? order,
     UserStateTxn txn,
   ) async {
-    await _writeLegacyPlayOrder(podcastId, playlistId, groupId, order);
+    if (await _isUnkeyed(podcastId)) {
+      // Kept for the copy at keying time (#838).
+      await _writeLegacyPlayOrder(podcastId, playlistId, groupId, order);
+      return;
+    }
     final state = await _stateForWrite(podcastId);
     if (state == null) return;
     applyPlayOrder(state, playlistId, groupId, order, txn);
     await _putState(state, txn);
   }
 
+  // Pre-sync play orders of a podcast not keyed yet (#838).
   Future<String?> _legacyPlayOrder(
     int podcastId,
     String playlistId,
@@ -328,14 +320,18 @@ class PodcastUserStateAccess {
     );
   }
 
-  // -- Copy of the old rows --
+  // -- Copy of the pre-sync rows --
 
-  /// Copies the old preference rows of [sub] into its state row, section by
-  /// section, skipping sections the state row already has. Idempotent; must
-  /// run inside [UserStateStore.write].
+  /// Copies the pre-sync preference rows of [sub] (`PodcastViewPreference`,
+  /// `PodcastAudioPreference`, `PodcastParentalFlags`, and the smart
+  /// playlist and group play orders) and its user fields into its state
+  /// row, section by section, skipping sections the state row already has.
+  /// Idempotent; must run inside [UserStateStore.write].
   ///
   /// Runs for existing data at launch (the backfill migration) and for a
-  /// podcast the moment it gets its key.
+  /// podcast the moment it gets its key, so an install that skipped 2.4
+  /// keeps its settings, including any set before that first feed parse.
+  /// Goes with the rows in #838.
   Future<void> copyLegacy(Subscription sub, UserStateTxn txn) async {
     final key = sub.podcastKey;
     if (key == null) return;
@@ -393,19 +389,6 @@ class PodcastUserStateAccess {
     }
 
     if (changed) await _putState(state, txn);
-  }
-
-  void _compare(String section, int podcastId, String legacy, String current) {
-    if (legacy == current) return;
-    _report(section, podcastId, legacy, current);
-  }
-
-  void _report(String section, int podcastId, String legacy, String current) {
-    if (!kDebugMode) return;
-    _logger.w(
-      'PodcastUserState $section differs for podcast $podcastId: '
-      'old $legacy, new $current',
-    );
   }
 
   /// Puts [state] and reports it, with its play orders, for ops.
@@ -483,30 +466,6 @@ bool applySubscription(
 // DateTime equality also compares isUtc, which a round trip can change.
 bool _sameMoment(DateTime? a, DateTime? b) =>
     a == null ? b == null : (b != null && a.isAtSameMomentAs(b));
-
-/// The user fields of [s] as one string. With [redact], the feed URL loses
-/// its user info and query, where a private feed keeps its credentials.
-String describeSubscription(Subscription s, {bool redact = false}) =>
-    '${!s.isCached}|${s.subscribedAt.toUtc()}|'
-    '${redact ? redactFeedUrl(s.feedUrl) : s.feedUrl}|${s.itunesId}|'
-    '${s.autoDownload}|${s.autoDownloadKeepCount}';
-
-/// [describeSubscription] for a state row.
-String describeSubscriptionState(PodcastUserState s, {bool redact = false}) =>
-    '${s.subscribed}|${s.subscribedAt?.toUtc()}|'
-    '${redact ? redactFeedUrl(s.feedUrl) : s.feedUrl}|${s.itunesId}|'
-    '${s.autoDownload}|${s.autoDownloadKeepCount}';
-
-/// [url] without user info and query, for logs.
-String? redactFeedUrl(String? url) {
-  if (url == null) return null;
-  final uri = Uri.tryParse(url);
-  if (uri == null) return '<unparsable>';
-  final userInfo = uri.userInfo.isEmpty ? '' : '***@';
-  final query = uri.hasQuery ? '?***' : '';
-  final port = uri.hasPort ? ':${uri.port}' : '';
-  return '${uri.scheme}://$userInfo${uri.host}$port${uri.path}$query';
-}
 
 /// The view preference [state] describes, or null when it has none.
 PodcastViewPreference? viewFromState(PodcastUserState state, int podcastId) {
@@ -667,14 +626,9 @@ void applyPlayOrder(
   state.playOrders = entries;
 }
 
+/// The fields of [p] as one string, to tell whether a watched value changed.
 String describeView(PodcastViewPreference? p) => p == null
     ? 'none'
     : '${p.viewMode}|${p.episodeFilter}|${p.episodeSortOrder}|'
           '${p.seasonSortField}|${p.seasonSortOrder}|${p.selectedPlaylistId}|'
           '${p.autoPlayOrder}';
-
-String describeAudio(PodcastAudioPreference? p) =>
-    p == null ? 'none' : '${p.speed}|${p.skipSilence}|${p.voiceBoost}';
-
-String describeParental(PodcastParentalFlags? p) =>
-    p == null ? 'none' : '${p.hideExplicitEpisodes}';

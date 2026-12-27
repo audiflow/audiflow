@@ -6,7 +6,6 @@ import 'package:audiflow_domain/src/features/parental_control/datasources/local/
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart' hide expect;
 import 'package:isar_community/isar.dart';
-import 'package:logger/logger.dart';
 
 import '../../helpers/isar_test_helper.dart';
 
@@ -49,7 +48,7 @@ void main() {
       isar.podcastUserStates.getByPodcastKey(key);
 
   group('view', () {
-    test('writes the old row and the keyed state together', () async {
+    test('writes the keyed state and leaves the pre-sync rows', () async {
       final sub = await putPodcast();
 
       await views.upsertPreference(
@@ -59,8 +58,7 @@ void main() {
           ..episodeSortOrder = 'asc',
       );
 
-      final legacy = await isar.podcastViewPreferences.getByPodcastId(sub.id);
-      check(legacy?.viewMode).equals('seasons');
+      check(await isar.podcastViewPreferences.count()).equals(0);
       final s = await state();
       check(s!.hasView).isTrue();
       check(s.viewMode).equals('seasons');
@@ -180,6 +178,8 @@ void main() {
 
     test('assigning the key switches to keyed state already stored', () async {
       final sub = await putPodcast(podcastKey: null);
+      // Pre-sync rows, read until keying and beaten by the keyed state
+      // then.
       await views.upsertPreference(
         PodcastViewPreference()
           ..podcastId = sub.id
@@ -373,36 +373,6 @@ void main() {
       check(s.autoDownloadKeepCount).equals(2);
     });
 
-    test('a difference only in feed credentials is still logged', () async {
-      final sub = await putPodcast();
-      await SubscriptionLocalDatasource(
-        isar,
-      ).updateAutoDownload(sub.id, autoDownload: false);
-      await isar.writeTxn(
-        () => isar.subscriptions.put(sub..feedUrl = '${sub.feedUrl}?token=new'),
-      );
-      final output = _CapturingOutput();
-      final access = PodcastUserStateAccess(
-        isar,
-        logger: Logger(output: output, printer: SimplePrinter()),
-      );
-
-      await access.compareSubscription(sub);
-
-      final lines = output.events.expand((e) => e.lines).join('\n');
-      check(lines).contains('subscription differs');
-      check(lines).not((it) => it.contains('token=new'));
-    });
-
-    test('compare logs keep feed credentials out', () {
-      check(
-        redactFeedUrl('https://user:pw@example.com:8443/feed.xml?token=t'),
-      ).equals('https://***@example.com:8443/feed.xml?***');
-      check(
-        redactFeedUrl('https://example.com/feed'),
-      ).equals('https://example.com/feed');
-    });
-
     test('the backfill copies the subscription of keyed podcasts', () async {
       await putPodcast();
       final sub = (await isar.subscriptions.where().findFirst())!;
@@ -495,7 +465,7 @@ void main() {
     });
   });
 
-  test('a podcast without a key stays on the old rows', () async {
+  test('a podcast without a key stays on the pre-sync rows', () async {
     final sub = await putPodcast(podcastKey: null);
 
     await views.upsertPreference(
@@ -506,12 +476,35 @@ void main() {
     await audio.upsert(sub.id, speed: 2, skipSilence: false, voiceBoost: true);
     await playOrders.setPlaylistPlayOrder(sub.id, 'pl', 'newestFirst');
 
+    await parental.setHideExplicit(itunesId: sub.id, hide: true);
+
+    // Kept there for the copy when a feed parse keys the podcast.
     check(await isar.podcastUserStates.count()).equals(0);
+    check(
+      (await isar.podcastViewPreferences.getByPodcastId(sub.id))?.viewMode,
+    ).equals('seasons');
+    check(
+      (await isar.podcastAudioPreferences.getByPodcastId(sub.id))?.speed,
+    ).equals(2);
+    check(
+      (await isar.smartPlaylistUserPreferences.getByPodcastIdPlaylistId(
+        sub.id,
+        'pl',
+      ))?.autoPlayOrder,
+    ).equals('newestFirst');
     check((await views.getPreference(sub.id))?.viewMode).equals('seasons');
     check((await audio.get(sub.id))?.speed).equals(2);
     check(
       await playOrders.getPlaylistPlayOrder(sub.id, 'pl'),
     ).equals('newestFirst');
+    check((await parental.getFlags(sub.id))?.hideExplicitEpisodes).equals(true);
+
+    await audio.delete(sub.id);
+    await playOrders.setPlaylistPlayOrder(sub.id, 'pl', null);
+    await parental.setHideExplicit(itunesId: sub.id, hide: false);
+
+    check(await audio.get(sub.id)).isNull();
+    check(await playOrders.getPlaylistPlayOrder(sub.id, 'pl')).isNull();
   });
 
   Future<void> putLegacyPrefs(Subscription sub) => isar.writeTxn(() async {
@@ -556,6 +549,18 @@ void main() {
     check(s.playOrders).length.equals(2);
   }
 
+  test('pre-sync rows of an unkeyed podcast are read until keyed', () async {
+    final sub = await putPodcast(podcastKey: null);
+    await putLegacyPrefs(sub);
+
+    check((await views.getPreference(sub.id))?.viewMode).equals('seasons');
+    check((await audio.get(sub.id))?.speed).equals(1.25);
+    check((await parental.getFlags(sub.id))?.hideExplicitEpisodes).equals(true);
+    check(
+      await playOrders.getGroupPlayOrder(sub.id, 'pl', 'g1'),
+    ).equals('oldestFirst');
+  });
+
   test('keying a podcast carries its old preferences over', () async {
     final sub = await putPodcast(podcastKey: null);
     await putLegacyPrefs(sub);
@@ -587,12 +592,7 @@ void main() {
         skipSilence: false,
         voiceBoost: false,
       );
-      // An old row that fell behind, as after a rollback and an upgrade.
-      await isar.writeTxn(() async {
-        final row = await isar.podcastAudioPreferences.getByPodcastId(sub.id);
-        await isar.podcastAudioPreferences.put(row!..speed = 0.5);
-      });
-
+      // The pre-sync row (1.25) fell behind the keyed state.
       await const PodcastUserStateBackfill().run(isar);
       await const PodcastUserStateBackfill().run(isar);
 
@@ -602,11 +602,4 @@ void main() {
       check(s.playOrders).length.equals(2);
     });
   });
-}
-
-class _CapturingOutput extends LogOutput {
-  final List<OutputEvent> events = [];
-
-  @override
-  void output(OutputEvent event) => events.add(event);
 }
