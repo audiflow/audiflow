@@ -2,6 +2,13 @@ import 'package:isar_community/isar.dart';
 
 part 'playback_history.g.dart';
 
+/// Playback state of one episode, by local episode id.
+///
+/// The model playback code reads and writes, mapped from `EpisodeUserState`
+/// by `EpisodeUserStateAccess`. As a collection it is the pre-sync storage,
+/// still read and written only for episodes without a stable key (as right
+/// after updating straight from 2.3), until keying copies it into
+/// `EpisodeUserState`. The collection goes in #838.
 @collection
 class PlaybackHistory {
   Id id = Isar.autoIncrement;

@@ -1,35 +1,21 @@
 import 'package:isar_community/isar.dart';
 
 import '../../models/queue_item.dart';
-import '../../../user_state/services/queue_entry_access.dart';
-import '../../../user_state/services/user_state_store.dart';
 
 /// Local datasource for queue item persistence using Isar.
 ///
 /// Provides low-level database operations for the QueueItem collection.
-/// Used by QueueRepository to manage the play queue. Every write also
-/// records the change on the item's `QueueEntry`, the copy that syncs
-/// (see [QueueEntryAccess]).
+/// Used by QueueRepository to manage the play queue. The queue stays on
+/// the device (decision Q1 of the user data sync design): it is not user
+/// state, so writes are plain transactions that record no ops.
 class QueueLocalDatasource {
   QueueLocalDatasource(this._isar);
 
   final Isar _isar;
 
-  /// User state writes go through the store; see [UserStateStore].
-  late final _store = UserStateStore(_isar);
-  late final _entries = QueueEntryAccess(_isar);
-
-  /// Deletes [items] after marking their entries removed.
-  Future<void> _deleteAll(List<QueueItem> items, UserStateTxn txn) async {
-    await _entries.removeAll(items, txn);
-    await _isar.queueItems.deleteAll([for (final i in items) i.id]);
-  }
-
   /// Inserts a new queue item. Returns the inserted item's ID.
-  Future<int> insert(QueueItem item) async {
-    await _store.write((txn) => _entries.saveAll([item], txn));
-    return item.id;
-  }
+  Future<int> insert(QueueItem item) =>
+      _isar.writeTxn(() => _isar.queueItems.put(item));
 
   /// Inserts [episodeIds] as manual items before every existing item
   /// ([atFront]) or after them, keeping their order and [spacing] apart.
@@ -42,7 +28,7 @@ class QueueLocalDatasource {
     required int spacing,
   }) async {
     if (episodeIds.isEmpty) return;
-    await _store.write((txn) async {
+    await _isar.writeTxn(() async {
       final firstPosition = atFront
           ? await getMinPosition() - spacing * episodeIds.length
           : await getMaxPosition() + spacing;
@@ -55,31 +41,21 @@ class QueueLocalDatasource {
             ..isAdhoc = false
             ..addedAt = now,
       ];
-      await _entries.saveAll(items, txn);
+      await _isar.queueItems.putAll(items);
     });
   }
 
-  /// Gets all queue items ordered by position.
-  ///
-  /// Ties break on [QueueItem.entryId], as entries break them (see
-  /// `QueueEntry.rank`), so both describe the same order.
-  Future<List<QueueItem>> getAll() {
-    // One read transaction, so a write between the two reads cannot show
-    // up as a mismatch.
-    return _isar.txn(() async {
-      final items = await _ordered().findAll();
-      await _entries.compare(items);
-      return items;
-    });
-  }
+  /// Gets all queue items ordered by position; ties keep insertion order
+  /// (the position index orders equal values by id).
+  Future<List<QueueItem>> getAll() => _ordered().findAll();
 
   /// Watches all queue items ordered by position, ties as in [getAll].
   Stream<List<QueueItem>> watchAll() {
     return _ordered().watch(fireImmediately: true);
   }
 
-  QueryBuilder<QueueItem, QueueItem, QAfterSortBy> _ordered() =>
-      _isar.queueItems.where().sortByPosition().thenByEntryId();
+  QueryBuilder<QueueItem, QueueItem, QAfterWhere> _ordered() =>
+      _isar.queueItems.where().anyPosition();
 
   /// Gets the maximum position value in the queue.
   ///
@@ -105,11 +81,11 @@ class QueueLocalDatasource {
   /// Returns 1 if updated, 0 if not found.
   Future<int> updatePosition(int id, int newPosition) {
     // Read inside the transaction so a concurrent write is not undone.
-    return _store.write((txn) async {
+    return _isar.writeTxn(() async {
       final item = await _isar.queueItems.get(id);
       if (item == null) return 0;
       item.position = newPosition;
-      await _entries.saveAll([item], txn);
+      await _isar.queueItems.put(item);
       return 1;
     });
   }
@@ -118,19 +94,14 @@ class QueueLocalDatasource {
   ///
   /// Returns 1 if deleted, 0 if not found.
   Future<int> deleteById(int id) {
-    return _store.write((txn) async {
-      final item = await _isar.queueItems.get(id);
-      if (item == null) return 0;
-      await _deleteAll([item], txn);
-      return 1;
+    return _isar.writeTxn(() async {
+      return await _isar.queueItems.delete(id) ? 1 : 0;
     });
   }
 
   /// Deletes all queue items.
   Future<int> deleteAll() async {
-    await _store.write((txn) async {
-      await _deleteAll(await _isar.queueItems.where().findAll(), txn);
-    });
+    await _isar.writeTxn(() => _isar.queueItems.clear());
     return 0;
   }
 
@@ -141,14 +112,9 @@ class QueueLocalDatasource {
   Future<int> deleteAllManual() => _deleteWhere(adhoc: false);
 
   Future<int> _deleteWhere({required bool adhoc}) {
-    return _store.write((txn) async {
-      final items = await _isar.queueItems
-          .filter()
-          .isAdhocEqualTo(adhoc)
-          .findAll();
-      await _deleteAll(items, txn);
-      return items.length;
-    });
+    return _isar.writeTxn(
+      () => _isar.queueItems.filter().isAdhocEqualTo(adhoc).deleteAll(),
+    );
   }
 
   /// Gets count of manual (non-adhoc) items.
@@ -163,18 +129,18 @@ class QueueLocalDatasource {
 
   /// Shifts all positions by a delta (used for Play Next insertion).
   Future<void> shiftPositions(int delta) {
-    return _store.write((txn) async {
+    return _isar.writeTxn(() async {
       final items = await _isar.queueItems.where().findAll();
       for (final item in items) {
         item.position = item.position + delta;
       }
-      await _entries.saveAll(items, txn);
+      await _isar.queueItems.putAll(items);
     });
   }
 
   /// Shifts positions of items at or after a given position.
   Future<void> shiftPositionsFrom(int fromPosition, int delta) {
-    return _store.write((txn) async {
+    return _isar.writeTxn(() async {
       // fromPosition <= position (items at or after fromPosition)
       final items = await _isar.queueItems
           .filter()
@@ -183,7 +149,7 @@ class QueueLocalDatasource {
       for (final item in items) {
         item.position = item.position + delta;
       }
-      await _entries.saveAll(items, txn);
+      await _isar.queueItems.putAll(items);
     });
   }
 }

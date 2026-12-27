@@ -5,7 +5,6 @@ import '../models/sync_meta.dart';
 import 'episode_locator_backfill.dart';
 import 'episode_user_state_backfill.dart';
 import 'podcast_user_state_backfill.dart';
-import 'queue_entry_backfill.dart';
 import 'station_state_backfill.dart';
 import 'sync_meta_access.dart';
 
@@ -27,16 +26,39 @@ abstract interface class DataMigrationStep {
 }
 
 /// The app's migration steps, in order.
+///
+/// Steps 1 to 3 and 5 copy the pre-sync storage into the user state
+/// collections. They stay for installs that update from before 2.4, and go
+/// with that storage in #838.
 const List<DataMigrationStep> dataMigrationSteps = [
   EpisodeUserStateBackfill(),
   PodcastUserStateBackfill(),
   // Runs the copy again for the subscription section added after step 2.
   // Sections already copied are skipped.
   PodcastUserStateBackfill(version: 3),
-  QueueEntryBackfill(),
+  // Gave queue items their QueueEntry copy, which M7 removed: the queue
+  // stays on the device (decision Q1). Kept as a no-op so the numbering
+  // holds and a device that never ran it still advances past it.
+  RetiredDataMigrationStep(version: 4, name: 'queue entries'),
   StationStateBackfill(),
   EpisodeLocatorBackfill(),
 ];
+
+/// A step whose work is no longer needed. Its number stays taken, since
+/// [DataMigrationStep.version] is never reused, and running it only
+/// records it as done.
+class RetiredDataMigrationStep implements DataMigrationStep {
+  const RetiredDataMigrationStep({required this.version, required this.name});
+
+  @override
+  final int version;
+
+  @override
+  final String name;
+
+  @override
+  Future<void> run(Isar isar) async {}
+}
 
 /// Runs the pending [DataMigrationStep]s in order, before providers start.
 class DataMigrationRunner {

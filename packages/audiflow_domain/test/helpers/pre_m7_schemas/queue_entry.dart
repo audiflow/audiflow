@@ -1,3 +1,6 @@
+// Test-only copy of lib/src/features/user_state/models/queue_entry.dart as of 2.4 (before M7 part 1, #782),
+// so tests can write a database the way 2.4 left it. Do not edit; the
+// generated part is the 2.4 output verbatim.
 import 'package:isar_community/isar.dart';
 
 part 'queue_entry.g.dart';

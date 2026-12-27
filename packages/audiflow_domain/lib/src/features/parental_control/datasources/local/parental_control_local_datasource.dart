@@ -89,6 +89,7 @@ class ParentalControlLocalDataSource {
   Stream<bool> watchHideExplicit(int itunesId) {
     return watchQuery<bool>(
       triggers: [
+        // A podcast not keyed yet still writes its pre-sync row (#838).
         _isar.podcastParentalFlags
             .filter()
             .itunesIdEqualTo(itunesId)
