@@ -222,9 +222,13 @@ class EpisodeListTile extends ConsumerWidget {
   }
 
   void _navigateToDetail(BuildContext context) {
+    _pushDetail(GoRouter.of(context), GoRouterState.of(context).uri.toString());
+  }
+
+  /// Pushes the episode detail under [location], the route showing this row.
+  void _pushDetail(GoRouter router, String location) {
     final guid = episode.guid ?? episode.enclosureUrl ?? '';
-    final location = GoRouterState.of(context).uri.toString();
-    context.push(
+    router.push(
       '$location/${AppRoutes.episodeDetail}'.replaceAll(
         ':episodeGuid',
         Uri.encodeComponent(guid),
@@ -257,9 +261,14 @@ class EpisodeListTile extends ConsumerWidget {
     if (!context.mounted) return;
     final isCompleted = progress?.isCompleted ?? false;
     final l10n = AppLocalizations.of(context);
-    // Captured while the row is mounted: the sheet builder re-runs after the
-    // row may have left the tree.
+    // Captured while the row is mounted: the sheet builder re-runs, and its
+    // items are tapped, after the row may have left the tree.
     final messenger = ScaffoldMessenger.of(context);
+    final downloadHost = DownloadActionHost.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final shareOrigin = shareOriginOf(context);
+    final router = GoRouter.of(context);
+    final location = GoRouterState.of(context).uri.toString();
     final canShare =
         (itunesId != null && episode.guid != null) || episode.link != null;
 
@@ -346,19 +355,14 @@ class EpisodeListTile extends ConsumerWidget {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           unawaited(
-                            keepDownload(
-                              context: context,
-                              ref: ref,
-                              task: task,
-                            ),
+                            keepDownload(host: downloadHost, task: task),
                           );
                         },
                       ),
                     if (episodeId != null)
                       _buildDownloadMenuTile(
-                        context,
                         sheetContext,
-                        ref,
+                        downloadHost,
                         episodeId,
                         downloadTask,
                         l10n,
@@ -370,8 +374,10 @@ class EpisodeListTile extends ConsumerWidget {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           shareEpisode(
-                            context: context,
-                            ref: ref,
+                            shareLinkBuilder: container.read(
+                              shareLinkBuilderProvider,
+                            ),
+                            origin: shareOrigin,
                             itunesId: itunesId,
                             episodeGuid: episode.guid,
                             fallbackLink: episode.link,
@@ -383,7 +389,7 @@ class EpisodeListTile extends ConsumerWidget {
                       title: Text(l10n.goToEpisode),
                       onTap: () {
                         Navigator.pop(sheetContext);
-                        _navigateToDetail(context);
+                        _pushDetail(router, location);
                       },
                     ),
                     const SizedBox(height: Spacing.sm),
@@ -398,9 +404,8 @@ class EpisodeListTile extends ConsumerWidget {
   }
 
   Widget _buildDownloadMenuTile(
-    BuildContext outerContext,
     BuildContext sheetContext,
-    WidgetRef ref,
+    DownloadActionHost host,
     int episodeId,
     DownloadTask? task,
     AppLocalizations l10n,
@@ -412,11 +417,7 @@ class EpisodeListTile extends ConsumerWidget {
         title: Text(l10n.removeDownload),
         onTap: () {
           Navigator.pop(sheetContext);
-          showDownloadDeleteConfirmation(
-            context: outerContext,
-            ref: ref,
-            task: nonNullTask,
-          );
+          showDownloadDeleteConfirmation(host: host, task: nonNullTask);
         },
       );
     }
@@ -426,12 +427,7 @@ class EpisodeListTile extends ConsumerWidget {
       title: Text(l10n.downloadEpisode),
       onTap: () {
         Navigator.pop(sheetContext);
-        handleDownloadTap(
-          context: outerContext,
-          ref: ref,
-          episodeId: episodeId,
-          task: task,
-        );
+        handleDownloadTap(host: host, episodeId: episodeId, task: task);
       },
     );
   }
@@ -446,8 +442,7 @@ class EpisodeListTile extends ConsumerWidget {
       task: task,
       size: 24,
       onTap: () => handleDownloadTap(
-        context: context,
-        ref: ref,
+        host: DownloadActionHost.of(context),
         episodeId: episodeId,
         task: task,
       ),

@@ -246,7 +246,11 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
   }
 
   void _navigateToDetail(BuildContext context) {
-    Navigator.of(context).push(
+    _pushDetail(Navigator.of(context));
+  }
+
+  void _pushDetail(NavigatorState navigator) {
+    navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => EpisodeDetailScreen(
           episode: episode.toPodcastItem(feedUrl: feedUrl ?? ''),
@@ -275,9 +279,13 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
     if (!context.mounted) return;
     final isCompleted = progress?.isCompleted ?? false;
     final l10n = AppLocalizations.of(context);
-    // Captured while the row is mounted: the sheet builder re-runs after the
-    // row may have left the tree.
+    // Captured while the row is mounted: the sheet builder re-runs, and its
+    // items are tapped, after the row may have left the tree.
     final messenger = ScaffoldMessenger.of(context);
+    final downloadHost = DownloadActionHost.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final shareOrigin = shareOriginOf(context);
+    final navigator = Navigator.of(context);
 
     await showModalBottomSheet<void>(
       context: context,
@@ -358,18 +366,13 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           unawaited(
-                            keepDownload(
-                              context: context,
-                              ref: ref,
-                              task: task,
-                            ),
+                            keepDownload(host: downloadHost, task: task),
                           );
                         },
                       ),
                     _buildDownloadMenuTile(
-                      context,
                       sheetContext,
-                      ref,
+                      downloadHost,
                       downloadTask,
                       l10n,
                     ),
@@ -380,8 +383,10 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           shareEpisode(
-                            context: context,
-                            ref: ref,
+                            shareLinkBuilder: container.read(
+                              shareLinkBuilderProvider,
+                            ),
+                            origin: shareOrigin,
                             itunesId: itunesId,
                             episodeGuid: episode.guid,
                             fallbackLink: episode.link,
@@ -393,7 +398,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
                       title: Text(l10n.goToEpisode),
                       onTap: () {
                         Navigator.pop(sheetContext);
-                        _navigateToDetail(context);
+                        _pushDetail(navigator);
                       },
                     ),
                     const SizedBox(height: Spacing.sm),
@@ -408,9 +413,8 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
   }
 
   Widget _buildDownloadMenuTile(
-    BuildContext outerContext,
     BuildContext sheetContext,
-    WidgetRef ref,
+    DownloadActionHost host,
     DownloadTask? task,
     AppLocalizations l10n,
   ) {
@@ -421,11 +425,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
         title: Text(l10n.removeDownload),
         onTap: () {
           Navigator.pop(sheetContext);
-          showDownloadDeleteConfirmation(
-            context: outerContext,
-            ref: ref,
-            task: nonNullTask,
-          );
+          showDownloadDeleteConfirmation(host: host, task: nonNullTask);
         },
       );
     }
@@ -435,12 +435,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
       title: Text(l10n.downloadEpisode),
       onTap: () {
         Navigator.pop(sheetContext);
-        handleDownloadTap(
-          context: outerContext,
-          ref: ref,
-          episodeId: episode.id,
-          task: task,
-        );
+        handleDownloadTap(host: host, episodeId: episode.id, task: task);
       },
     );
   }
@@ -454,8 +449,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
       task: task,
       size: 24,
       onTap: () => handleDownloadTap(
-        context: context,
-        ref: ref,
+        host: DownloadActionHost.of(context),
         episodeId: episode.id,
         task: task,
       ),
