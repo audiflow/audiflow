@@ -94,8 +94,8 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
   /// Library shows recently played stations first.
   final int? stationId;
 
-  void _recordStationPlayIfAny(WidgetRef ref) {
-    if (stationId case final id?) recordStationPlay(ref, id);
+  void _recordStationPlayIfAny(ProviderContainer container) {
+    if (stationId case final id?) recordStationPlay(container, id);
   }
 
   @override
@@ -496,10 +496,14 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
     final url = episode.audioUrl;
     if (ref.read(isEpisodePlayingProvider(url))) return;
     final controller = ref.read(audioPlayerControllerProvider.notifier);
+    // Captured while the caller is mounted: the replace-queue dialog is a
+    // route above the list, so this row can leave the tree before it closes,
+    // and a WidgetRef cannot be used after that.
+    final container = ProviderScope.containerOf(context, listen: false);
 
     if (controller.isLoaded(url, episodeId: episode.id)) {
       // Resuming from a station is a play from it too.
-      _recordStationPlayIfAny(ref);
+      _recordStationPlayIfAny(container);
       controller.resume();
       return;
     }
@@ -542,12 +546,12 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
         ),
       );
 
-    _recordStationPlayIfAny(ref);
+    _recordStationPlayIfAny(container);
 
-    final analytics = ref.read(analyticsServiceProvider);
+    final analytics = container.read(analyticsServiceProvider);
     if (isStation) {
       unawaited(() async {
-        final installId = await ref
+        final installId = await container
             .read(installIdRepositoryProvider)
             .getOrCreate();
         await analytics.log(
@@ -556,7 +560,7 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
       }());
     } else if (playlistId != null) {
       final resolvedPresetId = feedUrl != null
-          ? ref.read(presetByFeedUrlProvider(feedUrl!)).value?.id
+          ? container.read(presetByFeedUrlProvider(feedUrl!)).value?.id
           : null;
       // Use the resolved preset slug when available. While the preset
       // provider is still loading, fall back to the raw feedUrl so the

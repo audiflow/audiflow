@@ -554,7 +554,9 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
   }
 
   void _recordStationPlay() {
-    if (widget.stationId case final id?) recordStationPlay(ref, id);
+    if (widget.stationId case final id?) {
+      recordStationPlay(ProviderScope.containerOf(context, listen: false), id);
+    }
   }
 
   /// [restart] plays a played episode again from the start ("Play
