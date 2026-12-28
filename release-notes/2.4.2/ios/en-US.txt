@@ -1,0 +1,5 @@
+• Podcast page: if a refresh fails, such as offline, it shows your saved episodes with a notice and Retry, not an error page
+• Episode length: lists, the queue, totals, the sleep timer, station filters and CarPlay now use the real length the player shows, and keep it after a restart
+• Fixed a crash in an episode's menu after the list changed
+• Fixed the sync intro showing for people who skipped the welcome screens
+• Fixed the podcast title becoming unselectable after opening a notification
