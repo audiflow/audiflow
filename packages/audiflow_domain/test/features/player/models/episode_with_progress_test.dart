@@ -328,5 +328,47 @@ void main() {
         check(ep.remainingDuration).equals(const Duration(milliseconds: 60000));
       });
     });
+    group('duration', () {
+      // The feed says one hour; the player measured the file longer.
+      const measuredMs = 3684000;
+
+      test('is the feed duration before the player measured one', () {
+        final ep = EpisodeWithProgress(episode: episode);
+        check(ep.duration).equals(const Duration(milliseconds: 3600000));
+      });
+
+      test('prefers the duration the player measured', () {
+        final ep = EpisodeWithProgress(
+          episode: episode,
+          history: _history(positionMs: 60000, durationMs: measuredMs),
+        );
+        check(ep.duration).equals(const Duration(milliseconds: measuredMs));
+      });
+
+      test('falls back to the feed when no duration was measured', () {
+        for (final durationMs in [null, 0]) {
+          final ep = EpisodeWithProgress(
+            episode: episode,
+            history: _history(positionMs: 60000, durationMs: durationMs),
+          );
+          check(ep.duration).equals(const Duration(milliseconds: 3600000));
+        }
+      });
+
+      test('is null when neither the feed nor the player knows it', () {
+        final ep = EpisodeWithProgress(episode: episode..durationMs = null);
+        check(ep.duration).isNull();
+      });
+
+      test('agrees with the remaining time', () {
+        final ep = EpisodeWithProgress(
+          episode: episode,
+          history: _history(positionMs: 60000, durationMs: measuredMs),
+        );
+        check(
+          ep.remainingDuration,
+        ).equals(ep.duration! - const Duration(milliseconds: 60000));
+      });
+    });
   });
 }

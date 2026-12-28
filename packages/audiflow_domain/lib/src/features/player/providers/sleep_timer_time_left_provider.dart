@@ -108,10 +108,9 @@ List<Duration?>? _upNextDurations(Ref ref) {
     nowPlayingControllerProvider.select((info) => info?.episodeUrl),
   );
   return [
+    // The measured length where a play has measured it, as the queue rows
+    // show, so the estimate matches what the listener sees.
     for (final item in queue.upNextItems(nowPlayingUrl: nowPlayingUrl))
-      switch (item.episode.durationMs) {
-        final ms? => Duration(milliseconds: ms),
-        null => null,
-      },
+      item.duration,
   ];
 }

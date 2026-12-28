@@ -13,7 +13,8 @@ import 'package:audiflow_domain/audiflow_domain.dart'
         YearBinding,
         sortEpisodeData,
         smartPlaylistEpisodesProvider,
-        presetByFeedUrlProvider;
+        presetByFeedUrlProvider,
+        totalDurationMsOf;
 
 import '../utils/smart_playlist_def_resolver.dart';
 import 'package:audiflow_ui/audiflow_ui.dart';
@@ -332,6 +333,7 @@ List<Widget> _buildInlineGroupList({
           final group = sorted[index];
           return InlineGroupCard(
             group: group,
+            totalDurationMsOverride: groupTotalDurationMs(group, episodeMap),
             playback: SeriesPlayback.of(group.episodeIds, episodeMap),
             prependSeasonNumber: playlist.prependSeasonNumber,
             feedUrl: feedUrl,
@@ -569,6 +571,7 @@ List<Widget> _buildMixedYearInlineGroups({
             YearFilteredInlineGroup(
               group: group,
               filteredEpisodeIds: group.episodeIds,
+              totalDurationMs: groupTotalDurationMs(group, episodeMap),
             ),
           );
     }
@@ -625,12 +628,10 @@ const double _seriesSeparatorIndent =
 ) {
   DateTime? earliest;
   DateTime? latest;
-  var totalMs = 0;
-  var hasDuration = false;
+  final loaded = [for (final id in episodeIds) ?episodeMap[id]];
 
-  for (final id in episodeIds) {
-    final ep = episodeMap[id]?.episode;
-    if (ep == null) continue;
+  for (final data in loaded) {
+    final ep = data.episode;
     final pub = ep.publishedAt;
     if (pub != null) {
       if (earliest == null || pub.isBefore(earliest)) {
@@ -640,14 +641,10 @@ const double _seriesSeparatorIndent =
         latest = pub;
       }
     }
-    final dur = ep.durationMs;
-    if (dur != null && 0 < dur) {
-      totalMs += dur;
-      hasDuration = true;
-    }
   }
 
-  return (earliest, latest, hasDuration ? totalMs : null);
+  // Measured lengths count where known, matching the rows (issue #846).
+  return (earliest, latest, totalDurationMsOf(loaded));
 }
 
 /// Thin progress bar shown while a new smart playlist provider key is

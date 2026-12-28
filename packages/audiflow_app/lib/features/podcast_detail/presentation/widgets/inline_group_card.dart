@@ -6,13 +6,31 @@ import 'package:audiflow_domain/audiflow_domain.dart'
         SmartPlaylistGroup,
         audioPlayerControllerProvider,
         playbackProgressProvider,
-        presetByFeedUrlProvider;
+        presetByFeedUrlProvider,
+        totalDurationMsOf;
 import 'package:audiflow_ui/audiflow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../controllers/podcast_detail_controller.dart';
+
+/// [group]'s total length in ms as its rows show it: the episodes the
+/// player measured count by that length (issue #846). Falls back to the
+/// group's cached total, which holds the feed lengths, unless every one of
+/// its episodes is in [episodeMap].
+int? groupTotalDurationMs(
+  SmartPlaylistGroup group,
+  Map<int, SmartPlaylistEpisodeData> episodeMap,
+) {
+  final loaded = [for (final id in group.episodeIds) ?episodeMap[id]];
+  // A map holding only part of the group (a fallback list of some of its
+  // episodes) would sum less than the group; the cached total is closer.
+  if (loaded.isEmpty || loaded.length < group.episodeIds.length) {
+    return group.totalDurationMs;
+  }
+  return totalDurationMsOf(loaded);
+}
 
 /// Formats duration in ms using localized strings.
 String? formatGroupDuration(int? totalMs, AppLocalizations l10n) {

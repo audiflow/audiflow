@@ -347,6 +347,35 @@ void main() {
       check(items[1].progress).equals(0.5);
     });
 
+    test('shows the length a play measured over the feed one', () async {
+      final measured = _episode(
+        1,
+        publishedAt: DateTime(2026, 2, 1),
+        durationMs: const Duration(minutes: 42).inMilliseconds,
+      );
+      final unplayed = _episode(
+        2,
+        publishedAt: DateTime(2026, 1, 1),
+        durationMs: const Duration(minutes: 30).inMilliseconds,
+      );
+      episodeRepository.episodes = [measured, unplayed];
+      // Taken back to the start, so only the length is left to show.
+      historyRepository.byPodcast = {
+        measured.id: _history(
+          measured.id,
+          durationMs: const Duration(minutes: 47).inMilliseconds,
+        ),
+      };
+
+      final items = await catalog.items(
+        CarSection.podcast,
+        podcastId: podcastA.id,
+      );
+
+      check(items[0].detail).equals('47m');
+      check(items[1].detail).equals('30m');
+    });
+
     test('hides explicit episodes when the podcast asks to', () async {
       final clean = _episode(1);
       final explicit = _episode(2, explicit: true);

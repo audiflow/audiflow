@@ -90,7 +90,8 @@ class PlaybackHistoryLocalDatasource {
         await _access.saveHistory(slot, history, txn);
       } else {
         existing.positionMs = positionMs;
-        if (durationMs != null) {
+        if (durationMs != null &&
+            replacesMeasuredDuration(existing.durationMs, durationMs)) {
           existing.durationMs = durationMs;
         }
         existing.firstPlayedAt ??= now;
@@ -421,12 +422,11 @@ class PlaybackHistoryLocalDatasource {
   Future<Map<int, PlaybackHistory>> _byEpisodes(List<Episode> episodes) async {
     if (episodes.isEmpty) return {};
 
-    final keys = [for (final e in episodes) ?e.episodeKey];
-    final states = [
+    final keys = {for (final e in episodes) ?e.episodeKey}.toList();
+    final byKey = {
       for (final s in await _isar.episodeUserStates.getAllByEpisodeKey(keys))
-        if (s != null && s.hasPlayback) s,
-    ];
-    final resolved = await _access.resolve(states);
+        if (s != null && s.hasPlayback) s.episodeKey: s,
+    };
     // Episodes not keyed yet still keep their state in pre-sync rows
     // (#838).
     final unkeyed = [
@@ -436,8 +436,14 @@ class PlaybackHistoryLocalDatasource {
     final legacy = unkeyed.isEmpty
         ? const <PlaybackHistory>[]
         : await _isar.playbackHistorys.getAllByEpisodeId(unkeyed);
+    // Projected onto every requested episode, not one per key: two
+    // catalog rows can share a key (the same show subscribed through two
+    // feed URLs), and each caller asked about its own id, as
+    // [getByEpisodeId] answers it.
     return {
-      for (final h in resolved) h.episodeId: h,
+      for (final e in episodes)
+        if (byKey[e.episodeKey] case final state?)
+          e.id: historyFromState(state, e.id),
       for (final h in legacy.nonNulls) h.episodeId: h,
     };
   }

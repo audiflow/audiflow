@@ -263,7 +263,10 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
                   CollapsingHero(progress: scroll.hero, child: child!),
               child: KeyedSubtree(
                 key: _heroKey,
-                child: _buildHero(sideBySide ? _buildActions(view) : null),
+                child: _buildHero(
+                  view,
+                  sideBySide ? _buildActions(view) : null,
+                ),
               ),
             ),
           ),
@@ -304,16 +307,23 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
   }
 
   /// [actions] joins the hero's right-hand column on tablets.
-  Widget _buildHero(Widget? actions) {
+  Widget _buildHero(_EpisodeView view, Widget? actions) {
     return EpisodeDetailHero(
       episode: widget.episode,
       podcastTitle: widget.podcastTitle,
       artworkUrl: _imageUrl,
       heroTag: 'episode_artwork_${widget.episode.guid ?? widget.episode.title}',
       onPodcastTap: () => _navigateToPodcast(context),
+      duration: _lengthOf(view),
       actions: actions,
     );
   }
+
+  /// The episode's length for the hero line and the play pill, so both
+  /// agree with the "left" label: the length the player measured wins over
+  /// the feed's (issues #842, #846).
+  Duration? _lengthOf(_EpisodeView view) =>
+      view.progress?.duration ?? widget.episode.duration;
 
   Widget _buildActions(_EpisodeView view) {
     return Column(children: [_buildActionRow(view), _buildProgressLine(view)]);
@@ -394,7 +404,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     final enclosureUrl = view.enclosureUrl;
     return EpisodePrimaryPill(
       state: view.playState,
-      duration: widget.episode.duration,
+      duration: _lengthOf(view),
       isLoading: view.isLoading,
       onPressed: enclosureUrl == null
           ? null

@@ -945,6 +945,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get podcastDetailLoadError => 'Failed to load episodes';
 
   @override
+  String get podcastDetailRefreshFailed =>
+      'Couldn\'t refresh episodes. Showing saved episodes.';
+
+  @override
   String get podcastDetailUngrouped => 'Ungrouped';
 
   @override

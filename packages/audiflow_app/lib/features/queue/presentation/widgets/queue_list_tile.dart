@@ -229,11 +229,12 @@ class QueueListTile extends ConsumerWidget {
   }
 
   String _metaText(AppLocalizations l10n) {
-    final durationMs = item.episode.durationMs;
+    // The measured length once a play has measured it, matching the
+    // episode rows and the player (issue #846).
+    final duration = item.duration;
     final publishedAt = item.episode.publishedAt;
     return [
-      if (durationMs != null)
-        l10n.durationLabel(Duration(milliseconds: durationMs)),
+      if (duration != null) l10n.durationLabel(duration),
       if (publishedAt != null)
         publishedAt.formatEpisodeDate(
           todayLabel: l10n.dateToday,

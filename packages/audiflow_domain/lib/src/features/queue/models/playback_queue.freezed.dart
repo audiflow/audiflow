@@ -17,7 +17,10 @@ mixin _$QueueItemWithEpisode {
  QueueItem get queueItem; Episode get episode;/// Resolved artwork URL (episode image, falling back to podcast artwork).
  String? get artworkUrl;/// iTunes ID from the parent subscription, used for share links.
  String? get itunesId;/// Title of the parent subscription, for rows that mix podcasts.
- String? get podcastTitle;
+ String? get podcastTitle;/// The length an earlier play measured from the audio, or null before
+/// one did. Read with the queue so its rows need no history of their
+/// own; see [duration].
+ Duration? get measuredDuration;
 /// Create a copy of QueueItemWithEpisode
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +31,16 @@ $QueueItemWithEpisodeCopyWith<QueueItemWithEpisode> get copyWith => _$QueueItemW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueItemWithEpisode&&(identical(other.queueItem, queueItem) || other.queueItem == queueItem)&&(identical(other.episode, episode) || other.episode == episode)&&(identical(other.artworkUrl, artworkUrl) || other.artworkUrl == artworkUrl)&&(identical(other.itunesId, itunesId) || other.itunesId == itunesId)&&(identical(other.podcastTitle, podcastTitle) || other.podcastTitle == podcastTitle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueItemWithEpisode&&(identical(other.queueItem, queueItem) || other.queueItem == queueItem)&&(identical(other.episode, episode) || other.episode == episode)&&(identical(other.artworkUrl, artworkUrl) || other.artworkUrl == artworkUrl)&&(identical(other.itunesId, itunesId) || other.itunesId == itunesId)&&(identical(other.podcastTitle, podcastTitle) || other.podcastTitle == podcastTitle)&&(identical(other.measuredDuration, measuredDuration) || other.measuredDuration == measuredDuration));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,queueItem,episode,artworkUrl,itunesId,podcastTitle);
+int get hashCode => Object.hash(runtimeType,queueItem,episode,artworkUrl,itunesId,podcastTitle,measuredDuration);
 
 @override
 String toString() {
-  return 'QueueItemWithEpisode(queueItem: $queueItem, episode: $episode, artworkUrl: $artworkUrl, itunesId: $itunesId, podcastTitle: $podcastTitle)';
+  return 'QueueItemWithEpisode(queueItem: $queueItem, episode: $episode, artworkUrl: $artworkUrl, itunesId: $itunesId, podcastTitle: $podcastTitle, measuredDuration: $measuredDuration)';
 }
 
 
@@ -48,7 +51,7 @@ abstract mixin class $QueueItemWithEpisodeCopyWith<$Res>  {
   factory $QueueItemWithEpisodeCopyWith(QueueItemWithEpisode value, $Res Function(QueueItemWithEpisode) _then) = _$QueueItemWithEpisodeCopyWithImpl;
 @useResult
 $Res call({
- QueueItem queueItem, Episode episode, String? artworkUrl, String? itunesId, String? podcastTitle
+ QueueItem queueItem, Episode episode, String? artworkUrl, String? itunesId, String? podcastTitle, Duration? measuredDuration
 });
 
 
@@ -65,14 +68,15 @@ class _$QueueItemWithEpisodeCopyWithImpl<$Res>
 
 /// Create a copy of QueueItemWithEpisode
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? queueItem = null,Object? episode = null,Object? artworkUrl = freezed,Object? itunesId = freezed,Object? podcastTitle = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? queueItem = null,Object? episode = null,Object? artworkUrl = freezed,Object? itunesId = freezed,Object? podcastTitle = freezed,Object? measuredDuration = freezed,}) {
   return _then(_self.copyWith(
 queueItem: null == queueItem ? _self.queueItem : queueItem // ignore: cast_nullable_to_non_nullable
 as QueueItem,episode: null == episode ? _self.episode : episode // ignore: cast_nullable_to_non_nullable
 as Episode,artworkUrl: freezed == artworkUrl ? _self.artworkUrl : artworkUrl // ignore: cast_nullable_to_non_nullable
 as String?,itunesId: freezed == itunesId ? _self.itunesId : itunesId // ignore: cast_nullable_to_non_nullable
 as String?,podcastTitle: freezed == podcastTitle ? _self.podcastTitle : podcastTitle // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,measuredDuration: freezed == measuredDuration ? _self.measuredDuration : measuredDuration // ignore: cast_nullable_to_non_nullable
+as Duration?,
   ));
 }
 
@@ -154,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( QueueItem queueItem,  Episode episode,  String? artworkUrl,  String? itunesId,  String? podcastTitle)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( QueueItem queueItem,  Episode episode,  String? artworkUrl,  String? itunesId,  String? podcastTitle,  Duration? measuredDuration)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _QueueItemWithEpisode() when $default != null:
-return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_that.podcastTitle);case _:
+return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_that.podcastTitle,_that.measuredDuration);case _:
   return orElse();
 
 }
@@ -175,10 +179,10 @@ return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( QueueItem queueItem,  Episode episode,  String? artworkUrl,  String? itunesId,  String? podcastTitle)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( QueueItem queueItem,  Episode episode,  String? artworkUrl,  String? itunesId,  String? podcastTitle,  Duration? measuredDuration)  $default,) {final _that = this;
 switch (_that) {
 case _QueueItemWithEpisode():
-return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_that.podcastTitle);}
+return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_that.podcastTitle,_that.measuredDuration);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -192,10 +196,10 @@ return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( QueueItem queueItem,  Episode episode,  String? artworkUrl,  String? itunesId,  String? podcastTitle)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( QueueItem queueItem,  Episode episode,  String? artworkUrl,  String? itunesId,  String? podcastTitle,  Duration? measuredDuration)?  $default,) {final _that = this;
 switch (_that) {
 case _QueueItemWithEpisode() when $default != null:
-return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_that.podcastTitle);case _:
+return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_that.podcastTitle,_that.measuredDuration);case _:
   return null;
 
 }
@@ -206,8 +210,8 @@ return $default(_that.queueItem,_that.episode,_that.artworkUrl,_that.itunesId,_t
 /// @nodoc
 
 
-class _QueueItemWithEpisode implements QueueItemWithEpisode {
-  const _QueueItemWithEpisode({required this.queueItem, required this.episode, this.artworkUrl, this.itunesId, this.podcastTitle});
+class _QueueItemWithEpisode extends QueueItemWithEpisode {
+  const _QueueItemWithEpisode({required this.queueItem, required this.episode, this.artworkUrl, this.itunesId, this.podcastTitle, this.measuredDuration}): super._();
   
 
 @override final  QueueItem queueItem;
@@ -218,6 +222,10 @@ class _QueueItemWithEpisode implements QueueItemWithEpisode {
 @override final  String? itunesId;
 /// Title of the parent subscription, for rows that mix podcasts.
 @override final  String? podcastTitle;
+/// The length an earlier play measured from the audio, or null before
+/// one did. Read with the queue so its rows need no history of their
+/// own; see [duration].
+@override final  Duration? measuredDuration;
 
 /// Create a copy of QueueItemWithEpisode
 /// with the given fields replaced by the non-null parameter values.
@@ -229,16 +237,16 @@ _$QueueItemWithEpisodeCopyWith<_QueueItemWithEpisode> get copyWith => __$QueueIt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueItemWithEpisode&&(identical(other.queueItem, queueItem) || other.queueItem == queueItem)&&(identical(other.episode, episode) || other.episode == episode)&&(identical(other.artworkUrl, artworkUrl) || other.artworkUrl == artworkUrl)&&(identical(other.itunesId, itunesId) || other.itunesId == itunesId)&&(identical(other.podcastTitle, podcastTitle) || other.podcastTitle == podcastTitle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueItemWithEpisode&&(identical(other.queueItem, queueItem) || other.queueItem == queueItem)&&(identical(other.episode, episode) || other.episode == episode)&&(identical(other.artworkUrl, artworkUrl) || other.artworkUrl == artworkUrl)&&(identical(other.itunesId, itunesId) || other.itunesId == itunesId)&&(identical(other.podcastTitle, podcastTitle) || other.podcastTitle == podcastTitle)&&(identical(other.measuredDuration, measuredDuration) || other.measuredDuration == measuredDuration));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,queueItem,episode,artworkUrl,itunesId,podcastTitle);
+int get hashCode => Object.hash(runtimeType,queueItem,episode,artworkUrl,itunesId,podcastTitle,measuredDuration);
 
 @override
 String toString() {
-  return 'QueueItemWithEpisode(queueItem: $queueItem, episode: $episode, artworkUrl: $artworkUrl, itunesId: $itunesId, podcastTitle: $podcastTitle)';
+  return 'QueueItemWithEpisode(queueItem: $queueItem, episode: $episode, artworkUrl: $artworkUrl, itunesId: $itunesId, podcastTitle: $podcastTitle, measuredDuration: $measuredDuration)';
 }
 
 
@@ -249,7 +257,7 @@ abstract mixin class _$QueueItemWithEpisodeCopyWith<$Res> implements $QueueItemW
   factory _$QueueItemWithEpisodeCopyWith(_QueueItemWithEpisode value, $Res Function(_QueueItemWithEpisode) _then) = __$QueueItemWithEpisodeCopyWithImpl;
 @override @useResult
 $Res call({
- QueueItem queueItem, Episode episode, String? artworkUrl, String? itunesId, String? podcastTitle
+ QueueItem queueItem, Episode episode, String? artworkUrl, String? itunesId, String? podcastTitle, Duration? measuredDuration
 });
 
 
@@ -266,14 +274,15 @@ class __$QueueItemWithEpisodeCopyWithImpl<$Res>
 
 /// Create a copy of QueueItemWithEpisode
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? queueItem = null,Object? episode = null,Object? artworkUrl = freezed,Object? itunesId = freezed,Object? podcastTitle = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? queueItem = null,Object? episode = null,Object? artworkUrl = freezed,Object? itunesId = freezed,Object? podcastTitle = freezed,Object? measuredDuration = freezed,}) {
   return _then(_QueueItemWithEpisode(
 queueItem: null == queueItem ? _self.queueItem : queueItem // ignore: cast_nullable_to_non_nullable
 as QueueItem,episode: null == episode ? _self.episode : episode // ignore: cast_nullable_to_non_nullable
 as Episode,artworkUrl: freezed == artworkUrl ? _self.artworkUrl : artworkUrl // ignore: cast_nullable_to_non_nullable
 as String?,itunesId: freezed == itunesId ? _self.itunesId : itunesId // ignore: cast_nullable_to_non_nullable
 as String?,podcastTitle: freezed == podcastTitle ? _self.podcastTitle : podcastTitle // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,measuredDuration: freezed == measuredDuration ? _self.measuredDuration : measuredDuration // ignore: cast_nullable_to_non_nullable
+as Duration?,
   ));
 }
 

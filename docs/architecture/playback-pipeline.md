@@ -104,7 +104,10 @@ URL is published as a fallback, which is the pre-#453 behavior.
    audio URL (the same show subscribed twice), so callers holding the row pass
    it, and views holding the row read progress and toggle played state by
    episode id (`episodeProgressByIdProvider`, `togglePlayedStatus`).
-   Controller sets `NowPlayingInfo` with episode metadata and that episode
+   Controller sets `NowPlayingInfo` with episode metadata and that episode,
+   replacing the feed's `totalDuration` with the length an earlier play
+   measured (`PlaybackHistory.measuredDuration`, saved with each progress
+   save) so the player screen does not jump when the audio loads
 4. Controller sets audio source (remote URL or local downloaded file path)
 5. `AudioPlayer` begins loading -> `PlaybackState.loading`
 6. Audio starts -> `PlaybackState.playing`

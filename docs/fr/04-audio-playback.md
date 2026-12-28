@@ -180,6 +180,17 @@ state and resume position stay coherent no matter where the listener touches it.
   listener can manually toggle an episode played or unplayed, which overrides the auto-detected
   state. The episode detail's playback record follows these saves while it is
   open, without saving more often.
+- Records the episode's real length as the player measures it from the audio with each
+  progress save, alongside the position. Feeds often declare a length (`itunes:duration`)
+  that differs from the file, so once a play has measured it, every place that shows or
+  uses an episode's length takes the measured one instead of the feed's: episode rows, the
+  episode detail (play pill and the length beside the date), the player screen (before the
+  audio loads, including after a restart), Queue rows, CarPlay and Android Auto rows, series
+  and playlist totals, station duration filters (FR 07), and the sleep timer's episode-count
+  estimate (FR 09). An episode never played uses the feed's. A feed
+  refresh does not replace it, since it is kept with the playback state rather than the feed
+  data. A newly measured length within 2 seconds of the recorded one is ignored, so players
+  that re-estimate a file's length while it plays do not rewrite and sync it on every save.
 - Separates the played status from the current listen, so a played episode can be replayed
   without losing its status (see "Replay and listen sessions" below).
 - Auto-advances to the next queued episode on completion, deferring to the queue feature for
@@ -207,7 +218,8 @@ state and resume position stay coherent no matter where the listener touches it.
 - The pill has four mutually exclusive states resolved by precedence: loading (indeterminate
   spinner), completed (check glyph in a muted color, "Completed" label), playing (pause glyph,
   accent-colored label on a tinted accent fill, "{time} left" label), and idle (play glyph on a
-  neutral fill; "{time} left" when partially played, total duration otherwise). A played
+  neutral fill; "{time} left" when partially played, total duration otherwise; both use the
+  measured length once known, see above). A played
   episode takes the completed state only while it is neither playing nor being replayed; a
   replay shows the playing or idle state with its remaining time and a partial progress line.
 - The pill never changes shape to show progress. A row whose playback has started instead

@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../feed/models/episode.dart';
 import '../models/playback_history.dart';
+import 'episode_length.dart';
 
 part 'episode_with_progress.freezed.dart';
 
@@ -24,6 +25,11 @@ sealed class EpisodeWithProgress with _$EpisodeWithProgress {
   /// Returns true if the current listen has a resumable position. A replay
   /// of a played episode is both [isCompleted] and in progress.
   bool get isInProgress => history?.isInProgress ?? false;
+
+  /// The episode's length: the one the player measured once it has played
+  /// the episode, else the feed's, so rows agree with the player screen
+  /// (issue #842). Null when neither is known.
+  Duration? get duration => episode.lengthWith(history?.measuredDuration);
 
   /// Returns the progress percentage (0.0 to 1.0).
   double? get progressPercent {

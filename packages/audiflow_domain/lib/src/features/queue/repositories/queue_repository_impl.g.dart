@@ -53,4 +53,4 @@ final class QueueRepositoryProvider
   }
 }
 
-String _$queueRepositoryHash() => r'31266c53100b7a0f9ed66af7ca320061cbab9f59';
+String _$queueRepositoryHash() => r'715ac0d9500dbfe05ec4f3f0c944a2b848c4fd0f';
