@@ -108,6 +108,17 @@ void main() {
     );
   }
 
+  /// Records the length a play measured for [episodeId], as each progress
+  /// save does.
+  Future<void> putMeasuredLength(int episodeId, Duration length) async {
+    await putPlaybackForTest(
+      isar,
+      PlaybackHistory()
+        ..episodeId = episodeId
+        ..durationMs = length.inMilliseconds,
+    );
+  }
+
   Future<void> markCompleted(int episodeId) async {
     await putPlaybackHistory(
       episodeId: episodeId,
@@ -220,6 +231,44 @@ void main() {
 
       final ids = await stationEpisodeIds(stationId);
       check(ids).deepEquals([epShort]);
+    });
+
+    test('duration filter uses the length a play measured', () async {
+      final durationFilter = StationDurationFilter()
+        ..durationOperator = 'longerThan'
+        ..durationMinutes = 30;
+      final stationId = await putStation(durationFilter: durationFilter);
+      await linkPodcast(stationId, 1);
+
+      // Feed says 20 min, but the audio is 40 min long.
+      final epLonger = await putEpisode(
+        podcastId: 1,
+        guid: 'feed-short',
+        durationMs: 20 * 60 * 1000,
+        publishedAt: DateTime(2026, 4, 3),
+      );
+      // Feed says 40 min, but the audio is 20 min long.
+      final epShorter = await putEpisode(
+        podcastId: 1,
+        guid: 'feed-long',
+        durationMs: 40 * 60 * 1000,
+        publishedAt: DateTime(2026, 4, 2),
+      );
+      // Never played: the feed's 40 min stands.
+      final epUnplayed = await putEpisode(
+        podcastId: 1,
+        guid: 'unplayed',
+        durationMs: 40 * 60 * 1000,
+        publishedAt: DateTime(2026, 4, 1),
+      );
+      await putMeasuredLength(epLonger, const Duration(minutes: 40));
+      await putMeasuredLength(epShorter, const Duration(minutes: 20));
+
+      await reconciler.reconcileFull(stationId);
+
+      check(
+        await stationEpisodeIds(stationId),
+      ).deepEquals([epLonger, epUnplayed]..sort());
     });
 
     test('empty station with no podcasts produces no entries', () async {
@@ -424,6 +473,34 @@ void main() {
 
       check(await stationEpisodeIds(stationId)).deepEquals([epLong]);
     });
+  });
+
+  group('reconcileEpisode with a measured length', () {
+    test(
+      'drops an episode a play measured past a shorterThan filter',
+      () async {
+        final durationFilter = StationDurationFilter()
+          ..durationOperator = 'shorterThan'
+          ..durationMinutes = 30;
+        // A count limit also runs the top-N backfill, which must not bring
+        // the episode back on its feed length.
+        final stationId = await putStation(durationFilter: durationFilter);
+        await linkPodcast(stationId, 1);
+        final episodeId = await putEpisode(
+          podcastId: 1,
+          guid: 'grows',
+          durationMs: 20 * 60 * 1000,
+          publishedAt: DateTime(2026, 4, 1),
+        );
+        await reconciler.reconcileFull(stationId);
+        check(await stationEpisodeIds(stationId)).deepEquals([episodeId]);
+
+        await putMeasuredLength(episodeId, const Duration(minutes: 45));
+        await reconciler.reconcileEpisode(episodeId);
+
+        check(await stationEpisodeIds(stationId)).isEmpty();
+      },
+    );
   });
 
   group('count-based episode limiting', () {
