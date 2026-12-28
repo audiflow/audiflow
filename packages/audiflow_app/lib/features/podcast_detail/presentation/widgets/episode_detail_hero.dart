@@ -21,6 +21,7 @@ class EpisodeDetailHero extends StatelessWidget {
     required this.artworkUrl,
     required this.heroTag,
     required this.onPodcastTap,
+    required this.duration,
     this.actions,
   });
 
@@ -38,6 +39,11 @@ class EpisodeDetailHero extends StatelessWidget {
   final String heroTag;
 
   final VoidCallback onPodcastTap;
+
+  /// The length for the metadata line, resolved by the screen so it matches
+  /// the play pill and the "left" label: measured once a play has measured
+  /// it, else the feed's (issue #846).
+  final Duration? duration;
 
   /// Action row placed under the metadata. The screen passes it only side
   /// by side, where it belongs to the right-hand column; phones keep it
@@ -66,6 +72,7 @@ class EpisodeDetailHero extends StatelessWidget {
       episode,
       AppLocalizations.of(context),
       Localizations.localeOf(context).toLanguageTag(),
+      duration: duration,
     );
     final actions = this.actions;
     return Column(
@@ -97,10 +104,10 @@ class EpisodeDetailHero extends StatelessWidget {
 String? episodeMetaLine(
   PodcastItem episode,
   AppLocalizations l10n,
-  String locale,
-) {
+  String locale, {
+  required Duration? duration,
+}) {
   final date = episode.publishDate;
-  final duration = episode.duration;
   final number = _episodeNumber(episode);
   final parts = [
     if (date != null) DateFormat.yMMMd(locale).format(date),

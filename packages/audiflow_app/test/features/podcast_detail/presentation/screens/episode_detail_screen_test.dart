@@ -298,6 +298,40 @@ void main() {
     });
   });
 
+  group('EpisodeDetailScreen hero length', () {
+    testWidgets('shows the length a play measured next to the date', (
+      tester,
+    ) async {
+      // The feed says 30 min; an earlier play measured the audio as 34,
+      // the length the "left" label counts from.
+      final measured = EpisodeWithProgress(
+        episode: testEpisodeWithProgress.episode,
+        history: PlaybackHistory()
+          ..id = 1
+          ..episodeId = 1
+          ..positionMs = 600000
+          ..durationMs = 34 * 60000,
+      );
+      await pumpOnPhone(tester, buildTestWidget(progress: measured));
+      await tester.pumpAndSettle();
+
+      check(find.text('Mar 15, 2026 · 34m').evaluate()).length.equals(1);
+      check(find.text('Mar 15, 2026 · 30m').evaluate()).isEmpty();
+    });
+
+    testWidgets('shows the feed length before a play measured one', (
+      tester,
+    ) async {
+      await pumpOnPhone(
+        tester,
+        buildTestWidget(progress: testEpisodeWithProgress),
+      );
+      await tester.pumpAndSettle();
+
+      check(find.text('Mar 15, 2026 · 30m').evaluate()).length.equals(1);
+    });
+  });
+
   group('EpisodeDetailScreen primary pill', () {
     testWidgets('unplayed reads play with the duration', (tester) async {
       await pumpOnPhone(
