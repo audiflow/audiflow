@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,6 +26,28 @@ class PodcastRefreshFailedNotice extends ConsumerStatefulWidget {
 
 class _PodcastRefreshFailedNoticeState
     extends ConsumerState<PodcastRefreshFailedNotice> {
+  /// The notice this page put up, while it is still showing.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _notice;
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void dispose() {
+    final notice = _notice;
+    final messenger = _messenger;
+    if (notice != null && messenger != null) {
+      // The messenger is app-wide and a notice with an action stays until
+      // dismissed, so it would outlive this page and offer a retry for a
+      // screen that is gone. Closed after the frame: closing can rebuild
+      // the messenger at once, which is not allowed while this page is
+      // being unmounted.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!messenger.mounted || !identical(_notice, notice)) return;
+        notice.close();
+      });
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(podcastDetailProvider(widget.feedUrl), (_, next) {
@@ -36,19 +60,29 @@ class _PodcastRefreshFailedNoticeState
   void _showNotice() {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     // Replaces rather than queues: a retry that fails again would
     // otherwise stack one notice per attempt.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.podcastDetailRefreshFailed),
-          action: SnackBarAction(
-            label: l10n.commonRetry,
-            onPressed: () =>
-                ref.invalidate(podcastDetailProvider(widget.feedUrl)),
-          ),
-        ),
-      );
+    messenger.hideCurrentSnackBar();
+    final notice = messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.podcastDetailRefreshFailed),
+        action: SnackBarAction(label: l10n.commonRetry, onPressed: _retry),
+      ),
+    );
+    _messenger = messenger;
+    _notice = notice;
+    unawaited(
+      notice.closed.then((_) {
+        if (identical(_notice, notice)) _notice = null;
+      }),
+    );
+  }
+
+  void _retry() {
+    // The notice can still be tapped while it slides out after this page
+    // closed, when ref is no longer usable; nothing shows the feed then.
+    if (!mounted) return;
+    ref.invalidate(podcastDetailProvider(widget.feedUrl));
   }
 }
