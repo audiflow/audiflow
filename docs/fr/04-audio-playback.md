@@ -182,9 +182,12 @@ state and resume position stay coherent no matter where the listener touches it.
   open, without saving more often.
 - Records the episode's real length as the player measures it from the audio with each
   progress save, alongside the position. Feeds often declare a length (`itunes:duration`)
-  that differs from the file, so once a play has measured it, episode rows, the episode
-  detail and the player screen (before the audio loads, including after a restart) show the
-  measured length instead of the feed's; an episode never played shows the feed's. A feed
+  that differs from the file, so once a play has measured it, every place that shows or
+  uses an episode's length takes the measured one instead of the feed's: episode rows, the
+  episode detail (play pill and the length beside the date), the player screen (before the
+  audio loads, including after a restart), Queue rows, CarPlay and Android Auto rows, series
+  and playlist totals, station duration filters (FR 07), and the sleep timer's episode-count
+  estimate (FR 09). An episode never played uses the feed's. A feed
   refresh does not replace it, since it is kept with the playback state rather than the feed
   data. A newly measured length within 2 seconds of the recorded one is ignored, so players
   that re-estimate a file's length while it plays do not rewrite and sync it on every save.
