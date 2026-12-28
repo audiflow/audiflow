@@ -122,6 +122,12 @@ String _$feedHttpClientHash() => r'00cc3ab53e71d29af830fe79c08364e43d59b080';
 /// Persists episodes to Isar when a subscription entry exists or can
 /// be created from metadata hints. Non-subscribed podcasts get a
 /// cached subscription entry so the smart playlist resolver works.
+///
+/// When the fetch fails (offline, server error, unparsable feed) and the
+/// podcast already has episodes stored, returns them as a
+/// [StoredParsedFeed] instead of failing: offline-first, a refresh failure
+/// must not hide what is already on the device. Fails only when nothing
+/// is stored, so the screen can offer a retry.
 
 @ProviderFor(podcastDetail)
 final podcastDetailProvider = PodcastDetailFamily._();
@@ -135,6 +141,12 @@ final podcastDetailProvider = PodcastDetailFamily._();
 /// Persists episodes to Isar when a subscription entry exists or can
 /// be created from metadata hints. Non-subscribed podcasts get a
 /// cached subscription entry so the smart playlist resolver works.
+///
+/// When the fetch fails (offline, server error, unparsable feed) and the
+/// podcast already has episodes stored, returns them as a
+/// [StoredParsedFeed] instead of failing: offline-first, a refresh failure
+/// must not hide what is already on the device. Fails only when nothing
+/// is stored, so the screen can offer a retry.
 
 final class PodcastDetailProvider
     extends
@@ -153,6 +165,12 @@ final class PodcastDetailProvider
   /// Persists episodes to Isar when a subscription entry exists or can
   /// be created from metadata hints. Non-subscribed podcasts get a
   /// cached subscription entry so the smart playlist resolver works.
+  ///
+  /// When the fetch fails (offline, server error, unparsable feed) and the
+  /// podcast already has episodes stored, returns them as a
+  /// [StoredParsedFeed] instead of failing: offline-first, a refresh failure
+  /// must not hide what is already on the device. Fails only when nothing
+  /// is stored, so the screen can offer a retry.
   PodcastDetailProvider._({
     required PodcastDetailFamily super.from,
     required String super.argument,
@@ -196,7 +214,7 @@ final class PodcastDetailProvider
   }
 }
 
-String _$podcastDetailHash() => r'cd5031a9faa73ec84ed2aa0ae69fdf45b30c47a7';
+String _$podcastDetailHash() => r'fb7738b9e86c74ae565c5be67976cc44d2a861fe';
 
 /// Fetches and provides parsed podcast feed data for a given feed URL.
 ///
@@ -207,6 +225,12 @@ String _$podcastDetailHash() => r'cd5031a9faa73ec84ed2aa0ae69fdf45b30c47a7';
 /// Persists episodes to Isar when a subscription entry exists or can
 /// be created from metadata hints. Non-subscribed podcasts get a
 /// cached subscription entry so the smart playlist resolver works.
+///
+/// When the fetch fails (offline, server error, unparsable feed) and the
+/// podcast already has episodes stored, returns them as a
+/// [StoredParsedFeed] instead of failing: offline-first, a refresh failure
+/// must not hide what is already on the device. Fails only when nothing
+/// is stored, so the screen can offer a retry.
 
 final class PodcastDetailFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<ParsedFeed>, String> {
@@ -228,6 +252,12 @@ final class PodcastDetailFamily extends $Family
   /// Persists episodes to Isar when a subscription entry exists or can
   /// be created from metadata hints. Non-subscribed podcasts get a
   /// cached subscription entry so the smart playlist resolver works.
+  ///
+  /// When the fetch fails (offline, server error, unparsable feed) and the
+  /// podcast already has episodes stored, returns them as a
+  /// [StoredParsedFeed] instead of failing: offline-first, a refresh failure
+  /// must not hide what is already on the device. Fails only when nothing
+  /// is stored, so the screen can offer a retry.
 
   PodcastDetailProvider call(String feedUrl) =>
       PodcastDetailProvider._(argument: feedUrl, from: this);
