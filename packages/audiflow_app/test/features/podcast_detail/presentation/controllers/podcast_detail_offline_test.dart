@@ -172,6 +172,33 @@ void main() {
       ).throws<PodcastException>();
     });
 
+    test('a manual refresh reports no failure until it settles', () async {
+      final container = createContainer(
+        respond: _offline,
+        subscription: _subscription(),
+        episodes: [_episode(1, 'First')],
+      );
+      final states = <AsyncValue<ParsedFeed>>[];
+      container.listen(
+        podcastDetailProvider(_feedUrl),
+        (_, next) => states.add(next),
+      );
+      await container.read(podcastDetailProvider(_feedUrl).future);
+      states.clear();
+
+      container.invalidate(podcastDetailProvider(_feedUrl));
+      await container.read(podcastDetailProvider(_feedUrl).future);
+
+      check(states).isNotEmpty();
+      // Riverpod keeps the previous value as data while the refresh runs.
+      check(states.first).isA<AsyncData<ParsedFeed>>();
+      check(states.first.isLoading).isTrue();
+      check(states.first.value).isA<StoredParsedFeed>();
+      check(settledRefreshFailure(states.first)).isNull();
+      check(states.last.isLoading).isFalse();
+      check(settledRefreshFailure(states.last)).isNotNull();
+    });
+
     test('online and unchanged, returns a fresh feed', () async {
       final container = createContainer(
         respond: _notModified,

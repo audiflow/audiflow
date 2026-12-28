@@ -124,9 +124,11 @@ class StoredParsedFeed extends ParsedFeed {
 /// [StoredParsedFeed], or null.
 ///
 /// Loading states keep the previous value, so they return null: the
-/// notice shows once per fetch, not again while the next one runs.
+/// notice shows once per fetch, not again while the next one runs. A
+/// manual refresh is such a state too, even though Riverpod hands it over
+/// as an [AsyncData] that is still loading.
 Object? settledRefreshFailure(AsyncValue<ParsedFeed> next) {
-  if (next is! AsyncData<ParsedFeed>) return null;
+  if (next is! AsyncData<ParsedFeed> || next.isLoading) return null;
   final feed = next.value;
   return feed is StoredParsedFeed ? feed.refreshError : null;
 }
