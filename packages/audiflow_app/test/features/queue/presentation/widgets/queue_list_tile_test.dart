@@ -14,21 +14,23 @@ import 'package:material_symbols_icons/symbols.dart';
 const _titles = ['Queued Episode', 'Next Episode'];
 
 /// The [index]th up-next row: queue item 5 + index for episode 9 + index.
-QueueItemWithEpisode _item([int index = 0]) => QueueItemWithEpisode(
-  queueItem: QueueItem()
-    ..id = 5 + index
-    ..episodeId = 9 + index
-    ..position = index
-    ..addedAt = DateTime(2026),
-  episode: Episode()
-    ..id = 9 + index
-    ..podcastId = 1
-    ..guid = 'g${9 + index}'
-    ..title = _titles[index]
-    ..audioUrl = 'https://example.com/9.mp3'
-    ..durationMs = 45 * 60 * 1000,
-  itunesId: '123',
-);
+QueueItemWithEpisode _item([int index = 0, Duration? measured]) =>
+    QueueItemWithEpisode(
+      queueItem: QueueItem()
+        ..id = 5 + index
+        ..episodeId = 9 + index
+        ..position = index
+        ..addedAt = DateTime(2026),
+      episode: Episode()
+        ..id = 9 + index
+        ..podcastId = 1
+        ..guid = 'g${9 + index}'
+        ..title = _titles[index]
+        ..audioUrl = 'https://example.com/9.mp3'
+        ..durationMs = 45 * 60 * 1000,
+      itunesId: '123',
+      measuredDuration: measured,
+    );
 
 DownloadTask _task(int status) => DownloadTask()
   ..episodeId = 9
@@ -74,6 +76,7 @@ void main() {
     bool downloadCreates = true,
     _FakeDownloadService? service,
     HapticPlayer haptics = const NoopHapticPlayer(),
+    Duration? measured,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -102,7 +105,7 @@ void main() {
                     proxyDecorator: QueueListTile.liftWhileDragging,
                     itemBuilder: (_, index) => QueueListTile(
                       key: ValueKey(5 + index),
-                      item: _item(index),
+                      item: _item(index, measured),
                       index: index,
                       onRemove: onRemove ?? () {},
                       onTap: () {},
@@ -125,6 +128,14 @@ void main() {
       find.byType(ReorderableDragStartListener).evaluate(),
     ).length.equals(1);
     check(find.text('45m').evaluate()).length.equals(1);
+  });
+
+  testWidgets('shows the length a play measured over the feed one', (
+    tester,
+  ) async {
+    await pump(tester, measured: const Duration(minutes: 50));
+    check(find.textContaining('50m').evaluate()).length.equals(1);
+    check(find.textContaining('45m').evaluate()).isEmpty();
   });
 
   testWidgets('no downloaded mark before download', (tester) async {

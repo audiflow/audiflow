@@ -4,6 +4,9 @@ import 'package:isar_community/isar.dart';
 import '../../download/models/download_status.dart';
 import '../../download/models/download_task.dart';
 import '../../feed/models/episode.dart';
+import '../../player/datasources/local/playback_history_local_datasource.dart';
+import '../../player/models/episode_length.dart';
+import '../../player/models/playback_history.dart';
 import '../../user_state/services/episode_user_state_access.dart';
 import '../models/station.dart';
 import '../models/station_duration_filter.dart';
@@ -70,9 +73,15 @@ class StationReconciler {
       'candidates=${episodes.length}',
     );
 
+    final histories = await _historiesFor(station, episodes);
     final matchingIds = <int>{};
     for (final episode in episodes) {
-      if (await _matchesConditions(episode, station, now: now)) {
+      if (await _matchesConditions(
+        episode,
+        station,
+        now: now,
+        history: histories[episode.id],
+      )) {
         matchingIds.add(episode.id);
       }
     }
@@ -175,8 +184,17 @@ class StationReconciler {
         limit,
       );
 
+      final histories = withinLimit
+          ? await _historiesFor(station, [episode])
+          : const <int, PlaybackHistory>{};
       final matches =
-          withinLimit && await _matchesConditions(episode, station, now: now);
+          withinLimit &&
+          await _matchesConditions(
+            episode,
+            station,
+            now: now,
+            history: histories[episode.id],
+          );
 
       await _isar.writeTxn(() async {
         // Inside the write so an overlapping pass cannot insert the row
@@ -266,9 +284,15 @@ class StationReconciler {
     // Top-N episodes that pass the attribute filters, whether or not the
     // station holds them yet.
     final effectiveNow = now ?? DateTime.now();
+    final histories = await _historiesFor(station, topN);
     final matchingTopN = <Episode>[];
     for (final ep in topN) {
-      if (await _matchesConditions(ep, station, now: effectiveNow)) {
+      if (await _matchesConditions(
+        ep,
+        station,
+        now: effectiveNow,
+        history: histories[ep.id],
+      )) {
         matchingTopN.add(ep);
       }
     }
@@ -328,12 +352,14 @@ class StationReconciler {
   ///
   /// [now] should be captured once per reconciliation pass to ensure
   /// consistent filtering across all episodes within the same pass.
+  /// [history] is the episode's playback history from [_historiesFor].
   Future<bool> _matchesConditions(
     Episode episode,
     Station station, {
     required DateTime now,
+    required PlaybackHistory? history,
   }) async {
-    if (station.hideCompleted && await _isCompleted(episode.id)) {
+    if (station.hideCompleted && history?.completedAt != null) {
       return false;
     }
     if (station.filterDownloaded && !await _isDownloaded(episode.id)) {
@@ -344,7 +370,8 @@ class StationReconciler {
       return false;
     }
     if (station.durationFilter != null) {
-      if (!_matchesDuration(episode, station.durationFilter!)) return false;
+      final length = episode.lengthWith(history?.measuredDuration);
+      if (!_matchesDuration(length, station.durationFilter!)) return false;
     }
     // Backward compatibility: honor legacy publishedWithinDays for stations
     // created before the v2 count-based limiting migration.
@@ -356,9 +383,20 @@ class StationReconciler {
     return true;
   }
 
-  Future<bool> _isCompleted(int episodeId) async {
-    final history = await EpisodeUserStateAccess(_isar).history(episodeId);
-    return history != null && history.completedAt != null;
+  /// The playback histories [_matchesConditions] reads for [episodes], in
+  /// a fixed number of queries; empty when [station] filters on neither
+  /// played state nor length. A read per episode made a full pass over a
+  /// podcast with thousands of episodes slow.
+  Future<Map<int, PlaybackHistory>> _historiesFor(
+    Station station,
+    List<Episode> episodes,
+  ) async {
+    if (!station.hideCompleted && station.durationFilter == null) {
+      return const {};
+    }
+    return PlaybackHistoryLocalDatasource(
+      _isar,
+    ).getByEpisodeIds([for (final e in episodes) e.id]);
   }
 
   Future<bool> _isDownloaded(int episodeId) async {
@@ -370,8 +408,11 @@ class StationReconciler {
     return task.downloadStatus == const DownloadStatus.completed();
   }
 
-  bool _matchesDuration(Episode episode, StationDurationFilter filter) {
-    final durationMs = episode.durationMs;
+  /// [length] is the one the episode's rows show: measured once a play has
+  /// measured it, else the feed's (issue #846), so the filter agrees with
+  /// what the listener sees.
+  bool _matchesDuration(Duration? length, StationDurationFilter filter) {
+    final durationMs = length?.inMilliseconds;
     if (durationMs == null) return false;
     final thresholdMs = filter.durationMinutes * 60 * 1000;
     return switch (filter.durationOperator) {

@@ -513,4 +513,61 @@ void main() {
       expect(result, '1h30m');
     });
   });
+
+  group('groupTotalDurationMs', () {
+    SmartPlaylistEpisodeData timed(
+      int id, {
+      required int feedMs,
+      int? measuredMs,
+    }) {
+      final episode = Episode()
+        ..id = id
+        ..podcastId = 1
+        ..guid = 'g$id'
+        ..title = 'Episode $id'
+        ..audioUrl = 'https://example.com/$id.mp3'
+        ..durationMs = feedMs;
+      return SmartPlaylistEpisodeData(
+        episode: episode,
+        progress: EpisodeWithProgress(
+          episode: episode,
+          history: measuredMs == null
+              ? null
+              : (PlaybackHistory()
+                  ..episodeId = id
+                  ..durationMs = measuredMs),
+        ),
+      );
+    }
+
+    // The cached total holds the feed lengths: 10 + 20 minutes.
+    final group = SmartPlaylistGroup(
+      id: 'g',
+      displayName: 'Series',
+      sortKey: 0,
+      episodeIds: const [1, 2],
+      totalDurationMs: 30 * 60000,
+    );
+
+    test('adds the measured length of a played episode', () {
+      final episodeMap = {
+        1: timed(1, feedMs: 10 * 60000, measuredMs: 14 * 60000),
+        2: timed(2, feedMs: 20 * 60000),
+      };
+
+      check(groupTotalDurationMs(group, episodeMap)).equals(34 * 60000);
+    });
+
+    test('uses the cached feed total while no episode is loaded', () {
+      check(groupTotalDurationMs(group, const {})).equals(30 * 60000);
+    });
+
+    test('uses the cached feed total while only some are loaded', () {
+      final episodeMap = {
+        1: timed(1, feedMs: 10 * 60000, measuredMs: 14 * 60000),
+      };
+
+      check(groupTotalDurationMs(group, episodeMap)).equals(30 * 60000);
+    });
+  });
 }

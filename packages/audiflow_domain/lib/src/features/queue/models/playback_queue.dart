@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../feed/models/episode.dart';
+import '../../player/models/episode_length.dart';
 import '../models/queue_item.dart';
 
 part 'playback_queue.freezed.dart';
@@ -20,7 +21,18 @@ sealed class QueueItemWithEpisode with _$QueueItemWithEpisode {
 
     /// Title of the parent subscription, for rows that mix podcasts.
     String? podcastTitle,
+
+    /// The length an earlier play measured from the audio, or null before
+    /// one did. Read with the queue so its rows need no history of their
+    /// own; see [duration].
+    Duration? measuredDuration,
   }) = _QueueItemWithEpisode;
+
+  const QueueItemWithEpisode._();
+
+  /// The episode's length as the rest of the app shows it: measured once
+  /// known, else the feed's (issue #846).
+  Duration? get duration => episode.lengthWith(measuredDuration);
 }
 
 /// In-memory representation of the playback queue.

@@ -17,13 +17,15 @@ Episode _episode(String url, {int? durationMinutes}) => Episode()
   ..audioUrl = url
   ..durationMs = durationMinutes == null ? null : durationMinutes * 60000;
 
-QueueItemWithEpisode _queued(Episode episode) => QueueItemWithEpisode(
-  queueItem: QueueItem()
-    ..episodeId = 0
-    ..position = 0
-    ..addedAt = DateTime(2026),
-  episode: episode,
-);
+QueueItemWithEpisode _queued(Episode episode, {Duration? measured}) =>
+    QueueItemWithEpisode(
+      queueItem: QueueItem()
+        ..episodeId = 0
+        ..position = 0
+        ..addedAt = DateTime(2026),
+      episode: episode,
+      measuredDuration: measured,
+    );
 
 void main() {
   late ProviderContainer container;
@@ -130,6 +132,28 @@ void main() {
     check(
       container.read(sleepTimerTimeLeftProvider),
     ).equals(const SleepTimerTimeLeft(Duration(minutes: 50)));
+  });
+
+  test('counts a queued episode by the length a play measured', () async {
+    await setUpContainer(
+      queue: PlaybackQueue(
+        manualItems: [
+          // The feed says 20 minutes; an earlier play measured 25.
+          _queued(
+            _episode('https://example.com/a.mp3', durationMinutes: 20),
+            measured: const Duration(minutes: 25),
+          ),
+        ],
+      ),
+    );
+    final sub = container.listen(sleepTimerTimeLeftProvider, (_, _) {});
+    addTearDown(sub.close);
+    await timer().setEpisodes(2);
+    await pumpEventQueue();
+    // 30 minutes left of the current episode, then 25 of the queued one.
+    check(
+      container.read(sleepTimerTimeLeftProvider),
+    ).equals(const SleepTimerTimeLeft(Duration(minutes: 55)));
   });
 
   test('a duration timer refreshes as the seconds pass', () async {

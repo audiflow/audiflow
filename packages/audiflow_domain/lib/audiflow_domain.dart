@@ -149,6 +149,7 @@ export 'src/features/player/providers/sleep_timer_time_left_provider.dart';
 export 'src/features/player/providers/episode_playback_history_provider.dart';
 
 // Player feature - Playback History
+export 'src/features/player/models/episode_length.dart';
 export 'src/features/player/models/episode_with_progress.dart';
 export 'src/features/player/models/playback_history.dart';
 export 'src/features/player/datasources/local/playback_history_local_datasource.dart';

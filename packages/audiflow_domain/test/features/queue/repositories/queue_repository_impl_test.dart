@@ -25,6 +25,7 @@ void main() {
       queueDatasource: queueDatasource,
       episodeDatasource: episodeDatasource,
       subscriptionDatasource: subscriptionDatasource,
+      historyDatasource: PlaybackHistoryLocalDatasource(isar),
     );
 
     // Create subscription and episodes
@@ -446,6 +447,44 @@ void main() {
       final item = queue.manualItems.where((i) => i.episode.id == 20).first;
 
       expect(item.itunesId, isNull);
+    });
+  });
+
+  group('measured length', () {
+    // Episode 1's feed says 10 min, but a play measured 12 min; episode 2
+    // was never played and keeps its feed's 20 min.
+    const measured = Duration(minutes: 12);
+
+    setUp(() async {
+      await isar.writeTxn(() async {
+        final one = await isar.episodes.get(1);
+        final two = await isar.episodes.get(2);
+        await isar.episodes.putAll([
+          one!..durationMs = const Duration(minutes: 10).inMilliseconds,
+          two!..durationMs = const Duration(minutes: 20).inMilliseconds,
+        ]);
+      });
+      await putPlaybackForTest(
+        isar,
+        PlaybackHistory()
+          ..episodeId = 1
+          ..durationMs = measured.inMilliseconds,
+      );
+      await repository.addToEnd(1);
+      await repository.addToEnd(2);
+    });
+
+    test('queued items carry the length a play measured', () async {
+      final queue = await repository.getQueue();
+
+      expect(queue.manualItems.first.duration, measured);
+      expect(queue.manualItems.last.duration, const Duration(minutes: 20));
+    });
+
+    test('the watched queue carries it too', () async {
+      final queue = await repository.watchQueue().first;
+
+      expect(queue.manualItems.first.duration, measured);
     });
   });
 

@@ -261,6 +261,28 @@ void main() {
       check(byId[plain.id]?.positionMs).equals(2000);
     });
 
+    test('by episode ids answer every row sharing a key', () async {
+      // The same show subscribed through two feed URLs: two catalog rows,
+      // one stable key, one state.
+      final first = await putEpisode(await putPodcast(), 'g1');
+      final second = await putEpisode(
+        await putPodcast(podcastKey: 'pk2'),
+        'g2',
+      );
+      await isar.writeTxn(
+        () => isar.episodes.put(second..episodeKey = first.episodeKey),
+      );
+      await history.updateProgress(episodeId: first.id, positionMs: 4200);
+
+      final byId = await history.getByEpisodeIds([first.id, second.id]);
+
+      check(byId.keys.toSet()).deepEquals({first.id, second.id});
+      check(byId[first.id]?.positionMs).equals(4200);
+      check(byId[first.id]?.episodeId).equals(first.id);
+      check(byId[second.id]?.positionMs).equals(4200);
+      check(byId[second.id]?.episodeId).equals(second.id);
+    });
+
     test('by episode ids answer an empty request without reading', () async {
       check(await history.getByEpisodeIds(const [])).isEmpty();
     });

@@ -14,6 +14,7 @@ import '../../../../l10n/duration_label.dart';
 import '../../../../routing/app_router.dart';
 import '../utils/group_sorting.dart';
 import '../utils/smart_playlist_def_resolver.dart';
+import '../widgets/inline_group_card.dart' show groupTotalDurationMs;
 import '../widgets/play_order_bottom_sheet.dart';
 import '../widgets/podcast_detail_empty_states.dart';
 import '../widgets/smart_playlist_episode_list_tile.dart';
@@ -578,6 +579,16 @@ class _SmartPlaylistEpisodesScreenState
     );
 
     final l10n = AppLocalizations.of(context);
+    // Totals add up the measured lengths once the episodes are loaded, as
+    // the rows do (issue #846); until then the cached feed totals show
+    // rather than holding the list back.
+    final loaded = ref
+        .watch(smartPlaylistEpisodesProvider(widget.smartPlaylist.episodeIds))
+        .value;
+    final episodeMap = {
+      for (final data in loaded ?? const <SmartPlaylistEpisodeData>[])
+        data.episode.id: data,
+    };
 
     return SliverList.builder(
       itemCount: sorted.length,
@@ -591,7 +602,7 @@ class _SmartPlaylistEpisodesScreenState
               ? _formatDateRange(group.earliestDate, group.latestDate)
               : null,
           totalDuration: group.showDateRange
-              ? _formatDuration(group.totalDurationMs, l10n)
+              ? _formatDuration(groupTotalDurationMs(group, episodeMap), l10n)
               : null,
           l10n: l10n,
           onTap: () => _navigateToGroup(group),
@@ -699,7 +710,10 @@ class _SmartPlaylistEpisodesScreenState
             ? _formatDateRange(item.group.earliestDate, item.group.latestDate)
             : null,
         totalDuration: item.group.showDateRange
-            ? _formatDuration(item.group.totalDurationMs, l10n)
+            ? _formatDuration(
+                groupTotalDurationMs(item.group, episodeMap),
+                l10n,
+              )
             : null,
         l10n: l10n,
         onTap: () => _navigateToGroup(
@@ -763,7 +777,7 @@ class _SmartPlaylistEpisodesScreenState
             ? _formatDateRange(group.earliestDate, group.latestDate)
             : null,
         totalDuration: group.showDateRange
-            ? _formatDuration(group.totalDurationMs, l10n)
+            ? _formatDuration(groupTotalDurationMs(group, episodeMap), l10n)
             : null,
         l10n: l10n,
         onTap: () => _navigateToGroup(group),
@@ -824,7 +838,10 @@ class _SmartPlaylistEpisodesScreenState
             ? _formatDateRange(item.group.earliestDate, item.group.latestDate)
             : null,
         totalDuration: item.group.showDateRange
-            ? _formatDuration(item.group.totalDurationMs, l10n)
+            ? _formatDuration(
+                groupTotalDurationMs(item.group, episodeMap),
+                l10n,
+              )
             : null,
         l10n: l10n,
         onTap: () => _navigateToGroup(
