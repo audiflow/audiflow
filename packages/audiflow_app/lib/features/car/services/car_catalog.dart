@@ -233,7 +233,7 @@ class CarCatalog {
         CarListItem(
           id: episode.id,
           title: episode.title,
-          detail: _durationOf(episode),
+          detail: _durationOf(episode, histories[episode.id]),
           artworkUrl: episode.imageUrl ?? subscription.artworkUrl,
           progress: _resumeProgress(episode, histories[episode.id]),
           isPlaying: episode.audioUrl == nowPlayingUrl,
@@ -252,10 +252,12 @@ class CarCatalog {
     }
   }
 
-  String? _durationOf(Episode episode) {
-    final durationMs = episode.durationMs;
-    if (durationMs == null || durationMs <= 0) return null;
-    return _formatDuration(Duration(milliseconds: durationMs));
+  /// The measured length once a play has measured it, as the phone's
+  /// rows show (issue #846).
+  String? _durationOf(Episode episode, PlaybackHistory? history) {
+    final duration = episode.lengthWith(history?.measuredDuration);
+    if (duration == null || duration <= Duration.zero) return null;
+    return _formatDuration(duration);
   }
 
   static double? _resumeProgress(Episode episode, PlaybackHistory? history) {
