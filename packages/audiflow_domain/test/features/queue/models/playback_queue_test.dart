@@ -26,6 +26,37 @@ QueueItemWithEpisode _makeItem({
 }
 
 void main() {
+  group('QueueItemWithEpisode.duration', () {
+    // The feed declares 9:43; the player measured the file as 11:24.
+    const feed = Duration(minutes: 9, seconds: 43);
+    const measured = Duration(minutes: 11, seconds: 24);
+
+    QueueItemWithEpisode item({Duration? measuredDuration}) =>
+        QueueItemWithEpisode(
+          queueItem: QueueItem()
+            ..id = 1
+            ..episodeId = 1
+            ..position = 0
+            ..addedAt = DateTime(2026),
+          episode: Episode()
+            ..id = 1
+            ..podcastId = 1
+            ..guid = 'g1'
+            ..title = 'A'
+            ..audioUrl = 'https://a.mp3'
+            ..durationMs = feed.inMilliseconds,
+          measuredDuration: measuredDuration,
+        );
+
+    test('is the measured length once known', () {
+      check(item(measuredDuration: measured).duration).equals(measured);
+    });
+
+    test('is the feed length before a play measured one', () {
+      check(item().duration).equals(feed);
+    });
+  });
+
   group('PlaybackQueue', () {
     final itemA = _makeItem(id: 1, title: 'A', audioUrl: 'https://a.mp3');
     final itemB = _makeItem(id: 2, title: 'B', audioUrl: 'https://b.mp3');

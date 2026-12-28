@@ -3,6 +3,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../common/providers/database_provider.dart';
 import '../../feed/datasources/local/episode_local_datasource.dart';
 import '../../feed/models/episode.dart';
+import '../../player/datasources/local/playback_history_local_datasource.dart';
+import '../../player/models/playback_history.dart';
 import '../../subscription/datasources/local/subscription_local_datasource.dart';
 import '../../subscription/models/subscriptions.dart';
 import '../datasources/local/queue_local_datasource.dart';
@@ -29,6 +31,7 @@ QueueRepository queueRepository(Ref ref) {
     queueDatasource: queueDatasource,
     episodeDatasource: episodeDatasource,
     subscriptionDatasource: subscriptionDatasource,
+    historyDatasource: PlaybackHistoryLocalDatasource(isar),
   );
 }
 
@@ -38,11 +41,13 @@ class QueueRepositoryImpl implements QueueRepository {
     required this._queueDatasource,
     required this._episodeDatasource,
     required this._subscriptionDatasource,
+    required this._historyDatasource,
   });
 
   final QueueLocalDatasource _queueDatasource;
   final EpisodeLocalDatasource _episodeDatasource;
   final SubscriptionLocalDatasource _subscriptionDatasource;
+  final PlaybackHistoryLocalDatasource _historyDatasource;
 
   @override
   Future<QueueItem> addToEnd(int episodeId) async {
@@ -233,6 +238,13 @@ class QueueRepositoryImpl implements QueueRepository {
       }
     }
 
+    // Measured lengths in one batch read: rows, the car's up-next list and
+    // the sleep timer's episode count all read them off the queue, which
+    // would otherwise take a history read per item.
+    final histories = await _historyDatasource.getByEpisodeIds([
+      for (final e in episodes) e.id,
+    ]);
+
     // Separate items into manual and adhoc
     final manualItems = <QueueItemWithEpisode>[];
     final adhocItems = <QueueItemWithEpisode>[];
@@ -251,6 +263,7 @@ class QueueRepositoryImpl implements QueueRepository {
         artworkUrl: artworkUrl,
         itunesId: subscription?.itunesId,
         podcastTitle: subscription?.title,
+        measuredDuration: histories[episode.id]?.measuredDuration,
       );
 
       if (item.isAdhoc) {
