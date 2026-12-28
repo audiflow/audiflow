@@ -561,5 +561,13 @@ void main() {
     test('uses the cached feed total while no episode is loaded', () {
       check(groupTotalDurationMs(group, const {})).equals(30 * 60000);
     });
+
+    test('uses the cached feed total while only some are loaded', () {
+      final episodeMap = {
+        1: timed(1, feedMs: 10 * 60000, measuredMs: 14 * 60000),
+      };
+
+      check(groupTotalDurationMs(group, episodeMap)).equals(30 * 60000);
+    });
   });
 }

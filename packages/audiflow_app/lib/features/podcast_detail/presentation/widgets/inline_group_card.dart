@@ -17,14 +17,18 @@ import '../controllers/podcast_detail_controller.dart';
 
 /// [group]'s total length in ms as its rows show it: the episodes the
 /// player measured count by that length (issue #846). Falls back to the
-/// group's cached total, which holds the feed lengths, while none of its
-/// episodes is in [episodeMap].
+/// group's cached total, which holds the feed lengths, unless every one of
+/// its episodes is in [episodeMap].
 int? groupTotalDurationMs(
   SmartPlaylistGroup group,
   Map<int, SmartPlaylistEpisodeData> episodeMap,
 ) {
   final loaded = [for (final id in group.episodeIds) ?episodeMap[id]];
-  if (loaded.isEmpty) return group.totalDurationMs;
+  // A map holding only part of the group (a fallback list of some of its
+  // episodes) would sum less than the group; the cached total is closer.
+  if (loaded.isEmpty || loaded.length < group.episodeIds.length) {
+    return group.totalDurationMs;
+  }
   return totalDurationMsOf(loaded);
 }
 
