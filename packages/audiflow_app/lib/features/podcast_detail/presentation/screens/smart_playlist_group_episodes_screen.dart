@@ -495,7 +495,8 @@ class _SmartPlaylistGroupEpisodesScreenState
     final l10n = AppLocalizations.of(context);
     final totalMs = episodes == null
         ? widget.group.totalDurationMs
-        : episodes.fold<int>(0, (sum, d) => sum + (d.episode.durationMs ?? 0));
+        // Measured lengths count where known, matching the rows (#846).
+        : totalDurationMsOf(episodes);
     final count = l10n.groupEpisodeCount(_episodeIds.length);
     final duration = formatGroupDuration(totalMs, l10n);
     final target = episodes == null

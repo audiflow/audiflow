@@ -7,7 +7,9 @@ import '../../../common/providers/http_client_provider.dart';
 import '../../../common/providers/logger_provider.dart';
 import '../../../common/providers/platform_providers.dart';
 import '../../../features/subscription/repositories/subscription_repository_impl.dart';
+import '../../player/models/episode_length.dart';
 import '../../player/models/episode_with_progress.dart';
+import '../../player/models/playback_history.dart';
 import '../../player/repositories/playback_history_repository_impl.dart';
 import '../datasources/local/preset_cache_datasource.dart';
 import '../datasources/local/smart_playlist_local_datasource.dart';
@@ -943,6 +945,11 @@ class SmartPlaylistEpisodeData {
   /// sub-category.
   final List<int>? siblingEpisodeIds;
 
+  /// The episode's length as its row shows it: measured once a play has
+  /// measured it, else the feed's (issue #846).
+  Duration? get duration =>
+      episode.lengthWith(progress?.history?.measuredDuration);
+
   /// Creates a copy with the given [siblingEpisodeIds].
   SmartPlaylistEpisodeData withSiblingEpisodeIds(List<int> ids) =>
       SmartPlaylistEpisodeData(
@@ -950,6 +957,25 @@ class SmartPlaylistEpisodeData {
         progress: progress,
         siblingEpisodeIds: ids,
       );
+}
+
+/// Total length in milliseconds of [episodes], each counted by
+/// [SmartPlaylistEpisodeData.duration] so a series or playlist total agrees
+/// with its rows; null when none has a known length.
+///
+/// The group's cached `totalDurationMs` holds the feed lengths only: it is
+/// written when the feed is resolved and not when a play measures a length,
+/// so views that hold the loaded episodes add them up with this instead.
+int? totalDurationMsOf(Iterable<SmartPlaylistEpisodeData> episodes) {
+  var totalMs = 0;
+  var hasDuration = false;
+  for (final data in episodes) {
+    final ms = data.duration?.inMilliseconds;
+    if (ms == null || ms <= 0) continue;
+    totalMs += ms;
+    hasDuration = true;
+  }
+  return hasDuration ? totalMs : null;
 }
 
 /// Fetches episodes for a smart playlist by their IDs with
