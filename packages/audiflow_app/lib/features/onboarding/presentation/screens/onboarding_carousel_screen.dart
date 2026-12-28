@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../routing/app_router.dart';
 import '../controllers/onboarding_completion_controller.dart';
 import '../controllers/onboarding_sync_state.dart';
+import '../controllers/sync_intro_store.dart';
 import '../widgets/scrolling_page.dart';
 import '../widgets/sync_choice_runner.dart';
 import '../widgets/sync_page_view.dart';
@@ -16,7 +17,8 @@ import '../widgets/sync_page_view.dart';
 /// with a sync relay, device sync.
 ///
 /// Skip and Get Started both persist the completion flag and
-/// navigate to the Getting Started hub. The sync page replaces the
+/// navigate to the Getting Started hub. Every way out also records the
+/// sync page as seen, so the sync intro for existing users never follows. The sync page replaces the
 /// bottom button with its own choices while sync is off.
 class OnboardingCarouselScreen extends ConsumerStatefulWidget {
   const OnboardingCarouselScreen({super.key});
@@ -49,10 +51,37 @@ class _OnboardingCarouselScreenState
     }
   }
 
+  // Leaving the carousel by any exit counts as having met device sync:
+  // Skip passes the sync page by unbuilt, and without this the launcher
+  // shows it to a brand-new user on their next start (#843). Seen is
+  // written first, so a crash in between leaves the carousel to run again
+  // (where the page is on offer) rather than completed-but-not-seen,
+  // which is exactly the state the launcher treats as an existing user.
+  Future<void> _complete() async {
+    // Read up front: the screen may be gone once the first write returns.
+    final store = ref.read(syncIntroStoreProvider);
+    final completion = ref.read(
+      onboardingCompletionControllerProvider.notifier,
+    );
+    try {
+      await store.markSeen();
+    } on Object catch (error, stackTrace) {
+      // Not worth holding the user here: the worst outcome is the sync
+      // page showing once later, as it did before this was recorded.
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'onboarding',
+          context: ErrorDescription('while recording the sync page as seen'),
+        ),
+      );
+    }
+    await completion.markCompleted();
+  }
+
   Future<void> _finish() async {
-    await ref
-        .read(onboardingCompletionControllerProvider.notifier)
-        .markCompleted();
+    await _complete();
     if (!mounted) return;
     // Drop the user onto the Getting Started hub so the migration pitch
     // and feature highlights stay actionable in the moment they finish
@@ -65,9 +94,7 @@ class _OnboardingCarouselScreenState
   });
 
   Future<void> _joinOther() => runChoice(SyncChoice.join, () async {
-    await ref
-        .read(onboardingCompletionControllerProvider.notifier)
-        .markCompleted();
+    await _complete();
     if (!mounted) return;
     // The join screen is gated like the rest of settings.
     context.go(AppRoutes.settingsDeviceSyncJoin);

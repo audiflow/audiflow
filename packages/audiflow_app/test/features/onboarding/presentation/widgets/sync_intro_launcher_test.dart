@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audiflow_app/features/onboarding/presentation/screens/onboarding_carousel_screen.dart';
 import 'package:audiflow_app/features/onboarding/presentation/screens/sync_intro_screen.dart';
 import 'package:audiflow_app/features/onboarding/presentation/widgets/sync_intro_launcher.dart';
 import 'package:audiflow_app/features/settings/presentation/controllers/opml_file_receiver_controller.dart';
@@ -34,6 +35,41 @@ void main() {
 
   setUpAll(SyncHarness.initializeIsar);
 
+  GoRouter tabsRouter() => GoRouter(
+    initialLocation: AppRoutes.library,
+    routes: [
+      // Tabs have their own navigators, as in the app.
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => shell,
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.library,
+                builder: (_, _) => const Scaffold(body: Text('library-route')),
+                routes: [
+                  GoRoute(
+                    path: 'detail',
+                    builder: (_, _) =>
+                        const Scaffold(body: Text('detail-route')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.syncIntro,
+        builder: (_, _) => const SyncIntroScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsDeviceSyncJoin,
+        builder: (_, _) => const Scaffold(body: Text('join-route')),
+      ),
+    ],
+  );
+
   Future<void> prepare({
     Map<String, Object> values = const {_completedKey: true},
     bool load = false,
@@ -42,41 +78,7 @@ void main() {
     SharedPreferences.setMockInitialValues(values);
     prefs = await SharedPreferences.getInstance();
     harness = await SyncHarness.open(load: load, existing: existing);
-    router = GoRouter(
-      initialLocation: AppRoutes.library,
-      routes: [
-        // Tabs have their own navigators, as in the app.
-        StatefulShellRoute.indexedStack(
-          builder: (_, _, shell) => shell,
-          branches: [
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: AppRoutes.library,
-                  builder: (_, _) =>
-                      const Scaffold(body: Text('library-route')),
-                  routes: [
-                    GoRoute(
-                      path: 'detail',
-                      builder: (_, _) =>
-                          const Scaffold(body: Text('detail-route')),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-        GoRoute(
-          path: AppRoutes.syncIntro,
-          builder: (_, _) => const SyncIntroScreen(),
-        ),
-        GoRoute(
-          path: AppRoutes.settingsDeviceSyncJoin,
-          builder: (_, _) => const Scaffold(body: Text('join-route')),
-        ),
-      ],
-    );
+    router = tabsRouter();
   }
 
   tearDown(() async {
@@ -138,6 +140,15 @@ void main() {
   Finder intro() => find.byType(SyncIntroScreen);
   AppLocalizations l10n(WidgetTester tester) =>
       AppLocalizations.of(tester.element(intro()));
+
+  // A cold start: a fresh provider scope and router over the same stored
+  // preferences, as after the app is killed and opened again.
+  Future<void> restart(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+    router = tabsRouter();
+    await openApp(tester);
+  }
 
   void launcherTest(
     String name,
@@ -214,6 +225,117 @@ void main() {
     await tester.pumpAndSettle();
     check(find.text('join-route').evaluate()).isNotEmpty();
     check(harness.controller.isOn).isFalse();
+  });
+
+  launcherTest('an existing user sees the page once, not after a restart', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await settleIo(tester);
+    await settleIo(tester);
+    check(intro().evaluate()).isNotEmpty();
+    await tester.tap(find.byTooltip(l10n(tester).syncIntroClose));
+    await tester.pumpAndSettle();
+
+    await restart(tester);
+    await settleIo(tester);
+    await settleIo(tester);
+    check(harness.controller.isOn).isFalse();
+    check(find.text('library-route').evaluate()).isNotEmpty();
+    check(intro().evaluate()).isEmpty();
+  });
+
+  // A new user meets sync in the carousel, however they leave it; the
+  // launcher must not show it again on the next start (#843).
+  group('after the carousel', () {
+    Future<void> runCarousel(
+      WidgetTester tester,
+      Future<void> Function(AppLocalizations) leave,
+    ) async {
+      await tester.pumpWidget(
+        harness.app(
+          '/',
+          [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => const OnboardingCarouselScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.settingsGettingStarted,
+              builder: (_, _) => const Scaffold(body: Text('hub-route')),
+            ),
+            GoRoute(
+              path: AppRoutes.settingsDeviceSyncJoin,
+              builder: (_, _) => const Scaffold(body: Text('join-route')),
+            ),
+          ],
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await leave(
+        AppLocalizations.of(
+          tester.element(find.byType(OnboardingCarouselScreen)),
+        ),
+      );
+      await settleIo(tester);
+      check(find.byType(OnboardingCarouselScreen).evaluate()).isEmpty();
+      check(prefs.getBool(_completedKey)).equals(true);
+      check(prefs.getBool(_seenKey)).equals(true);
+    }
+
+    Future<void> tapVisible(WidgetTester tester, Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+    }
+
+    Future<void> toSyncPage(WidgetTester tester, AppLocalizations l) async {
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text(l.onboardingCarouselNext));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    for (final (name, leave)
+        in <(String, Future<void> Function(WidgetTester, AppLocalizations))>[
+          // Skip on the first page never builds the sync page.
+          ('skip', (t, l) => t.tap(find.text(l.onboardingCarouselSkip))),
+          (
+            'start here',
+            (t, l) async {
+              await toSyncPage(t, l);
+              await tapVisible(t, find.text(l.onboardingSyncStartTitle));
+            },
+          ),
+          (
+            'join another device',
+            (t, l) async {
+              await toSyncPage(t, l);
+              await tapVisible(t, find.text(l.onboardingSyncJoinTitle));
+            },
+          ),
+          (
+            'later',
+            (t, l) async {
+              await toSyncPage(t, l);
+              await tapVisible(t, find.text(l.onboardingSyncLater));
+            },
+          ),
+        ]) {
+      launcherTest(
+        '$name: the next start does not show the page',
+        values: const {},
+        (tester) async {
+          await runCarousel(tester, (l) => leave(tester, l));
+
+          await restart(tester);
+          await settleIo(tester);
+          await settleIo(tester);
+          check(intro().evaluate()).isEmpty();
+        },
+      );
+    }
   });
 
   launcherTest(

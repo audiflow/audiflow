@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audiflow_app/features/onboarding/presentation/controllers/onboarding_completion_controller.dart';
+import 'package:audiflow_app/features/onboarding/presentation/controllers/sync_intro_store.dart';
 import 'package:audiflow_app/features/onboarding/presentation/screens/onboarding_carousel_screen.dart';
 import 'package:audiflow_app/l10n/app_localizations.dart';
 import 'package:audiflow_app/routing/app_router.dart';
@@ -33,7 +34,17 @@ class _FailingCompletion extends OnboardingCompletionController {
   Future<void> markCompleted() async => throw StateError('write failed');
 }
 
+/// Cannot record that the sync page was seen.
+class _FailingSyncIntroStore implements SyncIntroStore {
+  @override
+  bool get seen => false;
+
+  @override
+  Future<void> markSeen() async => throw StateError('seen write failed');
+}
+
 const _completedKey = 'onboarding.carousel_completed_v1';
+const _seenKey = 'onboarding.sync_intro_seen_v1';
 
 void main() {
   late SharedPreferences prefs;
@@ -172,6 +183,72 @@ void main() {
       check(
         find.text(l10n.onboardingCarouselSkip).hitTestable().evaluate(),
       ).isEmpty();
+    });
+
+    testWidgets('skip on the first page records the sync page as seen', (
+      tester,
+    ) async {
+      await pumpCarousel(tester, harness);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.text(l10n.onboardingCarouselSkip));
+      await settleIo(tester);
+
+      check(prefs.getBool(_completedKey)).equals(true);
+      check(prefs.getBool(_seenKey)).equals(true);
+      check(find.text('hub-route').evaluate()).isNotEmpty();
+    });
+
+    testWidgets('skip records seen before onboarding is completed', (
+      tester,
+    ) async {
+      // Completion is held: a crash at this point must not leave onboarding
+      // completed with the sync page still due.
+      final gate = Completer<void>();
+      await tester.pumpWidget(
+        harness.app(
+          '/',
+          routes(),
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            onboardingCompletionControllerProvider.overrideWith(
+              () => _GatedCompletion(gate.future),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(l10nOf(tester).onboardingCarouselSkip));
+      await tester.pump();
+
+      check(prefs.getBool(_seenKey)).equals(true);
+      check(prefs.getBool(_completedKey)).isNull();
+
+      gate.complete();
+      await settleIo(tester);
+      check(prefs.getBool(_completedKey)).equals(true);
+    });
+
+    testWidgets('a failed seen write still lets skip finish', (tester) async {
+      await tester.pumpWidget(
+        harness.app(
+          '/',
+          routes(),
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            syncIntroStoreProvider.overrideWithValue(_FailingSyncIntroStore()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(l10nOf(tester).onboardingCarouselSkip));
+      await settleIo(tester);
+
+      check(tester.takeException()).isA<StateError>();
+      check(prefs.getBool(_completedKey)).equals(true);
+      check(find.text('hub-route').evaluate()).isNotEmpty();
     });
 
     testWidgets('first device turns sync on and finishes onboarding', (
