@@ -516,11 +516,12 @@ Future<void> _restoreLastPlayed(ProviderContainer container) async {
             episodeTitle: episode.title,
             podcastTitle: subscription?.title ?? '',
             artworkUrl: episode.imageUrl ?? subscription?.artworkUrl,
-            totalDuration: episode.durationMs != null
-                ? Duration(milliseconds: episode.durationMs!)
-                : lastPlayed.durationMs != null
-                ? Duration(milliseconds: lastPlayed.durationMs!)
-                : null,
+            // The length the player measured wins over the feed's, so the
+            // restored player does not jump once the audio loads (#842).
+            totalDuration: EpisodeWithProgress(
+              episode: episode,
+              history: lastPlayed,
+            ).duration,
             savedPosition: Duration(milliseconds: lastPlayed.positionMs),
             episode: episode,
             itunesId: subscription?.itunesId,

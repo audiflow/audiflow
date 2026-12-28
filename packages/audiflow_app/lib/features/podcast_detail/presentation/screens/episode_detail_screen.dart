@@ -394,7 +394,8 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     final enclosureUrl = view.enclosureUrl;
     return EpisodePrimaryPill(
       state: view.playState,
-      duration: widget.episode.duration,
+      // The length the player measured wins over the feed's (issue #842).
+      duration: view.progress?.duration ?? widget.episode.duration,
       isLoading: view.isLoading,
       onPressed: enclosureUrl == null
           ? null

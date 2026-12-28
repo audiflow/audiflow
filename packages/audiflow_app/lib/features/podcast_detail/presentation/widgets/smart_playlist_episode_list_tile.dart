@@ -202,6 +202,8 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
   ) {
     if (showsPlayed) return l10n.episodePillCompleted;
 
+    // The length the player measured wins over the feed's (issue #842).
+    final total = (p ?? EpisodeWithProgress(episode: episode)).duration;
     final inProgress =
         isPlaying || (p?.isInProgress ?? false) || liveRemaining != null;
     if (inProgress) {
@@ -216,18 +218,12 @@ class SmartPlaylistEpisodeListTile extends ConsumerWidget {
           episodePillDurationLabel(remainingDuration, l10n),
         );
       }
-      final totalMs = episode.durationMs;
-      if (totalMs != null) {
-        return l10n.episodePillRemaining(
-          episodePillDurationLabel(Duration(milliseconds: totalMs), l10n),
-        );
+      if (total != null) {
+        return l10n.episodePillRemaining(episodePillDurationLabel(total, l10n));
       }
     }
 
-    final totalMs = episode.durationMs;
-    if (totalMs != null) {
-      return episodePillDurationLabel(Duration(milliseconds: totalMs), l10n);
-    }
+    if (total != null) return episodePillDurationLabel(total, l10n);
     return '';
   }
 
