@@ -530,6 +530,12 @@ class _PodcastDetailScreenState extends ConsumerState<PodcastDetailScreen>
     }
 
     final feedAsync = ref.watch(podcastDetailProvider(feedUrl));
+    // A failed refresh still lists the stored episodes; the snackbar says
+    // the list may be out of date without taking it away (#841).
+    ref.listen(podcastDetailProvider(feedUrl), (_, next) {
+      if (settledRefreshFailure(next) == null) return;
+      _showRefreshFailedNotice(feedUrl);
+    });
 
     if (feedAsync.hasError) {
       return PodcastDetailErrorState(
@@ -590,6 +596,24 @@ class _PodcastDetailScreenState extends ConsumerState<PodcastDetailScreen>
     final hasPattern = patternAsync.value != null || patternAsync.hasError;
     _contentEverRendered = true;
     return _buildContent(feedUrl, hasPattern: hasPattern);
+  }
+
+  void _showRefreshFailedNotice(String feedUrl) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    // Replaces rather than queues: a retry that fails again would
+    // otherwise stack one notice per attempt.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.podcastDetailRefreshFailed),
+          action: SnackBarAction(
+            label: l10n.commonRetry,
+            onPressed: () => ref.invalidate(podcastDetailProvider(feedUrl)),
+          ),
+        ),
+      );
   }
 
   Widget _buildContent(String feedUrl, {required bool hasPattern}) {

@@ -185,4 +185,39 @@ void main() {
       check(feed).not((it) => it.isA<StoredParsedFeed>());
     });
   });
+
+  group('settledRefreshFailure', () {
+    final channel = PodcastFeed(
+      parsedAt: DateTime(2026),
+      sourceUrl: _feedUrl,
+      title: 'Show',
+      description: '',
+    );
+    final failure = Exception('offline');
+    final stored = StoredParsedFeed(
+      podcast: channel,
+      episodes: const [],
+      refreshError: failure,
+    );
+
+    test('reports the failure once a stored feed settles', () {
+      check(
+        settledRefreshFailure(AsyncData<ParsedFeed>(stored)),
+      ).identicalTo(failure);
+    });
+
+    test('ignores a fresh feed', () {
+      final fresh = ParsedFeed(podcast: channel, episodes: const []);
+      check(settledRefreshFailure(AsyncData<ParsedFeed>(fresh))).isNull();
+    });
+
+    test('ignores loading and failed states', () {
+      check(settledRefreshFailure(const AsyncLoading<ParsedFeed>())).isNull();
+      check(
+        settledRefreshFailure(
+          AsyncError<ParsedFeed>(failure, StackTrace.empty),
+        ),
+      ).isNull();
+    });
+  });
 }

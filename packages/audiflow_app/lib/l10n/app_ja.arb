@@ -291,6 +291,7 @@
   "podcastDetailFeedUrlMissing": "フィードURLがありません",
   "podcastDetailFeedUrlMissingSubtitle": "このポッドキャストにはフィードURLがありません",
   "podcastDetailLoadError": "エピソードの読み込みに失敗しました",
+  "podcastDetailRefreshFailed": "エピソードを更新できませんでした。保存済みのエピソードを表示しています。",
   "podcastDetailUngrouped": "未分類",
   "podcastDetailSubscribed": "購読中",
   "podcastDetailSubscribe": "購読する",

@@ -120,6 +120,17 @@ class StoredParsedFeed extends ParsedFeed {
   final Object refreshError;
 }
 
+/// The refresh failure to tell the listener about once [next] settles on a
+/// [StoredParsedFeed], or null.
+///
+/// Loading states keep the previous value, so they return null: the
+/// notice shows once per fetch, not again while the next one runs.
+Object? settledRefreshFailure(AsyncValue<ParsedFeed> next) {
+  if (next is! AsyncData<ParsedFeed>) return null;
+  final feed = next.value;
+  return feed is StoredParsedFeed ? feed.refreshError : null;
+}
+
 /// Fetches and provides parsed podcast feed data for a given feed URL.
 ///
 /// Uses Dio for network requests to avoid dart:io HttpClient issues on mobile.

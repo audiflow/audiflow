@@ -884,6 +884,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get podcastDetailLoadError => 'エピソードの読み込みに失敗しました';
 
   @override
+  String get podcastDetailRefreshFailed =>
+      'エピソードを更新できませんでした。保存済みのエピソードを表示しています。';
+
+  @override
   String get podcastDetailUngrouped => '未分類';
 
   @override
