@@ -12,6 +12,7 @@ import 'package:logger/logger.dart';
 
 import '../../../common/providers/logger_provider.dart';
 import '../../download/services/download_service.dart';
+import '../../feed/models/episode.dart';
 import '../../feed/repositories/episode_repository_impl.dart';
 import '../../monitoring/models/analytics_event.dart';
 import '../../monitoring/providers/analytics_providers.dart';
@@ -25,6 +26,7 @@ import '../../settings/providers/podcast_audio_override_provider.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../../subscription/repositories/subscription_repository_impl.dart';
 import '../models/now_playing_info.dart';
+import '../models/playback_history.dart';
 import '../models/playback_progress.dart';
 import '../models/playback_state.dart';
 import '../repositories/playback_history_repository_impl.dart';
@@ -667,6 +669,23 @@ class AudioPlayerController extends _$AudioPlayerController
         await _saveProgressOnStop();
       }
 
+      // Read before this load takes over the player state, so a superseded
+      // attempt can step aside below without leaving anything half-set.
+      final nowPlaying = metadata == null
+          ? null
+          : await _withMeasuredDuration(
+              // Attach the episode history is recorded under, so the player
+              // screen (transcript tab, played state) reads the same row.
+              identical(metadata.episode, episode)
+                  ? metadata
+                  : metadata.copyWith(episode: episode),
+              episode,
+            );
+      // A stop() or newer play() that landed during the awaits above owns
+      // the player: going on would bring the stopped episode back, or put
+      // this one's title and length over the newer one's and load it.
+      if (_playAttempt != attempt) return;
+
       // Guard progress listener (and pause/stop save paths) before mutating
       // current-episode state. Without this, awaited work below can yield to
       // the progress listener which would save stale position data under the
@@ -684,16 +703,10 @@ class AudioPlayerController extends _$AudioPlayerController
         }
         state = PlaybackState.loading(episodeUrl: url);
 
-        // Update now playing controller if metadata is provided
-        if (metadata != null) {
-          // Attach the episode history is recorded under, so the player
-          // screen (transcript tab, played state) reads the same row.
-          final enriched = identical(metadata.episode, episode)
-              ? metadata
-              : metadata.copyWith(episode: episode);
+        if (nowPlaying != null) {
           ref
               .read(nowPlayingControllerProvider.notifier)
-              .setNowPlaying(enriched);
+              .setNowPlaying(nowPlaying);
         }
 
         // Check for local download
@@ -866,6 +879,29 @@ class AudioPlayerController extends _$AudioPlayerController
       _failPlayback('Failed to play audio: $e');
     } finally {
       _isPreparingPlay = false;
+    }
+  }
+
+  /// [info] with the length an earlier play measured for [episode], so the
+  /// player screen does not show the feed's length until the audio loads
+  /// and then jump to the real one (issue #842).
+  ///
+  /// Best-effort: a failed read keeps the feed's length.
+  Future<NowPlayingInfo> _withMeasuredDuration(
+    NowPlayingInfo info,
+    Episode? episode,
+  ) async {
+    if (episode == null) return info;
+    try {
+      final history = await ref
+          .read(playbackHistoryRepositoryProvider)
+          .getByEpisodeId(episode.id);
+      final measured = history?.measuredDuration;
+      if (measured == null) return info;
+      return info.copyWith(totalDuration: measured);
+    } on Exception catch (e) {
+      _log.w('[Play] Could not read the measured duration: $e');
+      return info;
     }
   }
 

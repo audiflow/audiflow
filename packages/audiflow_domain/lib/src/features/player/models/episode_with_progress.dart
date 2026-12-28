@@ -25,6 +25,16 @@ sealed class EpisodeWithProgress with _$EpisodeWithProgress {
   /// of a played episode is both [isCompleted] and in progress.
   bool get isInProgress => history?.isInProgress ?? false;
 
+  /// The episode's length: the one the player measured once it has played
+  /// the episode, else the feed's, so rows agree with the player screen
+  /// (issue #842). Null when neither is known.
+  Duration? get duration {
+    final measured = history?.measuredDuration;
+    if (measured != null) return measured;
+    final feedMs = episode.durationMs;
+    return feedMs == null ? null : Duration(milliseconds: feedMs);
+  }
+
   /// Returns the progress percentage (0.0 to 1.0).
   double? get progressPercent {
     if (history == null) return null;
