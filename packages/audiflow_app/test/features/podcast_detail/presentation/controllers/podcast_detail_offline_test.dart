@@ -33,6 +33,13 @@ Response<String> _offline(RequestOptions request) => throw DioException(
   type: DioExceptionType.connectionError,
 );
 
+Response<String> _fetched(RequestOptions request) => Response<String>(
+  requestOptions: request,
+  statusCode: 200,
+  data: '<rss/>',
+  headers: Headers(),
+);
+
 Response<String> _notModified(RequestOptions request) => Response<String>(
   requestOptions: request,
   statusCode: 304,
@@ -41,9 +48,34 @@ Response<String> _notModified(RequestOptions request) => Response<String>(
 
 class _FakeSubscriptionRepository extends Fake
     implements SubscriptionRepository {
-  _FakeSubscriptionRepository(this.subscription);
+  _FakeSubscriptionRepository(
+    this.subscription, {
+    this.failCacheHeaders = false,
+  });
 
   final Subscription? subscription;
+
+  /// Fails the last write of a fetch, after its episodes are stored.
+  final bool failCacheHeaders;
+
+  @override
+  Future<void> assignStableKeys(int id, {String? podcastGuid}) async {}
+
+  @override
+  Future<void> updateWebsiteUrl(
+    int id,
+    String? websiteUrl, {
+    required DateTime syncedAt,
+  }) async {}
+
+  @override
+  Future<void> updateFeedMetadata(
+    int id, {
+    String? artworkUrl,
+    String? artistName,
+    String? description,
+    DateTime? syncedAt,
+  }) async {}
 
   @override
   Future<Subscription?> getByFeedUrl(String feedUrl) async => subscription;
@@ -56,13 +88,33 @@ class _FakeSubscriptionRepository extends Fake
     int id, {
     String? etag,
     String? lastModified,
-  }) async {}
+  }) async {
+    if (failCacheHeaders) throw StateError('disk full');
+  }
 }
 
 class _FakeEpisodeRepository extends Fake implements EpisodeRepository {
-  _FakeEpisodeRepository(this.episodes);
+  _FakeEpisodeRepository(
+    List<Episode> episodes, {
+    this.storedByFetch = const [],
+  }) : episodes = [...episodes];
 
   final List<Episode> episodes;
+
+  /// Episodes a successful parse adds to the store.
+  final List<Episode> storedByFetch;
+
+  @override
+  Future<Episode?> getNewestByPodcastId(int podcastId) async => null;
+
+  @override
+  Future<void> upsertFromFeedItems(
+    int podcastId,
+    List<PodcastItem> items, {
+    NumberingExtractor? extractor,
+  }) async {
+    episodes.addAll(storedByFetch);
+  }
 
   @override
   Future<List<Episode>> getByPodcastId(int podcastId) async => [
@@ -71,7 +123,28 @@ class _FakeEpisodeRepository extends Fake implements EpisodeRepository {
   ];
 }
 
-class _FakeFeedParser extends Fake implements FeedParserService {}
+class _FakeFeedParser extends Fake implements FeedParserService {
+  @override
+  Future<ParsedFeed> parseFromString(
+    String xmlContent, {
+    DateTime? knownNewestPubDate,
+    String? knownNewestGuid,
+  }) async => ParsedFeed(
+    podcast: PodcastFeed(
+      parsedAt: DateTime(2026),
+      sourceUrl: _feedUrl,
+      title: 'Stored Show',
+      description: '',
+    ),
+    episodes: const [],
+  );
+}
+
+class _FakePlaybackHistoryRepository extends Fake
+    implements PlaybackHistoryRepository {
+  @override
+  Future<Map<int, PlaybackHistory>> getByPodcastId(int podcastId) async => {};
+}
 
 Subscription _subscription() => Subscription()
   ..id = 1
@@ -94,17 +167,23 @@ void main() {
     required Response<String> Function(RequestOptions request) respond,
     Subscription? subscription,
     List<Episode> episodes = const [],
+    _FakeSubscriptionRepository? subscriptionRepository,
+    _FakeEpisodeRepository? episodeRepository,
   }) {
     final container = ProviderContainer(
       overrides: [
         feedHttpClientProvider.overrideWithValue(_FakeDio(respond)),
         feedParserServiceProvider.overrideWithValue(_FakeFeedParser()),
         subscriptionRepositoryProvider.overrideWithValue(
-          _FakeSubscriptionRepository(subscription),
+          subscriptionRepository ?? _FakeSubscriptionRepository(subscription),
         ),
         episodeRepositoryProvider.overrideWithValue(
-          _FakeEpisodeRepository(episodes),
+          episodeRepository ?? _FakeEpisodeRepository(episodes),
         ),
+        playbackHistoryRepositoryProvider.overrideWithValue(
+          _FakePlaybackHistoryRepository(),
+        ),
+        presetByFeedUrlProvider.overrideWith((ref, _) async => null),
       ],
       // A failed load must surface at once, not after automatic retries.
       retry: (_, _) => null,
@@ -170,6 +249,37 @@ void main() {
       await check(
         container.read(podcastDetailProvider(_feedUrl).future),
       ).throws<PodcastException>();
+    });
+
+    test('a refresh failing after it stored new episodes gives them '
+        'progress entries', () async {
+      final container = createContainer(
+        respond: _fetched,
+        subscriptionRepository: _FakeSubscriptionRepository(
+          _subscription(),
+          failCacheHeaders: true,
+        ),
+        episodeRepository: _FakeEpisodeRepository(
+          [_episode(1, 'First')],
+          storedByFetch: [_episode(2, 'Second')],
+        ),
+      );
+      // The screen keeps the progress map alive while the feed refreshes.
+      container.listen(podcastEpisodeProgressProvider(_feedUrl), (_, _) {});
+      await container.read(podcastEpisodeProgressProvider(_feedUrl).future);
+
+      final feed = await container.read(podcastDetailProvider(_feedUrl).future);
+      final progress = await container.read(
+        podcastEpisodeProgressProvider(_feedUrl).future,
+      );
+
+      check(feed).isA<StoredParsedFeed>();
+      check(
+        feed.episodes.map((e) => e.title).toList(),
+      ).deepEquals(['First', 'Second']);
+      check(
+        progress.keys.toSet(),
+      ).deepEquals({'https://example.com/1.mp3', 'https://example.com/2.mp3'});
     });
 
     test('a manual refresh reports no failure until it settles', () async {

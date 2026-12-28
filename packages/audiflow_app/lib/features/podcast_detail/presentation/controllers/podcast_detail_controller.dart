@@ -166,23 +166,50 @@ Future<ParsedFeed> podcastDetail(Ref ref, String feedUrl) async {
       logger: logger,
     );
     if (stored == null) rethrow;
+    // The fetch may have stored new episodes before it failed (a later
+    // write threw); views that loaded before then would leave them without
+    // ids and actions. The fetch awaited, so this provider may be gone.
+    if (ref.mounted) {
+      _refreshStoredEpisodeViews(
+        ref,
+        subscriptionId: stored.subscriptionId,
+        feedUrl: feedUrl,
+      );
+    }
     // The provider succeeds, so error monitoring would never see this
     // failure; log it at error level so a server or parse failure is still
     // reported (a connectivity failure stays a breadcrumb).
     logger.e(
-      'Feed refresh failed; showing ${stored.episodes.length} '
+      'Feed refresh failed; showing ${stored.feed.episodes.length} '
       'stored episodes',
       error: error,
       stackTrace: stackTrace,
     );
-    return stored;
+    return stored.feed;
   }
+}
+
+/// Refetches the views that read the podcast's stored episodes once per
+/// fetch: smart playlists (keyed by id and by feed URL) and the progress
+/// map, which supplies episode ids to the list tiles for download and
+/// queue actions.
+void _refreshStoredEpisodeViews(
+  Ref ref, {
+  required int subscriptionId,
+  required String feedUrl,
+}) {
+  ref
+    ..invalidate(podcastSmartPlaylistsProvider(subscriptionId))
+    ..invalidate(hasSmartPlaylistViewProvider(subscriptionId))
+    ..invalidate(podcastSmartPlaylistsByFeedUrlProvider(feedUrl))
+    ..invalidate(hasSmartPlaylistViewByFeedUrlProvider(feedUrl))
+    ..invalidate(podcastEpisodeProgressProvider(feedUrl));
 }
 
 /// The podcast's stored channel and episodes, or null when nothing is
 /// stored or the store cannot be read (the caller then reports the
 /// original fetch failure rather than this one).
-Future<StoredParsedFeed?> _readStoredFeed(
+Future<({StoredParsedFeed feed, int subscriptionId})?> _readStoredFeed(
   SubscriptionRepository subscriptionRepo,
   EpisodeRepository episodeRepo,
   String feedUrl, {
@@ -194,10 +221,13 @@ Future<StoredParsedFeed?> _readStoredFeed(
     if (subscription == null) return null;
     final episodes = await episodeRepo.getByPodcastId(subscription.id);
     if (episodes.isEmpty) return null;
-    return StoredParsedFeed(
-      podcast: _storedChannel(subscription, feedUrl),
-      episodes: _storedItems(episodes, feedUrl),
-      refreshError: refreshError,
+    return (
+      feed: StoredParsedFeed(
+        podcast: _storedChannel(subscription, feedUrl),
+        episodes: _storedItems(episodes, feedUrl),
+        refreshError: refreshError,
+      ),
+      subscriptionId: subscription.id,
     );
   } catch (error, stackTrace) {
     logger.w(
@@ -399,17 +429,14 @@ Future<ParsedFeed> _fetchAndStoreFeed(
         lastModified: lastModified,
       );
 
-      // Invalidate all smart playlist providers after
-      // episodes are persisted. Both ID-based and
-      // feedUrl-based providers must be invalidated.
-      ref.invalidate(podcastSmartPlaylistsProvider(subscription.id));
-      ref.invalidate(hasSmartPlaylistViewProvider(subscription.id));
-      ref.invalidate(podcastSmartPlaylistsByFeedUrlProvider(feedUrl));
-      ref.invalidate(hasSmartPlaylistViewByFeedUrlProvider(feedUrl));
-      // The progress map supplies episode IDs to the list tiles (download
-      // and queue actions). It may have loaded before these episodes were
-      // stored, which left newly fetched episodes without those actions.
-      ref.invalidate(podcastEpisodeProgressProvider(feedUrl));
+      // These views may have loaded before the episodes were stored,
+      // which left newly fetched episodes out of playlists and without
+      // download and queue actions.
+      _refreshStoredEpisodeViews(
+        ref,
+        subscriptionId: subscription.id,
+        feedUrl: feedUrl,
+      );
 
       // The parser may have early-stopped after the newest known
       // pubDate, so result.episodes only contains the newly fetched

@@ -214,7 +214,7 @@ final class PodcastDetailProvider
   }
 }
 
-String _$podcastDetailHash() => r'fb7738b9e86c74ae565c5be67976cc44d2a861fe';
+String _$podcastDetailHash() => r'dc5dd85a4e47ac505f2a5a65519838394e66ee13';
 
 /// Fetches and provides parsed podcast feed data for a given feed URL.
 ///
