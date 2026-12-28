@@ -1,5 +1,6 @@
 import 'package:audiflow_domain/audiflow_domain.dart';
 import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'podcast_detail_controller.g.dart';
@@ -104,6 +105,34 @@ class PodcastMetadataHints {
   }
 }
 
+/// The podcast's stored feed, served because refreshing it failed.
+///
+/// Lets the screen list what is already on the device and still tell the
+/// listener that the feed could not be refreshed.
+class StoredParsedFeed extends ParsedFeed {
+  const StoredParsedFeed({
+    required super.podcast,
+    required super.episodes,
+    required this.refreshError,
+  });
+
+  /// Why the refresh failed; only a localized summary of it is shown.
+  final Object refreshError;
+}
+
+/// The refresh failure to tell the listener about once [next] settles on a
+/// [StoredParsedFeed], or null.
+///
+/// Loading states keep the previous value, so they return null: the
+/// notice shows once per fetch, not again while the next one runs. A
+/// manual refresh is such a state too, even though Riverpod hands it over
+/// as an [AsyncData] that is still loading.
+Object? settledRefreshFailure(AsyncValue<ParsedFeed> next) {
+  if (next is! AsyncData<ParsedFeed> || next.isLoading) return null;
+  final feed = next.value;
+  return feed is StoredParsedFeed ? feed.refreshError : null;
+}
+
 /// Fetches and provides parsed podcast feed data for a given feed URL.
 ///
 /// Uses Dio for network requests to avoid dart:io HttpClient issues on mobile.
@@ -113,9 +142,126 @@ class PodcastMetadataHints {
 /// Persists episodes to Isar when a subscription entry exists or can
 /// be created from metadata hints. Non-subscribed podcasts get a
 /// cached subscription entry so the smart playlist resolver works.
+///
+/// When the fetch fails (offline, server error, unparsable feed) and the
+/// podcast already has episodes stored, returns them as a
+/// [StoredParsedFeed] instead of failing: offline-first, a refresh failure
+/// must not hide what is already on the device. Fails only when nothing
+/// is stored, so the screen can offer a retry.
 @riverpod
 Future<ParsedFeed> podcastDetail(Ref ref, String feedUrl) async {
   final logger = ref.watch(namedLoggerProvider('PodcastDetail'));
+  // Read before the fetch awaits: the fallback runs after it, when the
+  // provider may already be rebuilding.
+  final subscriptionRepo = ref.read(subscriptionRepositoryProvider);
+  final episodeRepo = ref.read(episodeRepositoryProvider);
+  try {
+    return await _fetchAndStoreFeed(ref, feedUrl, logger);
+  } catch (error, stackTrace) {
+    final stored = await _readStoredFeed(
+      subscriptionRepo,
+      episodeRepo,
+      feedUrl,
+      refreshError: error,
+      logger: logger,
+    );
+    if (stored == null) rethrow;
+    // The fetch may have stored new episodes before it failed (a later
+    // write threw); views that loaded before then would leave them without
+    // ids and actions. The fetch awaited, so this provider may be gone.
+    if (ref.mounted) {
+      _refreshStoredEpisodeViews(
+        ref,
+        subscriptionId: stored.subscriptionId,
+        feedUrl: feedUrl,
+      );
+    }
+    // The provider succeeds, so error monitoring would never see this
+    // failure; log it at error level so a server or parse failure is still
+    // reported (a connectivity failure stays a breadcrumb).
+    logger.e(
+      'Feed refresh failed; showing ${stored.feed.episodes.length} '
+      'stored episodes',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return stored.feed;
+  }
+}
+
+/// Refetches the views that read the podcast's stored episodes once per
+/// fetch: smart playlists (keyed by id and by feed URL) and the progress
+/// map, which supplies episode ids to the list tiles for download and
+/// queue actions.
+void _refreshStoredEpisodeViews(
+  Ref ref, {
+  required int subscriptionId,
+  required String feedUrl,
+}) {
+  ref
+    ..invalidate(podcastSmartPlaylistsProvider(subscriptionId))
+    ..invalidate(hasSmartPlaylistViewProvider(subscriptionId))
+    ..invalidate(podcastSmartPlaylistsByFeedUrlProvider(feedUrl))
+    ..invalidate(hasSmartPlaylistViewByFeedUrlProvider(feedUrl))
+    ..invalidate(podcastEpisodeProgressProvider(feedUrl));
+}
+
+/// The podcast's stored channel and episodes, or null when nothing is
+/// stored or the store cannot be read (the caller then reports the
+/// original fetch failure rather than this one).
+Future<({StoredParsedFeed feed, int subscriptionId})?> _readStoredFeed(
+  SubscriptionRepository subscriptionRepo,
+  EpisodeRepository episodeRepo,
+  String feedUrl, {
+  required Object refreshError,
+  required Logger logger,
+}) async {
+  try {
+    final subscription = await subscriptionRepo.getByFeedUrl(feedUrl);
+    if (subscription == null) return null;
+    final episodes = await episodeRepo.getByPodcastId(subscription.id);
+    if (episodes.isEmpty) return null;
+    return (
+      feed: StoredParsedFeed(
+        podcast: _storedChannel(subscription, feedUrl),
+        episodes: _storedItems(episodes, feedUrl),
+        refreshError: refreshError,
+      ),
+      subscriptionId: subscription.id,
+    );
+  } catch (error, stackTrace) {
+    logger.w(
+      'Could not read stored episodes after a failed refresh',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return null;
+  }
+}
+
+/// Channel metadata rebuilt from the stored subscription, for answers
+/// that carry no feed body (304 Not Modified, or a failed refresh).
+PodcastFeed _storedChannel(Subscription subscription, String feedUrl) {
+  return PodcastFeed(
+    parsedAt: DateTime.now(),
+    sourceUrl: feedUrl,
+    title: subscription.title,
+    description: subscription.description ?? '',
+    author: subscription.artistName,
+    link: subscription.websiteUrl,
+  );
+}
+
+List<PodcastItem> _storedItems(List<Episode> episodes, String feedUrl) {
+  return episodes.map((e) => e.toPodcastItem(feedUrl: feedUrl)).toList();
+}
+
+/// Fetches the feed, stores its episodes, and returns the full stored set.
+Future<ParsedFeed> _fetchAndStoreFeed(
+  Ref ref,
+  String feedUrl,
+  Logger logger,
+) async {
   logger.i('Starting to fetch feed from: $feedUrl');
 
   final dio = ref.watch(feedHttpClientProvider);
@@ -168,20 +314,9 @@ Future<ParsedFeed> podcastDetail(Ref ref, String feedUrl) async {
 
       final episodeRepo = ref.read(episodeRepositoryProvider);
       final episodes = await episodeRepo.getByPodcastId(subscription.id);
-      final podcastItems = episodes
-          .map((e) => e.toPodcastItem(feedUrl: feedUrl))
-          .toList();
-
       return ParsedFeed(
-        podcast: PodcastFeed(
-          parsedAt: DateTime.now(),
-          sourceUrl: feedUrl,
-          title: subscription.title,
-          description: subscription.description ?? '',
-          author: subscription.artistName,
-          link: subscription.websiteUrl,
-        ),
-        episodes: podcastItems,
+        podcast: _storedChannel(subscription, feedUrl),
+        episodes: _storedItems(episodes, feedUrl),
       );
     }
 
@@ -294,27 +429,24 @@ Future<ParsedFeed> podcastDetail(Ref ref, String feedUrl) async {
         lastModified: lastModified,
       );
 
-      // Invalidate all smart playlist providers after
-      // episodes are persisted. Both ID-based and
-      // feedUrl-based providers must be invalidated.
-      ref.invalidate(podcastSmartPlaylistsProvider(subscription.id));
-      ref.invalidate(hasSmartPlaylistViewProvider(subscription.id));
-      ref.invalidate(podcastSmartPlaylistsByFeedUrlProvider(feedUrl));
-      ref.invalidate(hasSmartPlaylistViewByFeedUrlProvider(feedUrl));
-      // The progress map supplies episode IDs to the list tiles (download
-      // and queue actions). It may have loaded before these episodes were
-      // stored, which left newly fetched episodes without those actions.
-      ref.invalidate(podcastEpisodeProgressProvider(feedUrl));
+      // These views may have loaded before the episodes were stored,
+      // which left newly fetched episodes out of playlists and without
+      // download and queue actions.
+      _refreshStoredEpisodeViews(
+        ref,
+        subscriptionId: subscription.id,
+        feedUrl: feedUrl,
+      );
 
       // The parser may have early-stopped after the newest known
       // pubDate, so result.episodes only contains the newly fetched
       // items. Return the full set from Isar so callers see every
       // historical episode, not just the delta.
       final allEpisodes = await episodeRepo.getByPodcastId(subscription.id);
-      final podcastItems = allEpisodes
-          .map((e) => e.toPodcastItem(feedUrl: feedUrl))
-          .toList();
-      return ParsedFeed(podcast: result.podcast, episodes: podcastItems);
+      return ParsedFeed(
+        podcast: result.podcast,
+        episodes: _storedItems(allEpisodes, feedUrl),
+      );
     }
 
     return result;

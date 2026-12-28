@@ -1730,6 +1730,12 @@ abstract class AppLocalizations {
   /// **'Failed to load episodes'**
   String get podcastDetailLoadError;
 
+  /// Snackbar on the podcast page when the feed refresh fails but stored episodes are listed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh episodes. Showing saved episodes.'**
+  String get podcastDetailRefreshFailed;
+
   /// Ungrouped playlist label
   ///
   /// In en, this message translates to:

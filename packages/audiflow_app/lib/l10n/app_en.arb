@@ -574,6 +574,8 @@
   "@podcastDetailFeedUrlMissingSubtitle": { "description": "Feed URL missing subtitle" },
   "podcastDetailLoadError": "Failed to load episodes",
   "@podcastDetailLoadError": { "description": "Episode load error" },
+  "podcastDetailRefreshFailed": "Couldn't refresh episodes. Showing saved episodes.",
+  "@podcastDetailRefreshFailed": { "description": "Snackbar on the podcast page when the feed refresh fails but stored episodes are listed" },
   "podcastDetailUngrouped": "Ungrouped",
   "@podcastDetailUngrouped": { "description": "Ungrouped playlist label" },
   "podcastDetailSubscribed": "Subscribed",
