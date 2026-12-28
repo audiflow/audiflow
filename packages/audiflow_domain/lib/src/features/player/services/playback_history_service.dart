@@ -100,7 +100,7 @@ class PlaybackHistoryService {
   /// [onPlaybackStopped]. Only save throttling lives here; whether the
   /// listen is open or finished is persisted on [PlaybackHistory] so a
   /// restart and other episodes' changes cannot lose it (FR 04).
-  _ListenSession _session = const _ListenSession.none();
+  _ListenSession _session = _ListenSession.none();
 
   /// Called when playback starts for an episode.
   ///
@@ -237,6 +237,7 @@ class PlaybackHistoryService {
     );
 
     _session = _session.saved(positionMs: positionMs, at: now);
+    final session = _session;
 
     await _repository.saveProgress(
       episodeId: episodeId,
@@ -254,9 +255,12 @@ class PlaybackHistoryService {
       );
     }
 
-    // Notify stations once per session when episode transitions to in-progress.
-    if (!_session.notifiedInProgress && 0 < positionMs) {
-      _session = _session.inProgressNotified();
+    // Notify stations once per session when episode transitions to
+    // in-progress. Another episode may have started during the awaits
+    // above; its flag is not this save's to read or set.
+    final latest = session.isSameListen(_session) ? _session : session;
+    if (!latest.notifiedInProgress && 0 < positionMs) {
+      _markInProgressNotified(session);
       await _tryReconcile(episodeId);
     }
 
@@ -294,6 +298,7 @@ class PlaybackHistoryService {
       positionMs: progress.position.inMilliseconds,
       at: now,
     );
+    final session = _session;
 
     final lengthChanged = await _saveNow(episodeId, progress, durations);
     // After the write commits, so the flush that sends it is urgent.
@@ -312,7 +317,7 @@ class PlaybackHistoryService {
     if (lengthChanged) {
       // Stations now see the length and the in-progress state, so the
       // next progress save need not re-check them again.
-      _session = _session.inProgressNotified();
+      _markInProgressNotified(session);
       await _tryReconcile(episodeId);
     }
   }
@@ -331,6 +336,7 @@ class PlaybackHistoryService {
       now: now,
       speed: speed,
     );
+    final session = _session;
 
     final lengthChanged = await _saveNow(episodeId, progress, durations);
     // After the write commits, so the flush that sends it is urgent.
@@ -345,8 +351,11 @@ class PlaybackHistoryService {
 
     _reviewPromptTrigger?.cancel();
 
-    _session = const _ListenSession.none();
-    _seekPending = false;
+    // A listen started during the awaits above is not this stop's to end.
+    if (session.isSameListen(_session)) {
+      _session = _ListenSession.none();
+      _seekPending = false;
+    }
 
     if (lengthChanged) await _tryReconcile(episodeId);
   }
@@ -435,6 +444,14 @@ class PlaybackHistoryService {
     }
   }
 
+  /// Marks stations re-checked for [session]'s listen only while it is
+  /// still the one tracked: a save that ends after another episode has
+  /// started must not spare that episode its own first re-check.
+  void _markInProgressNotified(_ListenSession session) {
+    if (!session.isSameListen(_session)) return;
+    _session = _session.inProgressNotified();
+  }
+
   /// Best-effort station reconciliation — never breaks the calling flow.
   Future<void> _tryReconcile(int episodeId) async {
     try {
@@ -454,7 +471,7 @@ class PlaybackHistoryService {
 
   /// Resets tracking state (e.g., when app goes to background).
   void reset() {
-    _session = const _ListenSession.none();
+    _session = _ListenSession.none();
   }
 
   /// Computes incremental listen durations since the last save.
@@ -505,16 +522,28 @@ class _ListenDurations {
 /// Save-throttling state of the listen being tracked. Immutable so every
 /// event replaces it as a whole and no flag can outlive the listen.
 class _ListenSession {
-  const _ListenSession({
+  _ListenSession({
     required this.lastSavedPositionMs,
     required this.lastSaveTime,
-    this.notifiedInProgress = false,
-  });
+  }) : _listen = Object(),
+       notifiedInProgress = false;
 
-  const _ListenSession.none()
-    : lastSavedPositionMs = 0,
+  _ListenSession.none()
+    : _listen = Object(),
+      lastSavedPositionMs = 0,
       lastSaveTime = null,
       notifiedInProgress = false;
+
+  const _ListenSession._(
+    this._listen, {
+    required this.lastSavedPositionMs,
+    required this.lastSaveTime,
+    required this.notifiedInProgress,
+  });
+
+  /// Identity of the listen, kept by every copy: an await can return to a
+  /// session another episode has replaced, and only this tells them apart.
+  final Object _listen;
 
   final int lastSavedPositionMs;
   final DateTime? lastSaveTime;
@@ -527,11 +556,14 @@ class _ListenSession {
 
   _ListenSession inProgressNotified() => _copyWith(notifiedInProgress: true);
 
+  bool isSameListen(_ListenSession other) => identical(_listen, other._listen);
+
   _ListenSession _copyWith({
     int? lastSavedPositionMs,
     DateTime? lastSaveTime,
     bool? notifiedInProgress,
-  }) => _ListenSession(
+  }) => _ListenSession._(
+    _listen,
     lastSavedPositionMs: lastSavedPositionMs ?? this.lastSavedPositionMs,
     lastSaveTime: lastSaveTime ?? this.lastSaveTime,
     notifiedInProgress: notifiedInProgress ?? this.notifiedInProgress,

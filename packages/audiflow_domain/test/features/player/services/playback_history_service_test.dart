@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audiflow_domain/audiflow_domain.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -384,6 +386,46 @@ void main() {
       );
 
       check(reconciler.single).deepEquals([1]);
+    });
+
+    test('a pause that ends after the next episode starts leaves the next '
+        'episode its own re-check', () async {
+      // Holds episode 1's pause save until episode 2 is playing.
+      final held = Completer<void>();
+      when(
+        mockRepository.saveProgress(
+          episodeId: 1,
+          positionMs: anyNamed('positionMs'),
+          durationMs: anyNamed('durationMs'),
+          listenedDeltaMs: anyNamed('listenedDeltaMs'),
+          realtimeDeltaMs: anyNamed('realtimeDeltaMs'),
+        ),
+      ).thenAnswer((_) => held.future);
+      when(
+        mockRepository.startReplay(
+          any,
+          positionMs: anyNamed('positionMs'),
+          fromStart: anyNamed('fromStart'),
+        ),
+      ).thenAnswer((_) async {});
+      when(mockRepository.incrementPlayCount(any)).thenAnswer((_) async {});
+
+      final pausing = service.onPlaybackPaused(1, progress);
+      await service.onPlaybackStarted(2, 0);
+      held.complete();
+      await pausing;
+
+      now = now.add(const Duration(seconds: 6));
+      await service.onProgressUpdate(
+        2,
+        PlaybackProgress(
+          position: const Duration(seconds: 6),
+          duration: const Duration(minutes: 30),
+          bufferedPosition: const Duration(seconds: 12),
+        ),
+      );
+
+      check(reconciler.single).deepEquals([1, 2]);
     });
   });
 
