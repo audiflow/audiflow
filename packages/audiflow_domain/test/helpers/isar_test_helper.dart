@@ -12,6 +12,31 @@ import 'package:isar_community/isar.dart';
 /// pre-sync rows.
 Future<Isar> openTestIsar(List<CollectionSchema<dynamic>> schemas) async {
   final dir = await Directory.systemTemp.createTemp('audiflow_isar_test_');
+  return _openTestIsarAt(
+    schemas,
+    directory: dir.path,
+    name: 'test_${DateTime.now().microsecondsSinceEpoch}',
+  );
+}
+
+/// Closes [isar] and opens its store again, as an app restart does, so a
+/// test can check what survives on disk rather than in memory.
+Future<Isar> reopenTestIsar(
+  Isar isar,
+  List<CollectionSchema<dynamic>> schemas,
+) async {
+  final directory = isar.directory;
+  if (directory == null) throw StateError('test Isar has no directory');
+  final name = isar.name;
+  await isar.close();
+  return _openTestIsarAt(schemas, directory: directory, name: name);
+}
+
+Future<Isar> _openTestIsarAt(
+  List<CollectionSchema<dynamic>> schemas, {
+  required String directory,
+  required String name,
+}) {
   return Isar.open(
     {
       ...schemas,
@@ -36,8 +61,8 @@ Future<Isar> openTestIsar(List<CollectionSchema<dynamic>> schemas) async {
       SmartPlaylistUserPreferenceSchema,
       SmartPlaylistGroupUserPreferenceSchema,
     }.toList(),
-    directory: dir.path,
-    name: 'test_${DateTime.now().microsecondsSinceEpoch}',
+    directory: directory,
+    name: name,
   );
 }
 

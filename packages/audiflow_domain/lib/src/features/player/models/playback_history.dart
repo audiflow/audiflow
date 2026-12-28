@@ -69,4 +69,13 @@ extension PlaybackHistoryStatus on PlaybackHistory {
   /// The current listen has a resumable position: started and not
   /// finished. A replay of a played episode counts.
   bool get isInProgress => 0 < positionMs && !isListenFinished;
+
+  /// The episode's length as the player measured it from the audio, or
+  /// null before a play measured it. Feeds often declare a length that
+  /// differs from the file, so this wins over the feed's where known.
+  Duration? get measuredDuration {
+    final ms = durationMs;
+    if (ms == null || ms <= 0) return null;
+    return Duration(milliseconds: ms);
+  }
 }
