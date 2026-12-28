@@ -295,13 +295,7 @@ class PlaybackHistoryService {
       at: now,
     );
 
-    await _repository.saveProgress(
-      episodeId: episodeId,
-      positionMs: progress.position.inMilliseconds,
-      durationMs: progress.duration.inMilliseconds,
-      listenedDeltaMs: durations.listenedMs,
-      realtimeDeltaMs: durations.realtimeMs,
-    );
+    final lengthChanged = await _saveNow(episodeId, progress, durations);
     // After the write commits, so the flush that sends it is urgent.
     _onUrgentSave?.call();
     if (!_progressSaved.isClosed) _progressSaved.add(episodeId);
@@ -314,6 +308,13 @@ class PlaybackHistoryService {
 
     // Pausing within the trigger delay should not surprise the user.
     _reviewPromptTrigger?.cancel();
+
+    if (lengthChanged) {
+      // Stations now see the length and the in-progress state, so the
+      // next progress save need not re-check them again.
+      _session = _session.inProgressNotified();
+      await _tryReconcile(episodeId);
+    }
   }
 
   /// Called when playback stops or switches to a different episode.
@@ -331,13 +332,7 @@ class PlaybackHistoryService {
       speed: speed,
     );
 
-    await _repository.saveProgress(
-      episodeId: episodeId,
-      positionMs: progress.position.inMilliseconds,
-      durationMs: progress.duration.inMilliseconds,
-      listenedDeltaMs: durations.listenedMs,
-      realtimeDeltaMs: durations.realtimeMs,
-    );
+    final lengthChanged = await _saveNow(episodeId, progress, durations);
     // After the write commits, so the flush that sends it is urgent.
     _onUrgentSave?.call();
     if (!_progressSaved.isClosed) _progressSaved.add(episodeId);
@@ -352,6 +347,37 @@ class PlaybackHistoryService {
 
     _session = const _ListenSession.none();
     _seekPending = false;
+
+    if (lengthChanged) await _tryReconcile(episodeId);
+  }
+
+  /// The save on pause or stop. Returns whether it changed the stored
+  /// measured length.
+  ///
+  /// Stations filter by that length (FR 07), and the throttled progress
+  /// save that re-checks them on first play does not run before ~5 s of
+  /// playback; a pause or stop before then stores the first measured
+  /// length with no re-check, leaving a station holding an episode its
+  /// filter now excludes. One read of the stored length keeps the re-check
+  /// to the saves that change it.
+  Future<bool> _saveNow(
+    int episodeId,
+    PlaybackProgress progress,
+    _ListenDurations durations,
+  ) async {
+    final measuredMs = progress.duration.inMilliseconds;
+    // Zero means the source has not loaded; it never becomes a length.
+    final storedMs = 0 < measuredMs
+        ? (await _repository.getByEpisodeId(episodeId))?.durationMs
+        : null;
+    await _repository.saveProgress(
+      episodeId: episodeId,
+      positionMs: progress.position.inMilliseconds,
+      durationMs: measuredMs,
+      listenedDeltaMs: durations.listenedMs,
+      realtimeDeltaMs: durations.realtimeMs,
+    );
+    return 0 < measuredMs && replacesMeasuredDuration(storedMs, measuredMs);
   }
 
   /// Manually marks an episode as completed, which finishes its listen.

@@ -79,3 +79,16 @@ extension PlaybackHistoryStatus on PlaybackHistory {
     return Duration(milliseconds: ms);
   }
 }
+
+/// How far a newly measured duration may stray from the stored one and
+/// still be ignored. Players re-estimate the length of some files by a few
+/// hundred milliseconds while they play; rewriting it each save would stamp
+/// and sync a change nobody can see.
+const measuredDurationToleranceMs = 2000;
+
+/// Whether saving [measuredMs] as an episode's measured length replaces
+/// [storedMs], the one saved before (null or zero: none yet).
+bool replacesMeasuredDuration(int? storedMs, int measuredMs) {
+  if (storedMs == null || storedMs <= 0) return true;
+  return measuredDurationToleranceMs <= (measuredMs - storedMs).abs();
+}

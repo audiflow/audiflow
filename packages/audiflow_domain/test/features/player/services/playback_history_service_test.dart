@@ -295,6 +295,98 @@ void main() {
     });
   });
 
+  group('first measured length saved on pause or stop', () {
+    late _RecordingReconciler reconciler;
+    // Paused before the first throttled progress save (~5 s).
+    final progress = PlaybackProgress(
+      position: const Duration(seconds: 3),
+      duration: const Duration(minutes: 42),
+      bufferedPosition: const Duration(seconds: 10),
+    );
+
+    setUp(() {
+      reconciler = _RecordingReconciler();
+      service = PlaybackHistoryService(
+        mockRepository,
+        getCompletionThreshold: () => 0.95,
+        reconcilerService: reconciler,
+        clock: clock,
+      );
+      when(
+        mockRepository.saveProgress(
+          episodeId: anyNamed('episodeId'),
+          positionMs: anyNamed('positionMs'),
+          durationMs: anyNamed('durationMs'),
+          listenedDeltaMs: anyNamed('listenedDeltaMs'),
+          realtimeDeltaMs: anyNamed('realtimeDeltaMs'),
+        ),
+      ).thenAnswer((_) async {});
+    });
+
+    void storeLength(int? durationMs) {
+      when(mockRepository.getByEpisodeId(any)).thenAnswer(
+        (_) async => PlaybackHistory()
+          ..episodeId = 1
+          ..durationMs = durationMs,
+      );
+    }
+
+    test('re-checks stations on pause when no length was stored', () async {
+      await service.onPlaybackPaused(1, progress);
+
+      check(reconciler.single).deepEquals([1]);
+    });
+
+    test('re-checks stations on stop when the length changed', () async {
+      storeLength(30 * 60000);
+
+      await service.onPlaybackStopped(1, progress);
+
+      check(reconciler.single).deepEquals([1]);
+    });
+
+    test('does not re-check when the stored length stays', () async {
+      // Within the tolerance a save leaves the stored length alone.
+      storeLength(42 * 60000 + 500);
+
+      await service.onPlaybackPaused(1, progress);
+      await service.onPlaybackStopped(1, progress);
+
+      check(reconciler.single).isEmpty();
+    });
+
+    test('does not re-check before the source has loaded', () async {
+      await service.onPlaybackPaused(
+        1,
+        PlaybackProgress(
+          position: Duration.zero,
+          duration: Duration.zero,
+          bufferedPosition: Duration.zero,
+        ),
+      );
+
+      check(reconciler.single).isEmpty();
+      verifyNever(mockRepository.getByEpisodeId(any));
+    });
+
+    test('a pause that re-checked spares the next progress save', () async {
+      await service.onPlaybackPaused(1, progress);
+      service.onPlaybackResumed();
+      now = now.add(const Duration(seconds: 6));
+
+      await service.onProgressUpdate(
+        1,
+        PlaybackProgress(
+          position: const Duration(seconds: 9),
+          duration: const Duration(minutes: 42),
+          bufferedPosition: const Duration(seconds: 15),
+        ),
+      );
+
+      check(reconciler.single).deepEquals([1]);
+    });
+  });
+
   group('onUrgentSave', () {
     late int urgent;
     final progress = PlaybackProgress(

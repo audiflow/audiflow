@@ -21,12 +21,6 @@ class PlaybackHistoryLocalDatasource {
 
   final Isar _isar;
 
-  /// How far a newly measured duration may stray from the stored one and
-  /// still be ignored. Players re-estimate the length of some files by a
-  /// few hundred milliseconds while they play; rewriting it each save
-  /// would stamp and sync a change nobody can see.
-  static const durationToleranceMs = 2000;
-
   /// User state writes go through the store; see [UserStateStore].
   late final _store = UserStateStore(_isar);
   late final _access = EpisodeUserStateAccess(_isar);
@@ -97,7 +91,7 @@ class PlaybackHistoryLocalDatasource {
       } else {
         existing.positionMs = positionMs;
         if (durationMs != null &&
-            !_withinTolerance(existing.durationMs, durationMs)) {
+            replacesMeasuredDuration(existing.durationMs, durationMs)) {
           existing.durationMs = durationMs;
         }
         existing.firstPlayedAt ??= now;
@@ -107,11 +101,6 @@ class PlaybackHistoryLocalDatasource {
         await _access.saveHistory(slot, existing, txn);
       }
     });
-  }
-
-  static bool _withinTolerance(int? storedMs, int measuredMs) {
-    if (storedMs == null || storedMs <= 0) return false;
-    return (measuredMs - storedMs).abs() < durationToleranceMs;
   }
 
   /// Marks an episode as played by the listener.
