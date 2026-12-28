@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../subscription/presentation/controllers/subscription_controller.dart';
 import 'detail_hero_layout.dart';
+import 'selection_layout_gate.dart';
 
 /// Podcast hero: artwork, title, meta line, and a subscribe pill when not
 /// yet subscribed (redesign 4.2). Centered on phones; artwork beside
@@ -131,27 +132,31 @@ class _PodcastMetadata extends StatelessWidget {
         : '${podcast.artistName} · $category';
 
     return SelectionArea(
-      child: Column(
-        crossAxisAlignment: centered
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
-        children: [
-          Text(
-            podcast.name,
-            textAlign: textAlign,
-            style: titleStyle.copyWith(color: colors.ink),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            meta,
-            textAlign: textAlign,
-            style: AppTextStyles.meta.copyWith(color: colors.inkSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+      // A notification tap can open the episode page over this one before
+      // this one is ever laid out.
+      child: SelectionLayoutGate(
+        child: Column(
+          crossAxisAlignment: centered
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            Text(
+              podcast.name,
+              textAlign: textAlign,
+              style: titleStyle.copyWith(color: colors.ink),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: Spacing.xs),
+            Text(
+              meta,
+              textAlign: textAlign,
+              style: AppTextStyles.meta.copyWith(color: colors.inkSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
