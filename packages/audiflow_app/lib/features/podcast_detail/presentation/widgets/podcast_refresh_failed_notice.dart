@@ -26,6 +26,9 @@ class PodcastRefreshFailedNotice extends ConsumerStatefulWidget {
 
 class _PodcastRefreshFailedNoticeState
     extends ConsumerState<PodcastRefreshFailedNotice> {
+  /// The failure this page has already told the listener about.
+  Object? _shownFailure;
+
   /// The notice this page put up, while it is still showing.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _notice;
   ScaffoldMessengerState? _messenger;
@@ -50,10 +53,19 @@ class _PodcastRefreshFailedNoticeState
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(podcastDetailProvider(widget.feedUrl), (_, next) {
-      if (settledRefreshFailure(next) == null) return;
-      _showNotice();
-    });
+    // Checked on build rather than in a listener: a page opened while
+    // another page keeps the feed alive reads an already settled failure,
+    // which a listener never reports. Comparing with the failure already
+    // shown keeps a rebuild from showing it again.
+    final failure = settledRefreshFailure(
+      ref.watch(podcastDetailProvider(widget.feedUrl)),
+    );
+    if (failure != null && !identical(failure, _shownFailure)) {
+      _shownFailure = failure;
+      // Showing a snackbar rebuilds the messenger, which cannot happen
+      // while this page builds.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showNotice());
+    }
     return widget.child;
   }
 

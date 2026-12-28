@@ -68,6 +68,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  void dismissNotice(WidgetTester tester) => tester
+      .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+      .hideCurrentSnackBar();
+
   testWidgets('shows the notice once the stored feed settles', (tester) async {
     await pumpPages(tester);
 
@@ -81,6 +85,38 @@ void main() {
     await tester.pumpAndSettle();
 
     check(fetches).equals(2);
+    check(notice.evaluate()).length.equals(1);
+  });
+
+  testWidgets('a rebuild does not show the same failure again', (tester) async {
+    await pumpPages(tester);
+    dismissNotice(tester);
+    await tester.pumpAndSettle();
+
+    // Rebuilds the open page with the same settled feed.
+    pages.value = 2;
+    await tester.pumpAndSettle();
+    dismissNotice(tester);
+    await tester.pumpAndSettle();
+    pages.value = 1;
+    await tester.pumpAndSettle();
+
+    check(notice.evaluate()).isEmpty();
+  });
+
+  testWidgets('a second page for the same feed shows the notice too', (
+    tester,
+  ) async {
+    await pumpPages(tester);
+    dismissNotice(tester);
+    await tester.pumpAndSettle();
+
+    // The first page keeps the settled feed alive, so the second one
+    // reads it without a new fetch.
+    pages.value = 2;
+    await tester.pumpAndSettle();
+
+    check(fetches).equals(1);
     check(notice.evaluate()).length.equals(1);
   });
 
