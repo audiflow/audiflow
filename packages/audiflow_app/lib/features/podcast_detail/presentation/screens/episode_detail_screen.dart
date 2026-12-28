@@ -553,8 +553,8 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     context.push('${AppRoutes.library}/podcast/${podcast.id}', extra: podcast);
   }
 
-  void _recordStationPlay() {
-    if (widget.stationId case final id?) recordStationPlay(ref, id);
+  void _recordStationPlay(ProviderContainer container) {
+    if (widget.stationId case final id?) recordStationPlay(container, id);
   }
 
   /// [restart] plays a played episode again from the start ("Play
@@ -566,6 +566,10 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     bool restart = false,
   }) async {
     final controller = ref.read(audioPlayerControllerProvider.notifier);
+    // Captured before the first await: the screen can be popped while a
+    // seek or the queue clear is pending, and after that neither its
+    // context nor its ref can be used, yet the play should still go through.
+    final container = ProviderScope.containerOf(context, listen: false);
 
     if (isPlaying) {
       controller.pause();
@@ -599,7 +603,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
         // episode on resume; seeking back replays this one instead.
         await controller.seek(Duration.zero);
       }
-      _recordStationPlay();
+      _recordStationPlay(container);
       controller.resume();
       return;
     }
@@ -620,7 +624,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
 
     // Only now, past the replace-queue confirmation: a cancelled play must
     // not move the station up the Library.
-    _recordStationPlay();
+    _recordStationPlay(container);
 
     // Kick off playback without awaiting: just_audio's play() future only
     // completes when the session pauses/ends, so awaiting would leave the
@@ -629,6 +633,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     final startAt = _pendingStartAt;
     unawaited(
       _startPlaybackAndClearPending(
+        container: container,
         controller: controller,
         url: url,
         startAt: startAt,
@@ -642,6 +647,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
   /// `playing`/`paused`, the timestamp is preserved so a retry honours
   /// the shared `?t=` target.
   Future<void> _startPlaybackAndClearPending({
+    required ProviderContainer container,
     required AudioPlayerController controller,
     required String url,
     required Duration? startAt,
@@ -649,7 +655,8 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
     // Subscribe before calling play() so we don't miss the transition.
     final completer = Completer<bool>();
     late final ProviderSubscription<PlaybackState> subscription;
-    subscription = ref.listenManual<PlaybackState>(
+    // Through [container], not ref: the screen may already be gone.
+    subscription = container.listen<PlaybackState>(
       audioPlayerControllerProvider,
       (previous, next) {
         if (completer.isCompleted) return;

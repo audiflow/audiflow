@@ -6,10 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Records a play from station [stationId], so the Library shows recently
 /// played stations first. Fire-and-forget: a failed write only leaves the
 /// Library order stale.
-void recordStationPlay(WidgetRef ref, int stationId) {
+///
+/// Takes the [container] rather than a WidgetRef: a list row may record the
+/// play after a confirmation dialog, by which time the row (and its ref) can
+/// be gone.
+void recordStationPlay(ProviderContainer container, int stationId) {
   // Read before awaiting: the caller may be gone when the write fails.
-  final stations = ref.read(stationRepositoryProvider);
-  final logger = ref.read(namedLoggerProvider('StationPlay'));
+  final stations = container.read(stationRepositoryProvider);
+  final logger = container.read(namedLoggerProvider('StationPlay'));
   unawaited(
     stations.markPlayed(stationId, at: DateTime.now()).catchError((
       Object error,

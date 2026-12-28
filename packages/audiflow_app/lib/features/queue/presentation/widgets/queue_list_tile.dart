@@ -78,28 +78,8 @@ class QueueListTile extends ConsumerWidget {
       error: Theme.of(context).colorScheme.error,
       onError: Theme.of(context).colorScheme.onError,
     );
-    // Acts on the task as it is now, not as it was when the row (or its
-    // menu) was built: the download may have moved on since.
-    Future<void> download() async {
-      final current = ref.read(episodeDownloadProvider(episodeId)).value;
-      if (current != null) {
-        await handleDownloadTap(
-          host: DownloadActionHost.of(context),
-          episodeId: episodeId,
-          task: current,
-        );
-        return;
-      }
-      final messenger = ScaffoldMessenger.of(context);
-      final created = await ref
-          .read(downloadServiceProvider)
-          .downloadEpisode(episodeId);
-      // The swipe springs back, so confirm a download that really started;
-      // none is created when one already exists.
-      if (created != null) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.downloadStarted)));
-      }
-    }
+    // The swipe and the semantics action run while the row is mounted.
+    Future<void> download() => _download(DownloadActionHost.of(context));
 
     return HapticDismissible(
       key: ValueKey(item.queueItem.id),
@@ -144,15 +124,9 @@ class QueueListTile extends ConsumerWidget {
                   // Android click sound.
                   enableFeedback: false,
                   onTap: Feedback.wrapForTap(onTap, context),
-                  onLongPress: HapticsScope.of(context).longPressHaptic(
-                    () => _showContextMenu(
-                      context,
-                      ref,
-                      downloadAction,
-                      download,
-                      downloadTask,
-                    ),
-                  ),
+                  onLongPress: HapticsScope.of(
+                    context,
+                  ).longPressHaptic(() => _showContextMenu(context)),
                   child: _row(context, colors, downloadTask),
                 ),
                 // Stacked above the row's InkWell rather than inside it, so
@@ -268,16 +242,50 @@ class QueueListTile extends ConsumerWidget {
     ].join(' · ');
   }
 
+  /// The next download step for the episode, the same one the right swipe
+  /// takes.
+  ///
+  /// Acts on the task as it is now, not as it was when the row (or its
+  /// menu) was built: the download may have moved on since. Everything goes
+  /// through [host], so the row may be gone by the time this runs.
+  Future<void> _download(DownloadActionHost host) {
+    final current = host.container
+        .read(episodeDownloadProvider(item.episode.id))
+        .value;
+    return _runDownloadStep(host, current);
+  }
+
+  /// The download step for [task] (none yet when null).
+  Future<void> _runDownloadStep(
+    DownloadActionHost host,
+    DownloadTask? task,
+  ) async {
+    final episodeId = item.episode.id;
+    if (task != null) {
+      await handleDownloadTap(host: host, episodeId: episodeId, task: task);
+      return;
+    }
+    final created = await host.downloadService.downloadEpisode(episodeId);
+    // The swipe springs back, so confirm a download that really started;
+    // none is created when one already exists.
+    if (created == null || !host.messenger.mounted) return;
+    host.messenger.showSnackBar(
+      SnackBar(content: Text(host.l10n.downloadStarted)),
+    );
+  }
+
   /// Long-press sheet: go to the episode, keep an auto download, the same
   /// next download step as the right swipe, and share.
-  void _showContextMenu(
-    BuildContext context,
-    WidgetRef ref,
-    _DownloadSwipeAction downloadAction,
-    Future<void> Function() download,
-    DownloadTask? downloadTask,
-  ) {
+  void _showContextMenu(BuildContext context) {
+    if (!context.mounted) return;
     final l10n = AppLocalizations.of(context);
+    // Captured while the row is mounted: the sheet outlives the row (the
+    // queue moves on under it), and its items are tapped after the row may
+    // have left the tree.
+    final downloadHost = DownloadActionHost.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final shareOrigin = shareOriginOf(context);
+    final navigator = Navigator.of(context);
 
     showModalBottomSheet<void>(
       context: context,
@@ -326,28 +334,58 @@ class QueueListTile extends ConsumerWidget {
                       title: Text(l10n.goToEpisode),
                       onTap: () {
                         Navigator.pop(sheetContext);
-                        _navigateToEpisodeDetail(context, ref);
+                        unawaited(
+                          _navigateToEpisodeDetail(navigator, container),
+                        );
                       },
                     ),
-                    if (downloadTask case final task?
-                        when task.isRemovableByRetention)
-                      KeepDownloadMenuTile(
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          unawaited(
-                            keepDownload(
-                              host: DownloadActionHost.of(context),
-                              task: task,
+                    // Follows the download while the sheet is open, and acts
+                    // on the task it shows: a label read when the menu
+                    // opened could go stale (a download queued meanwhile
+                    // turns Download into Cancel), and tapping it would then
+                    // do something other than what it says. The sheet sits
+                    // under the app's single ProviderScope, so this watches
+                    // the same container the row captured.
+                    Consumer(
+                      builder: (consumerContext, ref, _) {
+                        final task = ref
+                            .watch(episodeDownloadProvider(item.episode.id))
+                            .value;
+                        final colorScheme = Theme.of(
+                          consumerContext,
+                        ).colorScheme;
+                        final action = _DownloadSwipeAction.of(
+                          task,
+                          l10n,
+                          AppColors.of(consumerContext),
+                          error: colorScheme.error,
+                          onError: colorScheme.onError,
+                        );
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (task != null && task.isRemovableByRetention)
+                              KeepDownloadMenuTile(
+                                onTap: () {
+                                  Navigator.pop(sheetContext);
+                                  unawaited(
+                                    keepDownload(
+                                      host: downloadHost,
+                                      task: task,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ListTile(
+                              leading: Icon(action.icon),
+                              title: Text(action.menuLabel),
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                unawaited(_runDownloadStep(downloadHost, task));
+                              },
                             ),
-                          );
-                        },
-                      ),
-                    ListTile(
-                      leading: Icon(downloadAction.icon),
-                      title: Text(downloadAction.menuLabel),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        unawaited(download());
+                          ],
+                        );
                       },
                     ),
                     if (item.itunesId != null && item.episode.guid.isNotEmpty)
@@ -357,10 +395,10 @@ class QueueListTile extends ConsumerWidget {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           shareEpisode(
-                            shareLinkBuilder: ref.read(
+                            shareLinkBuilder: container.read(
                               shareLinkBuilderProvider,
                             ),
-                            origin: shareOriginOf(context),
+                            origin: shareOrigin,
                             itunesId: item.itunesId,
                             episodeGuid: item.episode.guid,
                             fallbackLink: null,
@@ -378,22 +416,24 @@ class QueueListTile extends ConsumerWidget {
     );
   }
 
+  /// Pushes the episode detail on [navigator], reading the podcast through
+  /// [container]; both are captured while the row is mounted.
   Future<void> _navigateToEpisodeDetail(
-    BuildContext context,
-    WidgetRef ref,
+    NavigatorState navigator,
+    ProviderContainer container,
   ) async {
-    final subscription = await ref
+    final subscription = await container
         .read(subscriptionRepositoryProvider)
         .getById(item.episode.podcastId);
 
-    if (!context.mounted) return;
+    if (!navigator.mounted) return;
 
     final podcastTitle = subscription?.title ?? '';
     final feedUrl = subscription?.feedUrl ?? '';
     final resolvedArtwork =
         item.artworkUrl ?? subscription?.artworkUrl ?? item.episode.imageUrl;
 
-    await Navigator.of(context).push(
+    await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => EpisodeDetailScreen(
           episode: item.episode.toPodcastItem(feedUrl: feedUrl),
