@@ -669,6 +669,23 @@ class AudioPlayerController extends _$AudioPlayerController
         await _saveProgressOnStop();
       }
 
+      // Read before this load takes over the player state, so a superseded
+      // attempt can step aside below without leaving anything half-set.
+      final nowPlaying = metadata == null
+          ? null
+          : await _withMeasuredDuration(
+              // Attach the episode history is recorded under, so the player
+              // screen (transcript tab, played state) reads the same row.
+              identical(metadata.episode, episode)
+                  ? metadata
+                  : metadata.copyWith(episode: episode),
+              episode,
+            );
+      // A stop() or newer play() that landed during the awaits above owns
+      // the player: going on would bring the stopped episode back, or put
+      // this one's title and length over the newer one's and load it.
+      if (_playAttempt != attempt) return;
+
       // Guard progress listener (and pause/stop save paths) before mutating
       // current-episode state. Without this, awaited work below can yield to
       // the progress listener which would save stale position data under the
@@ -686,17 +703,10 @@ class AudioPlayerController extends _$AudioPlayerController
         }
         state = PlaybackState.loading(episodeUrl: url);
 
-        // Update now playing controller if metadata is provided
-        if (metadata != null) {
-          // Attach the episode history is recorded under, so the player
-          // screen (transcript tab, played state) reads the same row.
-          final withEpisode = identical(metadata.episode, episode)
-              ? metadata
-              : metadata.copyWith(episode: episode);
-          final enriched = await _withMeasuredDuration(withEpisode, episode);
+        if (nowPlaying != null) {
           ref
               .read(nowPlayingControllerProvider.notifier)
-              .setNowPlaying(enriched);
+              .setNowPlaying(nowPlaying);
         }
 
         // Check for local download

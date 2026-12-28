@@ -142,6 +142,9 @@ void main() {
     test('a play of another episode still starts its own load', () async {
       player.loadGate = Completer<void>();
       final first = controller().play(_url);
+      // Let the first load reach setUrl: a play superseded before that
+      // steps aside without loading at all.
+      await pumpEventQueue();
       final second = controller().play('https://example.com/b.mp3');
       await pumpEventQueue();
       player.loadGate.complete();
