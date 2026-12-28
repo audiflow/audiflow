@@ -84,8 +84,7 @@ class QueueListTile extends ConsumerWidget {
       final current = ref.read(episodeDownloadProvider(episodeId)).value;
       if (current != null) {
         await handleDownloadTap(
-          context: context,
-          ref: ref,
+          host: DownloadActionHost.of(context),
           episodeId: episodeId,
           task: current,
         );
@@ -337,8 +336,7 @@ class QueueListTile extends ConsumerWidget {
                           Navigator.pop(sheetContext);
                           unawaited(
                             keepDownload(
-                              context: context,
-                              ref: ref,
+                              host: DownloadActionHost.of(context),
                               task: task,
                             ),
                           );
@@ -359,8 +357,10 @@ class QueueListTile extends ConsumerWidget {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           shareEpisode(
-                            context: context,
-                            ref: ref,
+                            shareLinkBuilder: ref.read(
+                              shareLinkBuilderProvider,
+                            ),
+                            origin: shareOriginOf(context),
                             itunesId: item.itunesId,
                             episodeGuid: item.episode.guid,
                             fallbackLink: null,

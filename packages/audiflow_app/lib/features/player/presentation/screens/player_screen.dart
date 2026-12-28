@@ -366,8 +366,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void _share(NowPlayingInfo nowPlaying, BuildContext anchor) {
     if (!anchor.mounted) return;
     shareEpisode(
-      context: anchor,
-      ref: ref,
+      shareLinkBuilder: ref.read(shareLinkBuilderProvider),
+      origin: shareOriginOf(anchor),
       itunesId: nowPlaying.itunesId,
       episodeGuid: nowPlaying.episodeGuid ?? nowPlaying.episode?.guid,
       fallbackLink: nowPlaying.episode?.link,

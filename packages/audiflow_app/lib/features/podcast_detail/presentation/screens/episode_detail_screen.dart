@@ -417,8 +417,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
       EpisodeDownloadCircle(
         task: view.downloadTask,
         onPressed: () => handleDownloadTap(
-          context: context,
-          ref: ref,
+          host: DownloadActionHost.of(context),
           episodeId: episodeId,
           task: view.downloadTask,
         ),
@@ -444,8 +443,8 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
 
   void _share() {
     shareEpisode(
-      context: context,
-      ref: ref,
+      shareLinkBuilder: ref.read(shareLinkBuilderProvider),
+      origin: shareOriginOf(context),
       itunesId: widget.itunesId,
       episodeGuid: widget.episode.guid,
       fallbackLink: widget.episode.link,
@@ -487,8 +486,10 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
             ActionMenuEntry(
               icon: Icons.push_pin_outlined,
               label: l10n.downloadKeep,
-              onSelected: () =>
-                  keepDownload(context: context, ref: ref, task: task),
+              onSelected: () => keepDownload(
+                host: DownloadActionHost.of(context),
+                task: task,
+              ),
             ),
           if (downloaded)
             ActionMenuEntry(
@@ -496,8 +497,7 @@ class _EpisodeDetailScreenState extends ConsumerState<EpisodeDetailScreen> {
               label: l10n.removeDownload,
               destructive: true,
               onSelected: () => showDownloadDeleteConfirmation(
-                context: context,
-                ref: ref,
+                host: DownloadActionHost.of(context),
                 task: task!,
               ),
             ),
