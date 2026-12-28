@@ -6,6 +6,7 @@ import 'package:audiflow_search/audiflow_search.dart';
 import 'package:audiflow_ui/audiflow_ui.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -71,16 +72,40 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
 
+    // Copy goes through the platform clipboard; capturing it reads exactly
+    // what the user would get, so a header part that is not selectable shows
+    // up as missing text rather than passing on menu availability alone.
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
     final region = tester.state<SelectableRegionState>(
       find.byType(SelectableRegion),
     );
     region.selectAll(SelectionChangedCause.toolbar);
     await tester.pumpAndSettle();
+    region.contextMenuButtonItems
+        .firstWhere((item) => item.type == ContextMenuButtonType.copy)
+        .onPressed!();
+    await tester.pumpAndSettle();
 
     check(tester.takeException()).isNull();
-    check(
-      region.contextMenuButtonItems.map((item) => item.type),
-    ).contains(ContextMenuButtonType.copy);
+    check(copied).isNotNull()
+      ..contains('Test Podcast')
+      ..contains('Test Artist');
   });
 }
 
