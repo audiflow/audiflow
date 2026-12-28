@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audiflow_app/features/podcast_detail/presentation/controllers/podcast_detail_controller.dart';
 import 'package:audiflow_app/features/podcast_detail/presentation/screens/episode_detail_screen.dart';
 import 'package:audiflow_app/features/queue/presentation/widgets/queue_list_tile.dart';
@@ -20,6 +22,7 @@ class _FakeDownloadService extends Fake implements DownloadService {
   final downloaded = <int>[];
   final kept = <int>[];
   final deleted = <int>[];
+  final cancelled = <int>[];
 
   @override
   Future<DownloadTask?> downloadEpisode(int episodeId, {bool? wifiOnly}) async {
@@ -40,6 +43,11 @@ class _FakeDownloadService extends Fake implements DownloadService {
   @override
   Future<void> delete(int taskId) async {
     deleted.add(taskId);
+  }
+
+  @override
+  Future<void> cancel(int taskId) async {
+    cancelled.add(taskId);
   }
 }
 
@@ -106,6 +114,7 @@ void main() {
   Future<_Harness> openMenuAndRemoveRow(
     WidgetTester tester, {
     DownloadTask? download,
+    Stream<DownloadTask?>? downloadUpdates,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -143,7 +152,7 @@ void main() {
           isEpisodePlayingProvider.overrideWith((ref, _) => false),
           isEpisodeLoadingProvider.overrideWith((ref, _) => false),
           episodeDownloadProvider.overrideWith(
-            (ref, _) => Stream.value(download),
+            (ref, _) => downloadUpdates ?? Stream.value(download),
           ),
           episodeHasTranscriptProvider.overrideWith((ref, _) async => false),
           episodeProgressProvider.overrideWith((ref, _) async => null),
@@ -254,6 +263,40 @@ void main() {
       check(tester.takeException()).isNull();
       check(harness.downloads.deleted).deepEquals([70]);
       check(find.text(l10n.downloadDeleted).evaluate()).length.equals(1);
+    });
+
+    testWidgets('follows the download and does what its label says', (
+      tester,
+    ) async {
+      final updates = StreamController<DownloadTask?>();
+      // Not awaited: close() waits for a listener to take the done event,
+      // and the provider may have stopped listening by teardown.
+      addTearDown(() => unawaited(updates.close()));
+      updates.add(null);
+      final harness = await openMenuAndRemoveRow(
+        tester,
+        downloadUpdates: updates.stream,
+      );
+      check(find.text(l10n.queueMenuDownload).evaluate()).length.equals(1);
+
+      // A download for the episode is queued while the menu is open.
+      updates.add(
+        DownloadTask()
+          ..id = 72
+          ..episodeId = 7
+          ..audioUrl = _audioUrl
+          ..status = 0
+          ..createdAt = DateTime(2026),
+      );
+      await tester.pumpAndSettle();
+      check(find.text(l10n.queueMenuDownload).evaluate()).isEmpty();
+
+      await tester.tap(find.text(l10n.queueMenuCancelDownload));
+      await tester.pumpAndSettle();
+
+      check(tester.takeException()).isNull();
+      check(harness.downloads.cancelled).deepEquals([72]);
+      check(harness.downloads.downloaded).isEmpty();
     });
 
     testWidgets('still shares the episode', (tester) async {

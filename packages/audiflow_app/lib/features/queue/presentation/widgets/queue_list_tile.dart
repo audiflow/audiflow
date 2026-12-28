@@ -124,10 +124,9 @@ class QueueListTile extends ConsumerWidget {
                   // Android click sound.
                   enableFeedback: false,
                   onTap: Feedback.wrapForTap(onTap, context),
-                  onLongPress: HapticsScope.of(context).longPressHaptic(
-                    () =>
-                        _showContextMenu(context, downloadAction, downloadTask),
-                  ),
+                  onLongPress: HapticsScope.of(
+                    context,
+                  ).longPressHaptic(() => _showContextMenu(context)),
                   child: _row(context, colors, downloadTask),
                 ),
                 // Stacked above the row's InkWell rather than inside it, so
@@ -249,13 +248,21 @@ class QueueListTile extends ConsumerWidget {
   /// Acts on the task as it is now, not as it was when the row (or its
   /// menu) was built: the download may have moved on since. Everything goes
   /// through [host], so the row may be gone by the time this runs.
-  Future<void> _download(DownloadActionHost host) async {
-    final episodeId = item.episode.id;
+  Future<void> _download(DownloadActionHost host) {
     final current = host.container
-        .read(episodeDownloadProvider(episodeId))
+        .read(episodeDownloadProvider(item.episode.id))
         .value;
-    if (current != null) {
-      await handleDownloadTap(host: host, episodeId: episodeId, task: current);
+    return _runDownloadStep(host, current);
+  }
+
+  /// The download step for [task] (none yet when null).
+  Future<void> _runDownloadStep(
+    DownloadActionHost host,
+    DownloadTask? task,
+  ) async {
+    final episodeId = item.episode.id;
+    if (task != null) {
+      await handleDownloadTap(host: host, episodeId: episodeId, task: task);
       return;
     }
     final created = await host.downloadService.downloadEpisode(episodeId);
@@ -269,11 +276,7 @@ class QueueListTile extends ConsumerWidget {
 
   /// Long-press sheet: go to the episode, keep an auto download, the same
   /// next download step as the right swipe, and share.
-  void _showContextMenu(
-    BuildContext context,
-    _DownloadSwipeAction downloadAction,
-    DownloadTask? downloadTask,
-  ) {
+  void _showContextMenu(BuildContext context) {
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context);
     // Captured while the row is mounted: the sheet outlives the row (the
@@ -336,22 +339,53 @@ class QueueListTile extends ConsumerWidget {
                         );
                       },
                     ),
-                    if (downloadTask case final task?
-                        when task.isRemovableByRetention)
-                      KeepDownloadMenuTile(
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          unawaited(
-                            keepDownload(host: downloadHost, task: task),
-                          );
-                        },
-                      ),
-                    ListTile(
-                      leading: Icon(downloadAction.icon),
-                      title: Text(downloadAction.menuLabel),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        unawaited(_download(downloadHost));
+                    // Follows the download while the sheet is open, and acts
+                    // on the task it shows: a label read when the menu
+                    // opened could go stale (a download queued meanwhile
+                    // turns Download into Cancel), and tapping it would then
+                    // do something other than what it says. The sheet sits
+                    // under the app's single ProviderScope, so this watches
+                    // the same container the row captured.
+                    Consumer(
+                      builder: (consumerContext, ref, _) {
+                        final task = ref
+                            .watch(episodeDownloadProvider(item.episode.id))
+                            .value;
+                        final colorScheme = Theme.of(
+                          consumerContext,
+                        ).colorScheme;
+                        final action = _DownloadSwipeAction.of(
+                          task,
+                          l10n,
+                          AppColors.of(consumerContext),
+                          error: colorScheme.error,
+                          onError: colorScheme.onError,
+                        );
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (task != null && task.isRemovableByRetention)
+                              KeepDownloadMenuTile(
+                                onTap: () {
+                                  Navigator.pop(sheetContext);
+                                  unawaited(
+                                    keepDownload(
+                                      host: downloadHost,
+                                      task: task,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ListTile(
+                              leading: Icon(action.icon),
+                              title: Text(action.menuLabel),
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                unawaited(_runDownloadStep(downloadHost, task));
+                              },
+                            ),
+                          ],
+                        );
                       },
                     ),
                     if (item.itunesId != null && item.episode.guid.isNotEmpty)
