@@ -1,5 +1,8 @@
+• Sync: each device in Settings > Sync Across Devices now shows its own name, such as its model, instead of every iPhone looking the same. Tap this device in the list to rename it
 • Podcast page: if a refresh fails, such as offline, it shows your saved episodes with a notice and Retry, not an error page
 • Episode length: lists, the queue, totals, the sleep timer, station filters and CarPlay now use the real length the player shows, and keep it after a restart
+• Smart playlists of a podcast with a very large number of episodes open much faster. With sync on they could keep loading without finishing
+• Stations: fixed an episode you finished sometimes staying in a station that hides played episodes
 • Fixed a crash in an episode's menu after the list changed
 • Fixed the sync intro showing for people who skipped the welcome screens
 • Fixed the podcast title becoming unselectable after opening a notification

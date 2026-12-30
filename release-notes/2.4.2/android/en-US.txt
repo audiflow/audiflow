@@ -1,5 +1,6 @@
-• Podcast page: if a refresh fails, such as offline, it shows your saved episodes with a notice and Retry, not an error page
-• Episode length: lists, the queue, totals, the sleep timer, station filters and Android Auto now use the real length the player shows, and keep it after a restart
-• Fixed a crash in an episode's menu after the list changed
-• Fixed the sync intro showing for people who skipped the welcome screens
-• Fixed the podcast title becoming unselectable after opening a notification
+• Sync: each device in Settings > Sync Across Devices shows its own name. Tap this device to rename it
+• Podcast page: if a refresh fails, such as offline, it shows your saved episodes, not an error page
+• Episode length now matches the player in lists, the queue, totals, the sleep timer and Android Auto
+• Faster smart playlists for podcasts with very many episodes
+• Fixed a finished episode staying in a station that hides played episodes
+• Fixed a crash in an episode's menu, and other fixes
