@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audiflow_app/features/force_update/force_update.dart';
 import 'package:audiflow_domain/audiflow_domain.dart';
 import 'package:checks/checks.dart';
@@ -25,9 +27,10 @@ class _RecordingReporter implements ForceUpdateReporter {
   }
 }
 
-DioException _dioError(DioExceptionType type) => DioException(
+DioException _dioError(DioExceptionType type, {Object? cause}) => DioException(
   requestOptions: RequestOptions(path: '/config.json'),
   type: type,
+  error: cause,
 );
 
 void main() {
@@ -50,6 +53,45 @@ void main() {
       );
 
       check(reporter.captured).isEmpty();
+    });
+
+    // Dio types only connect-phase failures; a connection dropped after that
+    // arrives as `unknown` with the dart:io error as its cause.
+    for (final cause in const <Exception>[
+      HttpException('Write failed'),
+      SocketException('Connection reset by peer'),
+    ]) {
+      test('does not capture a connection dropped with $cause', () {
+        sink(
+          'Force-update fetch failed',
+          error: _dioError(DioExceptionType.unknown, cause: cause),
+        );
+
+        check(reporter.captured).isEmpty();
+      });
+    }
+
+    test('captures TLS failures', () {
+      final error = _dioError(
+        DioExceptionType.unknown,
+        cause: const HandshakeException('CERTIFICATE_VERIFY_FAILED'),
+      );
+
+      sink('Force-update fetch failed', error: error);
+
+      check(
+        reporter.captured,
+      ).single.has((c) => c.error, 'error').identicalTo(error);
+    });
+
+    test('captures unknown failures without a cause', () {
+      final error = _dioError(DioExceptionType.unknown);
+
+      sink('Force-update fetch failed', error: error);
+
+      check(
+        reporter.captured,
+      ).single.has((c) => c.error, 'error').identicalTo(error);
     });
 
     test('captures HTTP status failures', () {
