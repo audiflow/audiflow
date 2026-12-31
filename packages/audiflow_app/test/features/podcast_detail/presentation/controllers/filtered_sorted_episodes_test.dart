@@ -126,18 +126,12 @@ void main() {
       ).deepEquals(['unstored', 'replay', 'done', 'started', 'fresh']);
     });
 
-    test('unplayed keeps untouched and unstored episodes', () async {
+    test('unplayed keeps unfinished episodes: untouched, started, '
+        'and unstored', () async {
       final container = createContainer();
       check(
         await titles(container, EpisodeFilter.unplayed),
-      ).deepEquals(['fresh', 'unstored']);
-    });
-
-    test('in progress keeps started, unfinished episodes', () async {
-      final container = createContainer();
-      check(
-        await titles(container, EpisodeFilter.inProgress),
-      ).deepEquals(['started']);
+      ).deepEquals(['fresh', 'started', 'unstored']);
     });
 
     test('played keeps played episodes, whatever their position', () async {
@@ -196,7 +190,7 @@ void main() {
   });
 
   group('matchesEpisodeFilter', () {
-    test('an episode being replayed is played and in progress', () {
+    test('an episode being replayed is played, not unplayed', () {
       final replaying = _progress(
         6,
         'replaying',
@@ -206,9 +200,7 @@ void main() {
       );
       for (final filter in EpisodeFilter.values) {
         final expected = switch (filter) {
-          EpisodeFilter.all ||
-          EpisodeFilter.inProgress ||
-          EpisodeFilter.played => true,
+          EpisodeFilter.all || EpisodeFilter.played => true,
           EpisodeFilter.unplayed || EpisodeFilter.downloaded => false,
         };
         check(
@@ -220,6 +212,78 @@ void main() {
           ),
         ).equals(expected);
       }
+    });
+
+    test('a never started episode is unplayed, not played', () {
+      final fresh = _progress(7, 'fresh', withHistory: false);
+      for (final filter in EpisodeFilter.values) {
+        final expected = switch (filter) {
+          EpisodeFilter.all || EpisodeFilter.unplayed => true,
+          EpisodeFilter.played || EpisodeFilter.downloaded => false,
+        };
+        check(
+          because: '$filter',
+          matchesEpisodeFilter(
+            filter,
+            progress: fresh,
+            downloadedEpisodeIds: const {},
+          ),
+        ).equals(expected);
+      }
+    });
+
+    test('a partly played episode is unplayed, not played', () {
+      final started = _progress(8, 'started', positionMs: 300);
+      for (final filter in EpisodeFilter.values) {
+        final expected = switch (filter) {
+          EpisodeFilter.all || EpisodeFilter.unplayed => true,
+          EpisodeFilter.played || EpisodeFilter.downloaded => false,
+        };
+        check(
+          because: '$filter',
+          matchesEpisodeFilter(
+            filter,
+            progress: started,
+            downloadedEpisodeIds: const {},
+          ),
+        ).equals(expected);
+      }
+    });
+
+    test('a finished episode is played, not unplayed', () {
+      final done = _progress(9, 'done', completedAt: DateTime(2026, 2));
+      for (final filter in EpisodeFilter.values) {
+        final expected = switch (filter) {
+          EpisodeFilter.all || EpisodeFilter.played => true,
+          EpisodeFilter.unplayed || EpisodeFilter.downloaded => false,
+        };
+        check(
+          because: '$filter',
+          matchesEpisodeFilter(
+            filter,
+            progress: done,
+            downloadedEpisodeIds: const {},
+          ),
+        ).equals(expected);
+      }
+    });
+
+    test('a downloaded episode matches Downloaded whatever its state', () {
+      final started = _progress(10, 'started', positionMs: 300);
+      check(
+        matchesEpisodeFilter(
+          EpisodeFilter.downloaded,
+          progress: started,
+          downloadedEpisodeIds: const {10},
+        ),
+      ).isTrue();
+      check(
+        matchesEpisodeFilter(
+          EpisodeFilter.downloaded,
+          progress: started,
+          downloadedEpisodeIds: const {11},
+        ),
+      ).isFalse();
     });
 
     test('an unstored episode is unplayed and nothing else', () {

@@ -6,7 +6,7 @@ import 'menu_selector_button.dart';
 
 /// Pill naming the current episode filter; opens a menu of every filter.
 ///
-/// A menu instead of a chip row keeps all five filters reachable at any
+/// A menu instead of a chip row keeps every filter reachable at any
 /// width (redesign 4.2).
 class EpisodeFilterButton extends StatelessWidget {
   const EpisodeFilterButton({
@@ -36,7 +36,6 @@ String episodeFilterLabel(AppLocalizations l10n, EpisodeFilter filter) {
   return switch (filter) {
     EpisodeFilter.all => l10n.episodeFilterAll,
     EpisodeFilter.unplayed => l10n.episodeFilterUnplayed,
-    EpisodeFilter.inProgress => l10n.episodeFilterInProgress,
     EpisodeFilter.played => l10n.episodeFilterPlayed,
     EpisodeFilter.downloaded => l10n.episodeFilterDownloaded,
   };

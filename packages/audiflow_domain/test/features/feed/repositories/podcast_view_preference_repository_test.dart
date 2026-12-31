@@ -67,12 +67,12 @@ void main() {
     });
 
     test('does not affect other preferences', () async {
-      await repository.updateEpisodeFilter(1, EpisodeFilter.inProgress);
+      await repository.updateEpisodeFilter(1, EpisodeFilter.played);
       await repository.updateViewMode(1, PodcastViewMode.smartPlaylists);
       final pref = await repository.getPreference(1);
 
       expect(pref.viewMode, PodcastViewMode.smartPlaylists);
-      expect(pref.episodeFilter, EpisodeFilter.inProgress);
+      expect(pref.episodeFilter, EpisodeFilter.played);
     });
   });
 
@@ -91,11 +91,40 @@ void main() {
       expect(pref.episodeFilter, EpisodeFilter.unplayed);
     });
 
-    test('persists inProgress filter', () async {
-      await repository.updateEpisodeFilter(1, EpisodeFilter.inProgress);
+    test('reads a stored In Progress filter as unplayed', () async {
+      // Written by versions that still offered In Progress, locally or via
+      // sync; Unplayed now covers those episodes.
+      await datasource.upsertPreference(
+        PodcastViewPreference()
+          ..podcastId = 1
+          ..episodeFilter = 'inProgress',
+      );
       final pref = await repository.getPreference(1);
 
-      expect(pref.episodeFilter, EpisodeFilter.inProgress);
+      expect(pref.episodeFilter, EpisodeFilter.unplayed);
+    });
+
+    test('watches a stored In Progress filter as unplayed', () async {
+      await datasource.upsertPreference(
+        PodcastViewPreference()
+          ..podcastId = 1
+          ..episodeFilter = 'inProgress',
+      );
+      final pref = await repository.watchPreference(1).first;
+
+      expect(pref.episodeFilter, EpisodeFilter.unplayed);
+    });
+
+    test('stores unplayed after a migrated filter is chosen again', () async {
+      await datasource.upsertPreference(
+        PodcastViewPreference()
+          ..podcastId = 1
+          ..episodeFilter = 'inProgress',
+      );
+      await repository.updateEpisodeFilter(1, EpisodeFilter.unplayed);
+      final stored = await datasource.getPreference(1);
+
+      expect(stored?.episodeFilter, 'unplayed');
     });
 
     test('persists played filter', () async {
@@ -139,12 +168,12 @@ void main() {
 
     test('does not affect other preferences', () async {
       await repository.updateViewMode(1, PodcastViewMode.smartPlaylists);
-      await repository.updateEpisodeFilter(1, EpisodeFilter.inProgress);
+      await repository.updateEpisodeFilter(1, EpisodeFilter.played);
       await repository.updateEpisodeSortOrder(1, SortOrder.ascending);
       final pref = await repository.getPreference(1);
 
       expect(pref.viewMode, PodcastViewMode.smartPlaylists);
-      expect(pref.episodeFilter, EpisodeFilter.inProgress);
+      expect(pref.episodeFilter, EpisodeFilter.played);
       expect(pref.episodeSortOrder, SortOrder.ascending);
     });
   });
@@ -247,11 +276,11 @@ void main() {
     });
 
     test('does not affect other preferences', () async {
-      await repository.updateEpisodeFilter(1, EpisodeFilter.inProgress);
+      await repository.updateEpisodeFilter(1, EpisodeFilter.played);
       await repository.updateSelectedPlaylistId(1, 'season_2');
       final pref = await repository.getPreference(1);
 
-      expect(pref.episodeFilter, EpisodeFilter.inProgress);
+      expect(pref.episodeFilter, EpisodeFilter.played);
       expect(pref.selectedPlaylistId, 'season_2');
     });
   });
@@ -291,7 +320,7 @@ void main() {
       await repository.updateViewMode(1, PodcastViewMode.smartPlaylists);
       await repository.updateViewMode(2, PodcastViewMode.episodes);
       await repository.updateEpisodeFilter(1, EpisodeFilter.unplayed);
-      await repository.updateEpisodeFilter(2, EpisodeFilter.inProgress);
+      await repository.updateEpisodeFilter(2, EpisodeFilter.played);
 
       final pref1 = await repository.getPreference(1);
       final pref2 = await repository.getPreference(2);
@@ -299,7 +328,7 @@ void main() {
       expect(pref1.viewMode, PodcastViewMode.smartPlaylists);
       expect(pref2.viewMode, PodcastViewMode.episodes);
       expect(pref1.episodeFilter, EpisodeFilter.unplayed);
-      expect(pref2.episodeFilter, EpisodeFilter.inProgress);
+      expect(pref2.episodeFilter, EpisodeFilter.played);
     });
   });
 }

@@ -1850,17 +1850,11 @@ abstract class AppLocalizations {
   /// **'All'**
   String get episodeFilterAll;
 
-  /// Episode filter menu choice: show unplayed episodes
+  /// Episode filter menu choice: show episodes not finished yet, whether never started or partly played
   ///
   /// In en, this message translates to:
   /// **'Unplayed'**
   String get episodeFilterUnplayed;
-
-  /// Episode filter menu choice: show partially played episodes
-  ///
-  /// In en, this message translates to:
-  /// **'In Progress'**
-  String get episodeFilterInProgress;
 
   /// Episode filter menu choice: show played episodes
   ///

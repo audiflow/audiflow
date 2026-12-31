@@ -328,8 +328,9 @@ whether its current **listen** is open or finished.
   threshold or the listener marks the episode played; a finished listen may keep playing its
   tail without reopening. An episode is **in progress** when it has a saved position past zero
   and its listen is open, and only then is it resumable: it shows in Continue listening, is
-  restored at launch, matches the In Progress filter, and rows and the episode detail show its
-  remaining time and progress line instead of the played check.
+  restored at launch, is listed under the Unplayed filter (with never started episodes)
+  unless the episode is already played (a replay stays under Played), and rows and the episode
+  detail show its remaining time and progress line instead of the played check.
 - A finished listen is taken up again as a new listen, a **replay**, in exactly three cases, all
   explicit acts of the listener and all judged against the completion threshold:
   - playback of the episode **starts** at a position below the threshold (from the start, from a

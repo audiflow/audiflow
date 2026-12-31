@@ -954,9 +954,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get episodeFilterUnplayed => '未再生';
 
   @override
-  String get episodeFilterInProgress => '再生途中';
-
-  @override
   String get episodeFilterPlayed => '再生済み';
 
   @override

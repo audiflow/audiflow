@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const labels = ['All', 'Unplayed', 'In Progress', 'Played', 'Downloaded'];
+  const labels = ['All', 'Unplayed', 'Played', 'Downloaded'];
 
   Future<List<EpisodeFilter>> pump(
     WidgetTester tester, {
@@ -47,7 +47,7 @@ void main() {
       check(find.byIcon(Icons.expand_more_rounded).evaluate()).length.equals(1);
     });
 
-    testWidgets('menu lists all five filters in order', (tester) async {
+    testWidgets('menu lists all four filters in order', (tester) async {
       await pump(tester);
       await openMenu(tester);
       final items = tester
