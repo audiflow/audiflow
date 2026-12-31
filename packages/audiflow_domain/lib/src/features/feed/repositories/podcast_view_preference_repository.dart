@@ -168,8 +168,10 @@ class PodcastViewPreferenceRepositoryImpl
 
   EpisodeFilter _parseFilter(String value) {
     return switch (value) {
-      'unplayed' => EpisodeFilter.unplayed,
-      'inProgress' => EpisodeFilter.inProgress,
+      // 'inProgress' was a separate choice before #854 and may still be
+      // stored locally, in synced user state, or in backups; Unplayed now
+      // lists those episodes, so the old value keeps its meaning.
+      'unplayed' || 'inProgress' => EpisodeFilter.unplayed,
       'played' => EpisodeFilter.played,
       'downloaded' => EpisodeFilter.downloaded,
       _ => EpisodeFilter.all,
@@ -195,7 +197,6 @@ class PodcastViewPreferenceRepositoryImpl
     return switch (filter) {
       EpisodeFilter.all => 'all',
       EpisodeFilter.unplayed => 'unplayed',
-      EpisodeFilter.inProgress => 'inProgress',
       EpisodeFilter.played => 'played',
       EpisodeFilter.downloaded => 'downloaded',
     };

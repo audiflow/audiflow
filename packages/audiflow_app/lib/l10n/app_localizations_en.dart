@@ -1015,9 +1015,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get episodeFilterUnplayed => 'Unplayed';
 
   @override
-  String get episodeFilterInProgress => 'In Progress';
-
-  @override
   String get episodeFilterPlayed => 'Played';
 
   @override

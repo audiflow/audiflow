@@ -312,7 +312,6 @@
   "episodePillDurationMinutes": "{minutes}分",
   "episodeFilterAll": "すべて",
   "episodeFilterUnplayed": "未再生",
-  "episodeFilterInProgress": "再生途中",
   "episodeFilterPlayed": "再生済み",
   "episodeFilterDownloaded": "ダウンロード済み",
 

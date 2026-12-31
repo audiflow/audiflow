@@ -1,8 +1,11 @@
 /// Filter options for episode list.
+///
+/// There is no In Progress choice: Unplayed covers partly played episodes
+/// too (#854). A stored `inProgress` value is read as [unplayed] by
+/// `PodcastViewPreferenceRepositoryImpl`.
 enum EpisodeFilter {
   all('All'),
   unplayed('Unplayed'),
-  inProgress('In Progress'),
   played('Played'),
   downloaded('Downloaded');
 

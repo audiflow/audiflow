@@ -53,7 +53,7 @@ Future<int> setEpisodesPlayedStatus(
 /// might watch (episode by audio URL or id, podcast batch by feed URL, smart
 /// playlist by episode-id list), and the filtered episode list, which
 /// reads history once and would keep showing episodes an Unplayed or
-/// In progress filter should now drop.
+/// Played filter should now drop.
 void _refreshPlayedState(ProviderContainer container) {
   container
     ..invalidate(episodeProgressProvider)

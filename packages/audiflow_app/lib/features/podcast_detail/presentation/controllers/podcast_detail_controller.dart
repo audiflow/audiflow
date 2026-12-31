@@ -668,14 +668,13 @@ bool matchesEpisodeFilter(
   required EpisodeWithProgress? progress,
   required Set<int> downloadedEpisodeIds,
 }) {
-  // An episode being replayed is both played and in progress (FR 04), so
-  // it shows under Played and In progress but never under Unplayed.
+  // Unplayed means not finished: never started or partly played. An
+  // episode being replayed stays played (FR 04), so it is not Unplayed even
+  // while its new listen is in progress.
   final isPlayed = progress?.isCompleted ?? false;
-  final isInProgress = progress?.isInProgress ?? false;
   return switch (filter) {
     EpisodeFilter.all => true,
-    EpisodeFilter.unplayed => !isPlayed && !isInProgress,
-    EpisodeFilter.inProgress => isInProgress,
+    EpisodeFilter.unplayed => !isPlayed,
     EpisodeFilter.played => isPlayed,
     EpisodeFilter.downloaded =>
       progress != null && downloadedEpisodeIds.contains(progress.episode.id),
